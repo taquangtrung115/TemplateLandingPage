@@ -50,7 +50,7 @@ export default function AdminTemplatesPage() {
     setLoading(true);
     try {
       const [templateData, catData] = await Promise.all([
-        templateApi.getTemplates(),
+        templateApi.getTemplates({ isActiveOnly: false }),
         categoryApi.getCategories(),
       ]);
       setTemplates(Array.isArray(templateData) ? templateData : []);
@@ -173,7 +173,7 @@ export default function AdminTemplatesPage() {
         await templateApi.createTemplate(payload);
       }
       setModalOpen(false);
-      const updated = await templateApi.getTemplates();
+      const updated = await templateApi.getTemplates({ isActiveOnly: false });
       setTemplates(Array.isArray(updated) ? updated : []);
     } catch (err) {
       await showActionDialog(err.message || 'Lỗi khi lưu master template');

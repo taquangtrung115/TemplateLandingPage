@@ -64,14 +64,19 @@ public sealed partial class VirtualFitStore
             var row = await database.VfitBills.Include(bill => bill.Details).SingleOrDefaultAsync(bill => bill.Id == id, cancellationToken);
             if (row is null) return Missing<VfitBillView>();
             if (row.Revision != input.ExpectedRevision || row.BillingStatus != "Issued") return Conflict<VfitBillView>();
-            row.BillingStatus = "Voided";
-            row.VoidReason = input.Reason.Trim();
-            row.Revision++;
+            MarkBillVoided(row, input.Reason.Trim());
             return await BillWithPaymentsAsync(row, cancellationToken);
         }, cancellationToken);
     #endregion
 
     #region Bill creation and mappings
+    private static void MarkBillVoided(VfitBill bill, string reason)
+    {
+        bill.BillingStatus = "Voided";
+        bill.VoidReason = reason;
+        bill.Revision++;
+    }
+
     private Task<VfitBill?> FindIssuedBillAsync(Guid orderId, CancellationToken cancellationToken, bool includeDetails = false)
     {
         var query = database.VfitBills.AsQueryable();

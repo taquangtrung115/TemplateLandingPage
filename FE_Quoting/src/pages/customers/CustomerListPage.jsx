@@ -27,8 +27,10 @@ import {
   CheckIcon, XMarkIcon, ArrowPathIcon,
 } from '@heroicons/react/24/outline';
 import { quotingCustomerApi } from '../../api/quotingCustomerApi';
+import { useAuth } from '../../contexts/AuthContext';
 
 export default function CustomerListPage() {
+  const { isAdmin } = useAuth();
   const [loadError, setLoadError] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [customers, setCustomers] = useState([]);
@@ -62,7 +64,7 @@ export default function CustomerListPage() {
     try {
       setLoading(true);
       const res = await quotingCustomerApi.getCustomers({
-        includeInactive: true,
+        includeInactive: isAdmin,
       });
       setCustomers(res || []);
       setLoadError(null);
@@ -75,7 +77,7 @@ export default function CustomerListPage() {
 
   useEffect(() => {
     fetchCustomers();
-  }, []);
+  }, [isAdmin]);
 
   const handleOpenAdd = () => {
     setEditingCustomer(null);
@@ -247,14 +249,14 @@ export default function CustomerListPage() {
           </Text>
         ),
       },
-      {
+      ...(isAdmin ? [{
         key: 'actions',
         header: 'Thao tác',
         width: pixel(130),
       renderCell: (row) => <RowActions label={row.name || row.fileName} actions={[{ label: 'Sửa khách hàng', icon: PencilSquareIcon, onClick: () => handleOpenEdit(row) }, { label: 'Xóa khách hàng', icon: TrashIcon, destructive: true, onClick: () => handleConfirmDelete(row.id) }]} />,
-      },
+      }] : []),
     ],
-    []
+    [isAdmin]
   );
 
   return (
@@ -267,12 +269,12 @@ export default function CustomerListPage() {
             Thông tin liên hệ, mã số thuế, địa chỉ giao nhận phục vụ tạo báo giá thương mại
           </Text>
         </VStack>
-        <Button
+        {isAdmin && <Button
           variant="primary"
           label="Thêm khách hàng"
           icon={<Icon icon={PlusIcon} size="sm" />}
           onClick={handleOpenAdd}
-        />
+        />}
       </HStack>
 
       {/* Drawer Form thay thế Inline Card Form */}

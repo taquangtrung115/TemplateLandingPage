@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isAdminPath, readEmbeddedLocation, readPortalRoute, storefrontLocation, workspacePath } from '../src/routes/portal-routes.js';
+import { isAdminPath, isEmbeddedWorkspacePath, readEmbeddedLocation, readPortalRoute, storefrontLocation, workspaceApplicationLinks, workspacePath } from '../src/routes/portal-routes.js';
 
 test('Admin routes stay in Portal and storefront links use the application origin', () => {
   assert.equal(isAdminPath('/admin/orders'), true);
@@ -14,6 +14,28 @@ test('Admin routes stay in Portal and storefront links use the application origi
     'https://travel.example.test/t/travel-default/tours');
   assert.equal(storefrontLocation('https://food.example.test', 'restaurant-default', 'restaurant'),
     'https://food.example.test/t/restaurant-default/');
+});
+
+test('workspace buttons preserve the tenant and select the intended standalone page', () => {
+  const origin = 'https://app.example.test';
+  assert.deepEqual(workspaceApplicationLinks({ key: 'hrm', origin }, 'acme'), {
+    admin: `${origin}/t/acme/admin`, user: `${origin}/t/acme/me`,
+  });
+  assert.deepEqual(workspaceApplicationLinks({ key: 'restaurant', origin }, 'acme'), {
+    admin: `${origin}/t/acme/admin`, user: `${origin}/t/acme/`,
+  });
+  assert.equal(workspaceApplicationLinks({ key: 'travel', origin: null }, 'acme'), null);
+  assert.equal(readPortalRoute(new URL(`${origin}/t/acme/hrm?open=user`)).openUserPage, true);
+  assert.equal(readPortalRoute(new URL(`${origin}/t/acme/hrm/admin?open=user`)).openUserPage, undefined);
+});
+
+test('known signed-in routes stay embedded and storefront routes open on the app origin', () => {
+  assert.equal(isEmbeddedWorkspacePath('hrm', '/me/schedule'), true);
+  assert.equal(isEmbeddedWorkspacePath('quoting', '/quotations/123/edit'), true);
+  assert.equal(isEmbeddedWorkspacePath('landing', '/customize/template'), true);
+  assert.equal(isEmbeddedWorkspacePath('landing', '/p/template/v/2'), false);
+  assert.equal(isEmbeddedWorkspacePath('travel', '/tours'), false);
+  assert.equal(isEmbeddedWorkspacePath('restaurant', '/me'), false);
 });
 
 test('Portal preserves the tenant, deep link and URL parameters', () => {

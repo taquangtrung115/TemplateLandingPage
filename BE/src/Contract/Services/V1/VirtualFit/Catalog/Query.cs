@@ -9,6 +9,7 @@ public sealed record GetProductsQuery(VfitProductFilter Filter) : IQuery<VfitPag
 public sealed record GetProductQuery(string Slug) : IQuery<VfitProductView>;
 
 public sealed record GetProductImageQuery(Guid Id) : IQuery<VfitImageFile>;
+public sealed record ListProductImagesQuery(Guid ProductId) : IQuery<IReadOnlyList<VfitProductImageView>>;
 
 public sealed record VfitProductFilter(string? CategorySlug, string? Search, bool InStockOnly, string? Sort, int Page, int PageSize,
     string? Size = null, decimal? MinPrice = null, decimal? MaxPrice = null, bool IncludeInactive = false);

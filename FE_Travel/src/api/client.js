@@ -1,4 +1,4 @@
-import { readSession, workspaceKey } from '../utils/workspace.js';
+import { readSession, staffSessionExpired, workspaceKey, writeSession } from '../utils/workspace.js';
 
 const base = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/api\/v1\/?$/, '').replace(/\/+$/, '');
 
@@ -21,6 +21,10 @@ export async function request(path, { method = 'GET', data, signal, authorized =
     body: data === undefined ? undefined : JSON.stringify(data),
   });
   assertCurrentScope(workspace);
+  if (response.status === 401 && token && token === readSession('staff')) {
+    writeSession('staff', '', '');
+    window.dispatchEvent(new Event(staffSessionExpired));
+  }
   const json = await response.json().catch(() => null);
   assertCurrentScope(workspace);
   if (!response.ok || !json || json.isSuccess === false) throw Object.assign(new Error(

@@ -11,6 +11,35 @@ using Xunit;
 public sealed class HrmFlowIntegrationTests(PostgresApiFixture fixture)
 {
     [Fact]
+    public async Task EmployeeAccount_CanBeUnlinkedAndReassignedWithinTheWorkspace()
+    {
+        var owner = await fixture.AddUserAsync(isPlatformAdmin: true);
+        var original = await fixture.AddUserAsync();
+        var replacement = await fixture.AddUserAsync();
+        using var admin = fixture.CreateClientFor(owner.Id, "User");
+        var key = NewKey();
+        var tenant = await CreateTenantAsync(admin, key, owner.Email);
+        await AddMemberAsync(tenant, original.Id);
+        await AddMemberAsync(tenant, replacement.Id);
+        var root = Root(key);
+        var organization = await GetAsync(admin, root + "/admin/org");
+        var branchId = organization.GetProperty("branches")[0].GetProperty("id").GetGuid();
+        var departmentId = organization.GetProperty("departments")[0].GetProperty("id").GetGuid();
+        var positionId = organization.GetProperty("positions")[0].GetProperty("id").GetGuid();
+        var hireDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-2));
+        var employee = await SaveEmployeeAsync(admin, root, branchId, departmentId, positionId, original.Id, original.Email, "HRM-LINK", hireDate);
+        var path = root + $"/admin/employees/{employee}";
+        object Input(Guid? userId, int expectedRevision) => new
+        { employeeCode = "HRM-LINK", fullName = "Integration employee", workEmail = original.Email, branchId, departmentId, positionId, userId, status = "Active", hireDate, expectedRevision };
+        var members = (await GetAsync(admin, root + "/admin/org")).GetProperty("members").EnumerateArray().ToArray();
+        Assert.Equal(employee, members.Single(row => row.GetProperty("id").GetGuid() == original.Id).GetProperty("employeeId").GetGuid());
+        await ValueAsync(await admin.PutAsJsonAsync(path, Input(null, 1)));
+        Assert.Equal(JsonValueKind.Null, (await GetAsync(admin, path)).GetProperty("userId").ValueKind);
+        await ValueAsync(await admin.PutAsJsonAsync(path, Input(replacement.Id, 2)));
+        Assert.Equal(replacement.Id, (await GetAsync(admin, path)).GetProperty("userId").GetGuid());
+    }
+
+    [Fact]
     public async Task HrmProvisioningAndScopeKeepEmployeesAndPayslipsPrivate()
     {
         var owner = await fixture.AddUserAsync(isPlatformAdmin: true);
@@ -86,6 +115,10 @@ public sealed class HrmFlowIntegrationTests(PostgresApiFixture fixture)
                 contractType = "Indefinite", signedDate = start, effectiveFrom = start, baseSalary = 25_000_000, insuranceSalary = 10_000_000,
                 taxMethod = "Progressive", status = "Active" }));
         }
+        await ValueAsync(await admin.PutAsJsonAsync(root + $"/admin/insurance/profiles/{employee}",
+            new { status = "Participating", expectedRevision = 0 }));
+        await ValueAsync(await admin.PutAsJsonAsync(root + $"/admin/insurance/profiles/{employeeTwo}",
+            new { status = "Suspended", expectedRevision = 0 }));
         var policy = (await ValueAsync(await admin.PostAsJsonAsync(root + "/admin/welfare/policies", new
         { code = "WELFARE", name = "Hỗ trợ hiếu hỉ", amount = 750_000, payoutMode = "Payroll", isTaxExempt = true, isActive = true }))).GetGuid();
         var welfare = (await ValueAsync(await employeeClient.PostAsJsonAsync(root + "/me/requests", new
@@ -108,6 +141,7 @@ public sealed class HrmFlowIntegrationTests(PostgresApiFixture fixture)
         var contributions = await GetAsync(admin, root + $"/admin/insurance/monthly-contributions/{payroll}");
         Assert.Equal(2, contributions.GetArrayLength());
         Assert.Equal(800_000, contributions[0].GetProperty("employeeSocial").GetDecimal());
+        Assert.Equal(0, contributions[1].GetProperty("employeeSocial").GetDecimal());
         Assert.Equal(HttpStatusCode.NotFound, (await otherClient.GetAsync(root + $"/me/payslips/{slip.GetProperty("id").GetGuid()}")).StatusCode);
         Assert.Equal(2, (await GetAsync(admin, root + $"/admin/payroll/periods/{payroll}/payslips")).GetArrayLength());
         Assert.Equal(2, (await GetAsync(admin, root + "/admin/dashboard")).GetProperty("headcount").GetInt32());
@@ -176,7 +210,7 @@ public sealed class HrmFlowIntegrationTests(PostgresApiFixture fixture)
             { stage, interviewAt = DateTimeOffset.UtcNow.AddDays(2), expectedRevision = expectedRevision++ }));
         }
         await ValueAsync(await admin.PostAsJsonAsync(root + $"/admin/recruitment/applications/{candidate}/hire", new
-        { employeeCode = "HR-NEW", hireDate = today.AddDays(5), probationSalary = 10_000_000, positionId, expectedRevision }));
+        { employeeCode = "HR-NEW", hireDate = today.AddDays(5), probationEndDate = today.AddDays(35), probationSalary = 10_000_000, positionId, expectedRevision }));
         Assert.Equal("Draft", Assert.Single((await GetAsync(admin, root + "/admin/contracts")).EnumerateArray()).GetProperty("status").GetString());
 
         var vehicleId = (await ValueAsync(await admin.PostAsJsonAsync(root + "/admin/vehicles", new { code = "51A-001", name = "Xe kiểm thử", seats = 4, isActive = true }))).GetGuid();

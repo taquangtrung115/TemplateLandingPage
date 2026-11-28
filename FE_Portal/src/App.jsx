@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { PlatformApp } from './applications';
 import ApplicationFrame from './components/ApplicationFrame';
+import PortalHeader from './components/PortalHeader';
 import PortalLink from './components/PortalLink';
 import Workspace from './components/Workspace';
 import { UiverseButton, UiverseInput } from '@oneportal/uiverse-ui';
-import { PlatformPath, WorkspaceKeyPattern, readPortalRoute, workspacePath } from './routes/portal-routes';
+import { WorkspaceKeyPattern, readPortalRoute, workspacePath } from './routes/portal-routes';
 
 export default function App() {
   // #region Portal navigation
@@ -60,15 +61,15 @@ export default function App() {
   }
   // #endregion
 
+  const platformUrl = route.page === 'platform' && PlatformApp.origin ? PlatformApp.origin + '/' + route.search : null;
+  const isWorkspace = route.page === 'workspace';
+
   return (
-    <div className="portal-shell">
-      <header className="portal-bar">
-        <PortalLink className="portal-brand" href="/" navigate={navigate}>OnePortal</PortalLink>
-        <nav aria-label="OnePortal">
-          <PortalLink href={PlatformPath} navigate={navigate} aria-current={route.page === 'platform' ? 'page' : undefined}>Quản trị nền tảng</PortalLink>
-        </nav>
-      </header>
-      <main className="portal-main">
+    <div className={isWorkspace ? 'portal-shell portal-shell--workspace' : 'portal-shell'}>
+      {!isWorkspace && <PortalHeader navigate={navigate} platform={route.page === 'platform'}>
+        {platformUrl && <a href={platformUrl} target="_blank" rel="noopener noreferrer">Mở quản trị trong tab mới <span aria-hidden="true">↗</span></a>}
+      </PortalHeader>}
+      <main className={isWorkspace ? 'portal-main portal-main--workspace' : 'portal-main'}>
         {route.page === 'home' && (
           <section className="portal-state portal-home">
             <h1>Mở workspace</h1>
@@ -81,7 +82,7 @@ export default function App() {
           </section>
         )}
         {route.page === 'workspace' && <Workspace key={route.tenantKey} route={route} navigate={navigate} syncEmbeddedPath={syncEmbeddedPath} />}
-        {route.page === 'platform' && <ApplicationFrame key={route.search} app={PlatformApp} src={PlatformApp.origin ? PlatformApp.origin + '/' + route.search : null} />}
+        {route.page === 'platform' && <ApplicationFrame key={route.search} app={PlatformApp} src={platformUrl} />}
         {route.page === 'notFound' && (
           <section className="portal-state">
             <h1>Trang không tồn tại</h1>

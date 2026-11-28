@@ -31,7 +31,8 @@ public sealed class UploadPhotoCommandHandler(IPhotoFileStorage storage, ITenant
         try { await storage.SaveAsync(tenantId, name, type.Value.Mime, request.Content, request.Length, cancellationToken); }
         catch (HttpRequestException) { return Failure("StorageUnavailable", "Kho ảnh đang bận. Vui lòng tải lại."); }
         var path = "/api/v1/photoprint/uploads/" + name;
-        return Result.Success(new UploadedPhotoResponse(path, path));
+        var tenantPath = scope.TenantKey is { Length: > 0 } tenantKey ? $"/t/{Uri.EscapeDataString(tenantKey)}{path}" : null;
+        return Result.Success(new UploadedPhotoResponse(path, path, tenantPath));
     }
 
     private static Result<UploadedPhotoResponse> Failure(string code, string message) =>

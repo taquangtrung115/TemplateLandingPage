@@ -8,12 +8,27 @@ export function isAdminPath(path) {
   return /^\/admin(?:\/|$)/.test(path);
 }
 
+export function isEmbeddedWorkspacePath(appKey, path) {
+  return isAdminPath(path)
+    || (appKey === 'hrm' && /^\/me(?:\/|$)/.test(path))
+    || (appKey === 'quoting' && (path === '/' || /^\/quotations(?:\/|$)/.test(path)))
+    || (appKey === 'landing' && /^\/customize(?:\/|$)/.test(path));
+}
+
 export function storefrontLocation(origin, tenantKey, appKey, route = '/', suffix = '') {
   const legacyDefault = legacyStorefrontApps.has(appKey) && tenantKey === appKey + '-default';
   const path = legacyDefault ? route : workspacePath(tenantKey, null, route);
   const url = new URL(origin);
   url.pathname = path;
   return url.href + suffix;
+}
+
+export function workspaceApplicationLinks(app, tenantKey) {
+  if (!app.origin) return null;
+  return {
+    admin: new URL(workspacePath(tenantKey, null, AdminPath), app.origin).href,
+    user: storefrontLocation(app.origin, tenantKey, app.key, app.key === 'hrm' ? '/me' : '/'),
+  };
 }
 
 export function workspacePath(tenantKey, appKey, subpath = '', suffix = '') {
@@ -29,7 +44,9 @@ export function readPortalRoute(url) {
   if (!match) return { page: 'notFound' };
 
   const [, tenantKey, appKey, subpath = ''] = match;
-  return { page: 'workspace', tenantKey, appKey, subpath, suffix: search + hash };
+  const route = { page: 'workspace', tenantKey, appKey, subpath, suffix: search + hash };
+  if (appKey && !subpath && new URLSearchParams(search).get('open') === 'user') route.openUserPage = true;
+  return route;
 }
 
 export function readEmbeddedLocation(path, appOrigin, appKey) {

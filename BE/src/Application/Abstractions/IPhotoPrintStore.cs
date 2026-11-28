@@ -34,4 +34,5 @@ public interface IPhotoPrintStore
     Task<Result<object>> CreateVietQrPaymentAsync(ConfirmVietQrPaymentInput input, CancellationToken cancellationToken);
     Task<Result<object>> GetPaymentsAsync(PhotoPaymentFilter filter, CancellationToken cancellationToken);
     Task<Result<object>> VerifyPaymentAsync(Guid id, VerifyPhotoPaymentInput input, CancellationToken cancellationToken);
+    Task<Result<object>> ConfirmOfflinePaymentAsync(Guid orderId, ConfirmOfflinePhotoPaymentInput input, CancellationToken cancellationToken);
 }

@@ -64,8 +64,10 @@ public sealed partial class HrmStore
         var people = await (from sheet in database.HrmTimesheets.AsNoTracking()
                             join employee in database.HrmEmployees.AsNoTracking() on sheet.EmployeeId equals employee.Id
                             join branch in database.HrmBranches.AsNoTracking() on employee.BranchId equals branch.Id
+                            join profile in database.HrmInsuranceProfiles.AsNoTracking() on employee.Id equals profile.EmployeeId into profiles
+                            from profile in profiles.DefaultIfEmpty()
                             where sheet.PeriodId == attendance.Id && !employee.IsDemo
-                            select new { Employee = employee, Sheet = sheet, branch.InsuranceRegion }).ToListAsync(ct);
+                            select new { Employee = employee, Sheet = sheet, branch.InsuranceRegion, InsuranceStatus = profile == null ? "NotEnrolled" : profile.Status }).ToListAsync(ct);
         if (people.Count == 0) return Conflict<Guid>("Kỳ công chưa có bảng công nhân viên.");
         var ids = people.Select(row => row.Employee.Id).ToArray();
         var contracts = (await database.HrmLaborContracts.AsNoTracking().Where(row => Enumerable.Contains(ids, row.EmployeeId) && row.Status == "Active"
@@ -119,12 +121,15 @@ public sealed partial class HrmStore
                     earlier.StartDate == entry.StartDate && earlier.StartTime < new TimeOnly(22, 0) && earlier.EndTime > new TimeOnly(6, 0)
                     && entry.EndTime > new TimeOnly(22, 0))));
             var salary = addendum?.BaseSalary ?? contract.BaseSalary;
+            var insuranceSalary = row.InsuranceStatus is "Participating" or "Suspended"
+                ? addendum?.InsuranceSalary ?? contract.InsuranceSalary : 0;
             var taxableWelfare = welfare[employee.Id].Where(item => !item.IsTaxExempt).Sum(item => item.ApprovedAmount ?? 0);
             var exemptWelfare = welfare[employee.Id].Where(item => item.IsTaxExempt).Sum(item => item.ApprovedAmount ?? 0);
             var estimate = HrmPayrollCalculator.Calculate(rule, brackets, new PayEstimateInput(input.PayDate, salary,
-                addendum?.InsuranceSalary ?? contract.InsuranceSalary, attendance.StandardDays, row.Sheet.PaidDays,
+                insuranceSalary, attendance.StandardDays, row.Sheet.PaidDays,
                 row.InsuranceRegion, dependents.GetValueOrDefault(employee.Id), contract.TaxMethod, row.Sheet.UnpaidDays,
-                row.Sheet.OvertimeHours, 1), weighted, dailyHours.Length == 1 ? dailyHours[0] : 8, taxableWelfare, exemptWelfare);
+                row.Sheet.OvertimeHours, 1), weighted, dailyHours.Length == 1 ? dailyHours[0] : 8, taxableWelfare, exemptWelfare,
+                insuranceSuspended: row.InsuranceStatus == "Suspended");
             if (estimate.Net < 0) return Conflict<Guid>($"Nhân viên {employee.EmployeeCode} có lương thực nhận âm cần đối soát.");
 
             if (!slips.Remove(employee.Id, out var slip))

@@ -53,11 +53,10 @@ describe('Animation Constants & Helpers', () => {
 });
 
 describe('Dynamic Persons Helpers', () => {
-  it('should extract default person if coupleOrCelebrant is empty', () => {
-    const list = extractPersonsList({});
-    expect(list).toHaveLength(1);
-    expect(list[0].key).toBe('person1');
-    expect(list[0].title).toBe('Chủ Tiệc');
+  it('keeps the person list empty when the template does not define people', () => {
+    expect(extractPersonsList({})).toEqual([]);
+    expect(extractPersonsList({ storyQuote: 'Conference' })).toEqual([]);
+    expect(addPersonHelper({}).person1).toBeDefined();
   });
 
   it('should extract multiple persons in correct numerical order', () => {

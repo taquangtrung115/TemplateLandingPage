@@ -27,6 +27,7 @@ function Members() {
   const members = useRequest(load);
   const action = useAction();
   const rows = members.data?.items || [];
+  const canNext = members.data?.hasMore ?? rows.length === 20;
 
   function submit(event) {
     event.preventDefault();
@@ -48,9 +49,9 @@ function Members() {
           members.reload();
         })}>{member.isActive ? 'Tạm khóa' : 'Kích hoạt'}</UiverseButton>
       </li>)}</ul> : <p className="notice">Chưa có thành viên.</p>}
-      {(page > 1 || rows.length === 100) && <div className="action-row">
+      {(page > 1 || canNext) && <div className="action-row">
         <UiverseButton icon={<ChevronLeft className="control-icon" aria-hidden="true" />} variant="outline" size="small" disabled={page <= 1} onClick={() => setPage(page - 1)}>Trước</UiverseButton>
-        <UiverseButton icon={<ChevronRight className="control-icon" aria-hidden="true" />} variant="outline" size="small" disabled={rows.length < 100} onClick={() => setPage(page + 1)}>Sau</UiverseButton>
+        <UiverseButton icon={<ChevronRight className="control-icon" aria-hidden="true" />} variant="outline" size="small" disabled={!canNext} onClick={() => setPage(page + 1)}>Sau</UiverseButton>
       </div>}
     </RequestState>
     <form className="panel form-stack" onSubmit={submit}>

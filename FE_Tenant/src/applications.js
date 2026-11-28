@@ -12,13 +12,14 @@ export const applications = [
 
 export const getApplicationName = key => applications.find(item => item.key === key)?.name ?? key;
 
-export function getPortalAdminUrl(tenantKey, appKey) {
+export function getPortalAppUrl(tenantKey, appKey, userPage = false) {
   const local = new URL(window.location.origin);
   local.port = '5176';
   const configured = import.meta.env.VITE_PORTAL_ORIGIN || (import.meta.env.DEV ? local.origin : 'https://oneportal-workspace.vercel.app');
   try {
     const url = new URL(configured);
     if (url.origin !== configured || !['https:', 'http:'].includes(url.protocol)) return null;
-    return new URL('/t/' + encodeURIComponent(tenantKey) + '/' + encodeURIComponent(appKey) + '/admin', url).href;
+    const workspace = '/t/' + encodeURIComponent(tenantKey) + '/' + encodeURIComponent(appKey);
+    return new URL(workspace + (userPage ? '?open=user' : '/admin'), url).href;
   } catch { return null; }
 }

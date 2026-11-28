@@ -7,7 +7,7 @@ import { formatCurrency, formatDate } from '../utils/formatters';
 import useAuth from '../hooks/useAuth';
 
 export default function ProductsPage() {
-  const { products, isLoading, error, fetchProducts, createProduct, updateProduct, deleteProduct } = useProducts();
+  const { products, isLoading, error, fetchProducts, createProduct, updateProduct, deleteProduct } = useProducts(true);
   const { isAdmin } = useAuth();
 
   const [isModalOpen, setIsModalOpen] = useState(false);

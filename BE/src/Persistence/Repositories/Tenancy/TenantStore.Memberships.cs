@@ -57,7 +57,9 @@ public sealed partial class TenantStore
             await using var transaction = await scoped.Database.BeginTransactionAsync(cancellationToken);
             await LockAllApplicationsAsync(scoped, tenantId, cancellationToken);
             if (!await scoped.Tenants.AnyAsync(row => row.Id == tenantId, cancellationToken)) return Result.Failure<bool>(TenancyErrors.NotFound);
-            var user = await scoped.Users.AsNoTracking().SingleOrDefaultAsync(row => row.Email == email, cancellationToken);
+            var user = await scoped.Users.IgnoreQueryFilters().AsNoTracking().SingleOrDefaultAsync(row => row.Email == email, cancellationToken);
+            if (user is { IsDeleted: true })
+                return Result.Failure<bool>(passwordHash is null ? TenancyErrors.NotFound : TenancyErrors.Conflict);
             if (passwordHash is not null && user is not null)
                 return Result.Failure<bool>(new Error("Tenancy.AccountConflict", "Email đã có tài khoản. Hãy chọn Tài khoản đã có để cấp quyền."));
             if (user is null)

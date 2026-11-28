@@ -1,5 +1,5 @@
 import { vi } from '../i18n/vi.js';
-import { APP_KEY, readSession, workspaceKey } from '../utils/workspace.js';
+import { APP_KEY, readSession, staffSessionExpired, workspaceKey, writeSession } from '../utils/workspace.js';
 
 const configured = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/api\/v1\/?$/, '').replace(/\/+$/, '');
 const base = configured ? new URL(configured, window.location.origin).origin : '';
@@ -28,6 +28,11 @@ export async function request(path, { method = 'GET', data, signal, authorized =
     },
     body: data === undefined ? undefined : JSON.stringify(data),
   });
+  assertCurrentScope(workspace);
+  if (response.status === 401 && access && access === readSession('staff')) {
+    writeSession('staff', '');
+    window.dispatchEvent(new Event(staffSessionExpired));
+  }
   const payload = await response.json().catch(() => null);
   assertCurrentScope(workspace);
   if (!response.ok || !payload || payload.isSuccess === false || payload.isFailure === true) {

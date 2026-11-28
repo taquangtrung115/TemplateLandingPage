@@ -17,6 +17,8 @@ public interface IVirtualFitStore
     Task<Result<VfitProductView>> SaveSkusAsync(Guid id, VfitSkusInput input, CancellationToken cancellationToken);
     Task<Result<VfitImageView>> UploadProductImageAsync(Guid productId, Stream content, long length, CancellationToken cancellationToken);
     Task<Result<VfitImageFile>> GetProductImageAsync(Guid id, CancellationToken cancellationToken);
+    Task<Result<IReadOnlyList<VfitProductImageView>>> ListProductImagesAsync(Guid productId, CancellationToken cancellationToken);
+    Task<Result<bool>> DeleteProductImageAsync(Guid productId, Guid imageId, CancellationToken cancellationToken);
     Task<Result<IReadOnlyList<VfitCategoryView>>> GetCategoriesAsync(bool includeInactive, CancellationToken cancellationToken);
     Task<Result<VfitPage<VfitProductView>>> GetProductsAsync(VfitProductFilter filter, CancellationToken cancellationToken);
     Task<Result<VfitProductView>> GetProductAsync(string slug, CancellationToken cancellationToken);

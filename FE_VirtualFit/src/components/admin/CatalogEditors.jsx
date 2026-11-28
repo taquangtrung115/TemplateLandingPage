@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Plus, Upload } from 'lucide-react';
+import { Plus, Trash2, Upload } from 'lucide-react';
 import { catalogApi, inventoryApi } from '../../api/virtualFitApi';
 import { ErrorNotice, Field, RequestState } from '../Common';
 import Modal from '../Modal';
@@ -48,6 +48,37 @@ export function CategoryEditor({ row, close, saved }) {
   </Modal>;
 }
 
+function ProductImages({ product, image, gallery, setImage, action, disabled }) {
+  const images = useRequest(useCallback(signal => catalogApi.images(product.id, signal), [product.id]));
+  const galleryUrls = gallery.split('\n').map(url => url.trim());
+  return <fieldset className="stack" disabled={disabled || action.busy}>
+    <legend>Ảnh đã tải lên</legend>
+    <Field label={<><Upload size={16} /> Tải ảnh mới</>}><input type="file" accept="image/png,image/jpeg,image/webp"
+      onChange={event => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        event.target.value = '';
+        void action.run(async () => {
+          const result = await catalogApi.uploadImage(product.id, file);
+          setImage(result.url);
+          images.reload();
+        });
+      }} /></Field>
+    <RequestState result={images}>{images.data?.length > 0 && <div className="button-row">
+      {images.data.map((item, index) => {
+        const used = [image, product.thumbnailUrl, ...galleryUrls, ...(product.gallery || [])].includes(item.url);
+        return <div className="stack" key={item.id}>
+          <button type="button" className="button subtle" aria-label={'Dùng ảnh ' + (index + 1) + ' làm bìa'}
+            onClick={() => setImage(item.url)}><img className="asset-preview" src={imageUrl(item.url)} alt="" /></button>
+          <button type="button" className="button subtle small" disabled={used} aria-label={'Xóa ảnh ' + (index + 1)}
+            onClick={() => void action.run(async () => { await catalogApi.removeImage(product.id, item.id); images.reload(); })}>
+            <Trash2 size={16} aria-hidden="true" /> Xóa</button>
+        </div>;
+      })}
+    </div>}</RequestState>
+  </fieldset>;
+}
+
 export function ProductEditor({ row, categories, close, saved }) {
   const action = useAction();
   const upload = useAction();
@@ -79,14 +110,7 @@ export function ProductEditor({ row, categories, close, saved }) {
       <Field label="Mô tả ngắn"><textarea name="summary" maxLength={600} defaultValue={row?.summary} /></Field>
       <Field label="Chất liệu và mô tả"><textarea name="description" maxLength={10000} defaultValue={row?.description} /></Field>
       <AssetField value={image} setValue={setImage} />
-      {row && <Field label={<><Upload size={16} /> Tải ảnh mới cho sản phẩm</>}><input type="file" accept="image/png,image/jpeg,image/webp"
-        disabled={upload.busy || action.busy} onChange={event => {
-          const file = event.target.files?.[0]; if (!file) return;
-          void upload.run(async () => {
-            const result = await catalogApi.uploadImage(row.id, file);
-            setImage(result.url);
-          });
-        }} /></Field>}
+      {row && <ProductImages product={row} image={image} gallery={gallery} setImage={setImage} action={upload} disabled={action.busy} />}
       <Field label="Ảnh thư viện, mỗi URL một dòng"><textarea rows={3} value={gallery} onChange={event => setGallery(event.target.value)} /></Field>
       <label className="check"><input name="tryOnEnabled" type="checkbox" defaultChecked={row?.tryOnEnabled} /> Hiển thị ảnh thử trên người mẫu</label>
       <div className="form-grid three">

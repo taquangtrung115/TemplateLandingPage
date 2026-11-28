@@ -26,7 +26,9 @@ public sealed partial class HrmStore
                              join user in database.Users.AsNoTracking() on role.UserId equals user.Id
                              where role.IsActive && user.IsActive
                              orderby user.Email, user.Id
-                             select new MemberView(user.Id, user.Email)).Take(500).ToListAsync(ct);
+                             select new MemberView(user.Id, user.Email, database.HrmEmployees
+                                 .Where(employee => employee.UserId == user.Id).Select(employee => (Guid?)employee.Id).FirstOrDefault()))
+            .Take(500).ToListAsync(ct);
         return Result.Success(new OrganizationView(branches, departments, positions, members));
     }
 
@@ -151,13 +153,16 @@ public sealed partial class HrmStore
         if (row is null) return Missing<Guid>();
         if (id != Guid.Empty && row.Revision != input.ExpectedRevision) return Stale<Guid>();
         if (row.IsDemo) return Conflict<Guid>("Hồ sơ minh họa chỉ dùng để xem.");
-        if (row.UserId.HasValue && row.UserId != input.UserId)
-            return Conflict<Guid>("Hồ sơ đã gắn tài khoản. Hãy quản lý quyền truy cập tài khoản trong OnePortal.");
         if (!await ValidPlacementAsync(input.BranchId, input.DepartmentId, input.PositionId, ct))
             return Invalid<Guid>("Chi nhánh, phòng ban và chức danh phải đang hoạt động và phù hợp.");
-        if (input.UserId.HasValue && !await database.ApplicationRoles("hrm", database.CurrentTenantId)
-            .AnyAsync(member => member.UserId == input.UserId && member.IsActive && database.Users.Any(account => account.Id == member.UserId && account.IsActive), ct))
-            return Invalid<Guid>("Tài khoản chưa có quyền truy cập HRM trong workspace.");
+        if (input.UserId.HasValue && row.UserId != input.UserId)
+        {
+            if (!await database.ApplicationRoles("hrm", database.CurrentTenantId)
+                .AnyAsync(member => member.UserId == input.UserId && member.IsActive && database.Users.Any(account => account.Id == member.UserId && account.IsActive), ct))
+                return Invalid<Guid>("Tài khoản chưa có quyền truy cập HRM trong workspace.");
+            if (await database.HrmEmployees.AsNoTracking().AnyAsync(employee => employee.UserId == input.UserId, ct))
+                return Conflict<Guid>("Tài khoản đã được liên kết với một hồ sơ nhân sự khác.");
+        }
         if (input.ManagerId.HasValue && (input.ManagerId == row.Id || !await database.HrmEmployees.AsNoTracking()
             .AnyAsync(x => x.Id == input.ManagerId && x.Status != "Terminated" && !x.IsDemo, ct)))
             return Invalid<Guid>("Quản lý trực tiếp không hợp lệ.");

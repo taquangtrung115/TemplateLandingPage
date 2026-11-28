@@ -82,6 +82,35 @@ public sealed partial class PhotoPrintStore
         payment.Order.Revision++;
         return await SaveAsync(() => ReceiptView(payment), cancellationToken);
     }
+
+    public async Task<Result<object>> ConfirmOfflinePaymentAsync(Guid orderId, ConfirmOfflinePhotoPaymentInput input, CancellationToken cancellationToken)
+    {
+        if (_actor.Role != "Admin") return Forbidden();
+        if (input.Amount <= 0 || !Fits(input.StaffNote, 500)) return Invalid("Kiểm tra số tiền và ghi chú xác nhận.");
+
+        var order = await _database.PhotoOrders.SingleOrDefaultAsync(row => row.Id == orderId, cancellationToken);
+        if (order is null) return Missing();
+        if (order.PaymentMethod is not ("Cash" or "Deposit")) return Invalid("Đơn này cần đối soát qua VietQR.");
+        if (order.Status == "Cancelled" || order.PaymentStatus != "Unpaid" || order.Revision != input.ExpectedRevision) return Conflict();
+        if (order.GrandTotal != input.Amount) return Invalid("Chỉ chốt thanh toán khi đã nhận đủ tổng tiền của đơn.");
+
+        var now = DateTime.UtcNow;
+        var localDate = TimeZoneInfo.ConvertTimeFromUtc(now, StudioZone);
+        var suffix = Guid.NewGuid().ToString("N")[..12].ToUpperInvariant();
+        var payment = new PhotoPaymentTransaction
+        {
+            OrderId = order.Id, OrderCode = order.OrderCode, TransactionCode = FormattableString.Invariant($"PIN{localDate:yyyyMMdd}{suffix}"),
+            BankName = order.PaymentMethod == "Cash" ? "Tiền mặt" : "Tất toán đơn đặt cọc", Amount = input.Amount,
+            CustomerPhone = order.CustomerPhone, StaffNote = Trim(input.StaffNote), Status = "Verified", CreatedAtUtc = now,
+            VerifiedByUserId = _actor.UserId, VerifiedAtUtc = now,
+        };
+        _database.PhotoPaymentTransactions.Add(payment);
+        order.PaymentStatus = "Paid";
+        order.PaidAtUtc = now;
+        order.UpdatedAtUtc = now;
+        order.Revision++;
+        return await SaveAsync(() => ReceiptView(payment), cancellationToken);
+    }
     #endregion
 
     #region Queries

@@ -21,6 +21,7 @@ export default function TenantSwitcher({ tenants, selected, query, listing, page
             </span>
           </button>
           {onRemove && <button type="button" className="portal-secondary danger-text" aria-label={"Xóa " + tenant.name}
+            disabled={tenant.isActive} title={tenant.isActive ? "Khóa công ty trước khi xóa" : "Xóa công ty"}
             onClick={() => onRemove(tenant)}><Trash2 className="tenant-icon" aria-hidden="true" /> Xóa</button>}
         </li>;
       })}

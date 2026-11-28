@@ -60,7 +60,8 @@ public sealed partial class TravelStore
         var row = await BookingByAccess(input).AsNoTracking().SingleOrDefaultAsync(ct);
         if (row is null) return Missing();
         var payment = await database.TravelPayments.AsNoTracking().Where(item => item.BookingId == row.Id)
-            .Select(item => new { item.Provider, item.Status }).SingleOrDefaultAsync(ct);
+            .Select(item => new { item.Provider, item.Status, IsLocked = item.CheckoutUrl != null || item.LinkId != null
+                || item.ReceivedAmount.HasValue || item.Status != TravelStates.Pending }).SingleOrDefaultAsync(ct);
         return Ok(new { booking = BookingView(row, Now), payment, providers = EnabledProviders(row.Amount) });
     }
 
@@ -73,7 +74,8 @@ public sealed partial class TravelStore
         if (booking.Status == TravelStates.Confirmed) return Conflict("Vui lòng gửi yêu cầu hỗ trợ để đổi hoặc hủy tour đã xác nhận.");
         if (BookingStatus(booking, now) == TravelStates.Held)
         {
-            if (await database.TravelPayments.AnyAsync(row => row.BookingId == booking.Id, ct))
+            var payment = await database.TravelPayments.AsNoTracking().SingleOrDefaultAsync(row => row.BookingId == booking.Id, ct);
+            if (payment is not null && IsPaymentLocked(payment))
                 return Conflict("Đơn đã mở thanh toán. Hãy chờ hết hạn hoặc liên hệ hỗ trợ.");
             booking.Status = TravelStates.Cancelled;
         }

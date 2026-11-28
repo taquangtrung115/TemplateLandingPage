@@ -22,11 +22,15 @@ services:
       - key: Jwt__Audience
         value: OnePortal
       - key: Quoting__Storage__AllowLocalFallback
-        value: false
+        value: 'false'
       - key: Supabase__Url
         sync: false
       - key: Supabase__ServiceRoleKey
         sync: false
+      - key: Supabase__Bucket
+        value: quotations
+      - key: Quoting__Images__Bucket
+        value: product-images
       - key: PhotoPrint__Storage__Bucket
         value: photoprint
   - type: web
@@ -49,6 +53,8 @@ services:
         sync: false
       - key: ReverseProxy__Clusters__photoprint__Destinations__backend__Address
         sync: false
+      - key: ReverseProxy__Clusters__virtualfit__Destinations__monolith__Address
+        sync: false
       - key: Cors__AllowedOrigins__0
         sync: false
       - key: Cors__AllowedOrigins__1
@@ -58,4 +64,12 @@ services:
       - key: Cors__AllowedOrigins__3
         sync: false
       - key: Cors__AllowedOrigins__4
+        sync: false
+      - key: Cors__AllowedOrigins__5
+        sync: false
+      - key: Cors__AllowedOrigins__6
+        sync: false
+      - key: Cors__AllowedOrigins__7
+        sync: false
+      - key: Cors__AllowedOrigins__8
         sync: false

@@ -123,8 +123,9 @@ export default function ApplicationSettings({
         <h3 className="font-semibold mb-2">Vùng nguy hiểm</h3>
         <div className="workspace-actions">
           {onUninstall && <button type="button" className="portal-secondary danger-text" onClick={onUninstall} disabled={busy}>Gỡ cài đặt</button>}
-          <button type="button" className="portal-danger" onClick={onDelete} disabled={busy}>Xóa công ty</button>
+          <button type="button" className="portal-danger" onClick={onDelete} disabled={busy || tenant.isActive}>Xóa công ty</button>
         </div>
+        {tenant.isActive && <p className="muted mt-3">Khóa công ty trước khi xóa vĩnh viễn.</p>}
       </section>
     </div>
   );

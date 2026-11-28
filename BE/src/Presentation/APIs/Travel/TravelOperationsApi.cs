@@ -17,8 +17,8 @@ public sealed class TravelOperationsApi : IEndpoint
         var group = app.MapGroup("/api/v1/travel/admin").WithTags("Travel operations")
             .RequireAuthorization(AuthorizationPolicies.AdminOnly);
 
-        group.MapGet("/{section}", async (string section, int? page, ISender sender, HttpContext context, CancellationToken ct) =>
-            TravelResponse.From(await sender.Send(new GetTravelOperationsQuery(section, page ?? 1), ct), context));
+        group.MapGet("/{section}", async (string section, int? page, bool? includePageInfo, ISender sender, HttpContext context, CancellationToken ct) =>
+            TravelResponse.From(await sender.Send(new GetTravelOperationsQuery(section, page ?? 1, includePageInfo == true), ct), context));
 
         group.MapGet("/guides/{guideId:guid}/schedule", async (Guid guideId, DateTimeOffset from, DateTimeOffset to, ISender sender, HttpContext context, CancellationToken ct) =>
             TravelResponse.From(await sender.Send(new GetGuideScheduleQuery(guideId, from, to), ct), context));

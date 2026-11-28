@@ -116,6 +116,19 @@ public sealed class TenantArchitectureTests
         result.IsSuccessful.Should().BeTrue();
     }
 
+    [Theory]
+    [InlineData("Restaurant", "Travel")]
+    [InlineData("Travel", "Restaurant")]
+    public void Module_DoesNotCallOtherApplicationUseCases(string module, string otherModule)
+    {
+        var result = NetArchTest.Rules.Types.InAssembly(typeof(ITenantContext).Assembly)
+            .That().ResideInNamespaceMatching(UseCasePattern + module + @"(?:\.|$)")
+            .ShouldNot().HaveDependencyOnAny(UseCaseNamespaces("Customizations", "Templates", "Categories", "NavigationMenus",
+                "Interactions", "Products", "Quoting", "PhotoPrint", "VirtualFit", "Hrm", otherModule))
+            .GetResult();
+        result.IsSuccessful.Should().BeTrue();
+    }
+
     private static string[] UseCaseNamespaces(params string[] modules) => modules.SelectMany(module => new[]
     {
         UseCases + module, UseCases + "Commands." + module, UseCases + "Queries." + module,

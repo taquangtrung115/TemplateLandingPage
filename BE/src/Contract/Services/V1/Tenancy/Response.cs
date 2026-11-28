@@ -18,7 +18,7 @@ public sealed record WorkspaceApplicationsDto(string TenantName, IReadOnlyList<s
 
 public sealed record GetTenantContextsResult(IReadOnlyList<TenantContextDto> Items);
 
-public sealed record GetTenantMembersResult(IReadOnlyList<TenantMemberDto> Items);
+public sealed record GetTenantMembersResult(IReadOnlyList<TenantMemberDto> Items, bool HasMore = false);
 
 public sealed record GetRegistrationResult(RegistrationSettingsDto Settings);
 

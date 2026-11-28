@@ -110,6 +110,8 @@ public sealed partial class PhotoPrintStore
         var row = await _database.PhotoOrders.SingleOrDefaultAsync(order => order.Id == id, cancellationToken);
         if (row is null) return Missing();
         if (row.Revision != input.ExpectedRevision) return Conflict();
+        if (input.Status != row.Status && !NextOrderStatuses(row).Contains(input.Status))
+            return Invalid("Không thể chuyển đơn sang trạng thái này.");
         row.Status = input.Status;
         row.AdminNote = Trim(input.AdminNote);
         row.UpdatedAtUtc = DateTime.UtcNow;
@@ -119,6 +121,17 @@ public sealed partial class PhotoPrintStore
     #endregion
 
     #region Fulfillment rules and views
+    private static string[] NextOrderStatuses(PhotoOrder order) => order.Status switch
+    {
+        "Pending" => ["FileChecking", "Printing", "Cancelled"],
+        "FileChecking" => ["Printing", "Cancelled"],
+        "Printing" => ["Finishing", "Cancelled"],
+        "Finishing" when order.DeliveryMethod == "Pickup" => ["Completed", "Cancelled"],
+        "Finishing" => ["Shipped", "Cancelled"],
+        "Shipped" => ["Completed"],
+        _ => [],
+    };
+
     private bool TryBuildLine(PhotoProduct product, PhotoOrderItemInput input, out PhotoOrderItem item, out decimal discount)
     {
         item = new();
@@ -206,6 +219,7 @@ public sealed partial class PhotoPrintStore
     {
         id = guest ? (Guid?)null : row.Id,
         row.OrderCode, row.Status, row.AdminNote, row.Revision, row.CreatedAtUtc, row.UpdatedAtUtc,
+        nextStatuses = guest ? null : NextOrderStatuses(row),
         customerName = guest ? null : row.CustomerName, customerPhone = guest ? null : row.CustomerPhone,
         customerEmail = guest ? null : row.CustomerEmail, deliveryAddress = guest ? null : row.DeliveryAddress,
         deliveryMethod = guest ? null : row.DeliveryMethod, paymentMethod = guest ? null : row.PaymentMethod, notes = guest ? null : row.Notes,

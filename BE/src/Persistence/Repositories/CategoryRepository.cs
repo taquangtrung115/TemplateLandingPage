@@ -29,7 +29,10 @@ public sealed class CategoryRepository : RepositoryBase<Category, Guid>, ICatego
 
     public async Task<bool> ExistsBySlugAsync(string slug, CancellationToken cancellationToken = default)
     {
-        return await DbSet.AnyAsync(c => c.Slug == slug.ToLowerInvariant(), cancellationToken);
+        if (_context.CurrentTenantId == Guid.Empty || _context.CurrentAppKey != "landing") return false;
+        var normalized = slug.ToLowerInvariant();
+        return await DbSet.IgnoreQueryFilters().AnyAsync(category => category.TenantId == _context.CurrentTenantId
+            && category.Slug == normalized, cancellationToken);
     }
 
     public async Task<List<CategorySummary>> GetSummariesAsync(bool includeInactive, CancellationToken cancellationToken = default)

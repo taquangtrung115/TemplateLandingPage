@@ -39,7 +39,7 @@ export default function AdminMenusPage() {
   const fetchMenus = async () => {
     setLoading(true);
     try {
-      const data = await navigationMenuApi.getMenus();
+      const data = await navigationMenuApi.getMenus({ isActiveOnly: false });
       setMenus(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error('Failed to load navigation menus:', err);

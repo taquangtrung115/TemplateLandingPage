@@ -1,10 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { readEmbeddedLocation } from '../routes/portal-routes';
 
 export default function ApplicationFrame({ app, src, onRouteChange }) {
   // #region Embedded document
   const frame = useRef(null);
-  const [standaloneUrl, setStandaloneUrl] = useState(src);
 
   useEffect(() => {
     if (!onRouteChange || !app.origin) return;
@@ -15,7 +14,6 @@ export default function ApplicationFrame({ app, src, onRouteChange }) {
       const location = readEmbeddedLocation(event.data.path, app.origin, app.key);
       if (!location) return;
 
-      setStandaloneUrl(location.url);
       onRouteChange(location);
     }
 
@@ -28,16 +26,13 @@ export default function ApplicationFrame({ app, src, onRouteChange }) {
 
   return (
     <section className="portal-frame" aria-label={app.name}>
-      <div className="portal-frame-toolbar">
-        <a href={standaloneUrl} target="_blank" rel="noopener noreferrer">Mở {app.name} trong tab mới</a>
-      </div>
       <iframe
         ref={frame}
         title={app.name}
         src={src}
         sandbox={onRouteChange
           ? 'allow-scripts allow-forms allow-same-origin allow-downloads allow-popups allow-popups-to-escape-sandbox'
-          : 'allow-scripts allow-forms allow-same-origin'}
+          : 'allow-scripts allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox'}
         allow={app.key === 'hrm' ? "geolocation 'src'" : undefined}
         referrerPolicy="strict-origin"
       />

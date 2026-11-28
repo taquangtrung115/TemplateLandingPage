@@ -17,12 +17,15 @@ const active = items => (items || []).filter(row => row.isActive);
 export function EmployeeEditor({ organization, employee, onClose, onDone }) {
   const org = organization.data;
   const managers = useResource(signal => hrmApi.employees({ pageSize: 100 }, signal), 'manager-options');
+  const availableAccounts = (org?.members || []).filter(member => !member.employeeId || member.id === employee?.userId);
+  if (employee?.userId && !availableAccounts.some(member => member.id === employee.userId))
+    availableAccounts.unshift({ id: employee.userId, email: 'Tài khoản đang liên kết' });
   return <Editor title={employee ? 'Sửa hồ sơ nhân sự' : 'Thêm hồ sơ nhân sự'}
     fields={values => [text('employeeCode', 'Mã nhân viên', false, { maxLength: 80 }), text('fullName', 'Họ và tên'),
       text('workEmail', 'Email công việc', false, { type: 'email', maxLength: 254 }), text('phoneNumber', 'Số điện thoại', true, { maxLength: 40 }),
       select('branchId', 'Chi nhánh', optionsFor(active(org?.branches))), select('departmentId', 'Phòng ban', optionsFor(active(org?.departments).filter(row => !row.branchId || row.branchId === values.branchId))),
       select('positionId', 'Chức danh', optionsFor(active(org?.positions).filter(row => !row.departmentId || row.departmentId === values.departmentId))),
-      select('userId', 'Tài khoản OnePortal', optionsFor(org?.members, 'email'), true),
+      select('userId', 'Tài khoản OnePortal', optionsFor(availableAccounts, 'email'), true),
       select('managerId', 'Quản lý trực tiếp', optionsFor(managers.data?.filter(row => !row.isDemo && row.id !== employee?.id && row.status !== 'Terminated'), 'fullName'), true),
       date('hireDate', 'Ngày vào làm'), date('dateOfBirth', 'Ngày sinh', true), select('status', 'Trạng thái', employment)]}
     initial={employee || { hireDate: vietnamDate(), status: 'Active', branchId: org?.branches?.[0]?.id }}
@@ -59,7 +62,7 @@ export function EmployeesPage() {
         { key: 'actions', label: 'Thao tác', sort: false, render: row => <button className="button small" onClick={() => setEdit({ kind: tab, row })}>Sửa</button> },
       ]} /></Panel>}</Resource>}
     </Tabs>
-    {edit?.kind === 'employees' && <EmployeeEditor organization={org} onClose={() => setEdit(null)} onDone={employees.refresh} />}
+    {edit?.kind === 'employees' && <EmployeeEditor organization={org} onClose={() => setEdit(null)} onDone={() => { employees.refresh(); org.refresh(); }} />}
     {edit && edit.kind !== 'employees' && <OrganizationEditor data={org.data} edit={edit} onClose={() => setEdit(null)} onDone={org.refresh} />}
   </div>;
 }

@@ -34,11 +34,11 @@ public sealed class TenantAccessMiddleware(RequestDelegate next)
             var application = await (from tenant in database.Tenants.AsNoTracking()
                                      join app in database.TenantApplications.IgnoreQueryFilters().AsNoTracking() on tenant.Id equals app.TenantId
                                      where tenant.Key == selection.Item1 && app.AppKey == selection.Item2
-                                     select new { TenantId = tenant.Id, tenant.IsActive, app.IsEnabled, app.ProvisioningStatus }).SingleOrDefaultAsync(context.RequestAborted);
+                                     select new { TenantId = tenant.Id, tenant.Name, tenant.IsActive, app.IsEnabled, app.ProvisioningStatus }).SingleOrDefaultAsync(context.RequestAborted);
             if (application is null) { await FailAsync(context, 404, "Tenancy.NotFound"); return; }
             if (!application.IsActive || !application.IsEnabled) { await FailAsync(context, 403, "Tenancy.Disabled"); return; }
             if (application.ProvisioningStatus != "Ready") { await FailAsync(context, 503, "Tenancy.Initializing"); return; }
-            scope.Initialize(application.TenantId, selection.Item2, selection.Item1);
+            scope.Initialize(application.TenantId, selection.Item2, selection.Item1, application.Name);
             if (authenticated)
             {
                 role = await database.ApplicationRoles(selection.Item2, application.TenantId).Where(membership => membership.UserId == userId && membership.IsActive)

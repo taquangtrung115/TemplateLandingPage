@@ -156,46 +156,57 @@ public sealed partial class TravelStore
         return Ok(new { row.Id });
     }, ct);
 
-    public async Task<Result<object>> GetOperationsAsync(string section, int page, CancellationToken ct)
+    public Task<Result<object>> GetOperationsAsync(string section, int page, bool includePageInfo, CancellationToken ct)
     {
-        var offset = (Math.Clamp(page, 1, 10000) - 1) * PageSize;
+        const int maxPage = 10000;
+        var currentPage = Math.Clamp(page, 1, maxPage);
+        var offset = (currentPage - 1) * PageSize;
         var now = Now;
+
+        async Task<Result<object>> ReadPageAsync<T>(IQueryable<T> query, Func<T, object>? project = null)
+        {
+            var limit = includePageInfo && currentPage < maxPage ? PageSize + 1 : PageSize;
+            var rows = await query.Skip(offset).Take(limit).ToListAsync(ct);
+            var hasMore = rows.Count > PageSize;
+            if (hasMore) rows.RemoveAt(PageSize);
+            object items = project is null ? rows : rows.Select(project).ToArray();
+            return Ok(includePageInfo ? new { items, hasMore } : items);
+        }
+
         switch (section)
         {
             case "tours":
-                var tours = await database.TravelTours.AsNoTracking().OrderBy(row => row.Title).ThenBy(row => row.Id)
-                    .Skip(offset).Take(PageSize).ToListAsync(ct);
-                return Ok(tours.Select(tour => new { tour.Id, tour.Slug, tour.Title, tour.Destination, tour.Country,
-                    tour.TimeZone, tour.Summary, tour.ImageUrl, tour.MeetingPoint, tour.Included, tour.Policy, tour.Mode,
-                    tour.Days, tour.Price, tour.IsPublished, Itinerary = Stops(tour) }));
+                return ReadPageAsync(database.TravelTours.AsNoTracking().OrderBy(row => row.Title).ThenBy(row => row.Id),
+                    tour => new { tour.Id, tour.Slug, tour.Title, tour.Destination, tour.Country,
+                        tour.TimeZone, tour.Summary, tour.ImageUrl, tour.MeetingPoint, tour.Included, tour.Policy, tour.Mode,
+                        tour.Days, tour.Price, tour.IsPublished, Itinerary = Stops(tour) });
             case "guides":
-                return Ok(await database.TravelGuides.AsNoTracking().OrderBy(row => row.Name).ThenBy(row => row.Id).Skip(offset).Take(PageSize)
-                    .Select(row => new { row.Id, row.Name, row.Bio, row.Languages, row.TourIds, row.IsActive }).ToListAsync(ct));
+                return ReadPageAsync(database.TravelGuides.AsNoTracking().OrderBy(row => row.Name).ThenBy(row => row.Id)
+                    .Select(row => new { row.Id, row.Name, row.Bio, row.Languages, row.TourIds, row.IsActive }));
             case "departures":
-                return Ok(await (from departure in database.TravelDepartures.AsNoTracking()
+                return ReadPageAsync(from departure in database.TravelDepartures.AsNoTracking()
                     join tour in database.TravelTours.AsNoTracking() on departure.TourId equals tour.Id
                     orderby departure.StartsAtUtc descending, departure.Id
                     select new { departure.Id, departure.TourId, departure.GuideId, departure.StartsAtUtc, departure.EndsAtUtc,
-                        departure.Capacity, departure.IsOpen, tour.TimeZone, tour.Title }).Skip(offset).Take(PageSize).ToListAsync(ct));
+                        departure.Capacity, departure.IsOpen, tour.TimeZone, tour.Title });
             case "bookings":
-                var bookings = await database.TravelBookings.AsNoTracking().OrderByDescending(row => row.CreatedAtUtc).ThenBy(row => row.Id)
-                    .Skip(offset).Take(PageSize).ToListAsync(ct);
-                return Ok(bookings.Select(row => new { row.Id, row.Name, row.Email, row.Phone, Details = BookingView(row, now) }));
+                return ReadPageAsync(database.TravelBookings.AsNoTracking().OrderByDescending(row => row.CreatedAtUtc).ThenBy(row => row.Id),
+                    row => new { row.Id, row.Name, row.Email, row.Phone, Details = BookingView(row, now) });
             case "payments":
-                return Ok(await (from payment in database.TravelPayments.AsNoTracking()
+                return ReadPageAsync(from payment in database.TravelPayments.AsNoTracking()
                     join booking in database.TravelBookings.AsNoTracking() on payment.BookingId equals booking.Id
                     orderby payment.Status == TravelStates.NeedsReview descending, booking.CreatedAtUtc descending, payment.Id
                     select new { payment.Id, booking.Code, payment.Provider, payment.ExpectedAmount, payment.ReceivedAmount, payment.Status,
-                        payment.Reference, payment.OrderNumber, payment.ReceivedAtUtc, payment.ReviewNote }).Skip(offset).Take(PageSize).ToListAsync(ct));
+                        payment.Reference, payment.OrderNumber, payment.ReceivedAtUtc, payment.ReviewNote });
             case "tickets":
-                return Ok(await (from ticket in database.TravelTickets.AsNoTracking()
+                return ReadPageAsync(from ticket in database.TravelTickets.AsNoTracking()
                     join booking in database.TravelBookings.AsNoTracking() on ticket.BookingId equals booking.Id into bookingMatch
                     from booking in bookingMatch.DefaultIfEmpty()
                     orderby ticket.Status == "Open" descending, ticket.CreatedAtUtc descending, ticket.Id
                     select new { ticket.Id, ticket.Code, ticket.Name, ticket.Email, ticket.Message, ticket.Status, ticket.Reply,
-                        ticket.CreatedAtUtc, BookingCode = booking == null ? null : booking.Code }).Skip(offset).Take(PageSize).ToListAsync(ct));
+                        ticket.CreatedAtUtc, BookingCode = booking == null ? null : booking.Code });
             default:
-                return Missing();
+                return Task.FromResult(Missing());
         }
     }
 

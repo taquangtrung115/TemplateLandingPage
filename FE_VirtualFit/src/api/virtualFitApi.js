@@ -13,6 +13,8 @@ export const catalogApi = {
   saveProduct: (id, data) => id ? save('/products/' + id, data) : add('/products', data),
   removeProduct: id => request('delete', '/products/' + id),
   saveSkus: (id, data) => save('/products/' + id + '/skus', data),
+  images: (id, signal) => get('/products/' + id + '/images', null, signal),
+  removeImage: (id, imageId) => request('delete', '/products/' + id + '/images/' + imageId),
   uploadImage: (id, file) => {
     const data = new FormData();
     data.set('file', file);

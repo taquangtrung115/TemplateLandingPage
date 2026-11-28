@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using OnePortal.Contract.Services.V1.PhotoPrint;
 using OnePortal.Contract.Services.V1.PhotoPrint.Orders;
+using OnePortal.Contract.Services.V1.PhotoPrint.Payments;
 using OnePortal.Presentation.Abstractions;
 using OnePortal.Presentation.Authorization;
 
@@ -28,6 +29,9 @@ public sealed class PhotoOrdersApi : IEndpoint
 
         group.MapPut("/orders/{id:guid}/status", async (Guid id, PhotoStatusInput input, ISender sender, HttpContext context, CancellationToken ct) =>
             PhotoPrintResponse.From(await sender.Send(new SetOrderStatusCommand(id, input), ct), context))
+            .RequireAuthorization(AuthorizationPolicies.AdminOnly);
+        group.MapPost("/orders/{id:guid}/offline-payment", async (Guid id, ConfirmOfflinePhotoPaymentInput input, ISender sender, HttpContext context, CancellationToken ct) =>
+            PhotoPrintResponse.From(await sender.Send(new ConfirmOfflinePhotoPaymentCommand(id, input), ct), context, StatusCodes.Status201Created))
             .RequireAuthorization(AuthorizationPolicies.AdminOnly);
     }
 }

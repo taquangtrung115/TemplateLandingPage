@@ -24,7 +24,8 @@ public sealed class TenantApi : IEndpoint
         }).AllowAnonymous();
         app.MapGet("/api/v1/auth/contexts", async (string appKey, int? page, ISender sender, CancellationToken ct) =>
             Respond(await sender.Send(new GetTenantContextsQuery(appKey, page ?? 1), ct))).RequireAuthorization();
-        app.MapGet("/api/v1/context", (ITenantContext scope, IRequestActor actor) => Results.Ok(Result.Success(new { scope.TenantId, scope.AppKey, actor.Role, actor.IsPlatformAdmin }))).RequireAuthorization();
+        app.MapGet("/api/v1/context", (ITenantContext scope, IRequestActor actor) => Results.Ok(Result.Success(new
+        { scope.TenantId, scope.TenantName, scope.AppKey, actor.Role, actor.IsPlatformAdmin }))).RequireAuthorization();
 
         var platform = app.MapGroup("/api/v1/platform/tenants").RequireAuthorization("PlatformAdmin");
         platform.MapGet("", async (int? page, int? pageSize, string? search, ISender sender, CancellationToken ct) =>
@@ -73,7 +74,13 @@ public sealed class TenantApi : IEndpoint
     }
     #endregion
 
-    private static IResult Respond<T>(Result<T> result, int status = 200) => result.IsSuccess ? Results.Json(result, statusCode: status)
-        : Results.Json(new { error = result.Error }, statusCode: result.Error.Code.EndsWith("Forbidden", StringComparison.Ordinal) ? 403
-            : result.Error.Code.EndsWith("NotFound", StringComparison.Ordinal) ? 404 : result.Error.Code.EndsWith("Conflict", StringComparison.Ordinal) ? 409 : 400);
+    private static IResult Respond<T>(Result<T> result, int status = 200)
+    {
+        if (result.IsSuccess) return Results.Json(result, statusCode: status);
+        if (result is IValidationResult validation) return Results.BadRequest(new { error = result.Error, errors = validation.Errors });
+
+        var code = result.Error.Code;
+        return Results.Json(new { error = result.Error }, statusCode: code.EndsWith("Forbidden", StringComparison.Ordinal) ? 403
+            : code.EndsWith("NotFound", StringComparison.Ordinal) ? 404 : code.EndsWith("Conflict", StringComparison.Ordinal) ? 409 : 400);
+    }
 }

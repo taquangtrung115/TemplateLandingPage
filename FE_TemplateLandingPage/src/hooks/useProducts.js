@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import productApi from '../api/productApi';
 
-export function useProducts() {
+export function useProducts(includeInactive = false) {
   const [products, setProducts] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -10,7 +10,7 @@ export function useProducts() {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await productApi.getProducts();
+      const response = await productApi.getProducts({ includeInactive });
       const data = response.data?.value ?? response.data ?? [];
       setProducts(Array.isArray(data) ? data : Array.isArray(data?.data) ? data.data : []);
     } catch (err) {
@@ -18,7 +18,7 @@ export function useProducts() {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [includeInactive]);
 
   const createProduct = async (productData) => {
     setError(null);

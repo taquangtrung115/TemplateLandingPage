@@ -68,6 +68,12 @@ it('opens a legacy Store link, highlights the route and focuses command search',
   renderApp('/?tenant=acme&view=store');
   await screen.findByRole('heading', { name: 'Store ứng dụng' });
   expect(screen.getByTestId('path')).toHaveTextContent('/tenants/acme/apps');
+  const adminLink = screen.getByRole('link', { name: 'Mở quản trị' });
+  expect(adminLink.href).toMatch(/\/t\/acme\/quoting\/admin$/);
+  expect(adminLink).toHaveAttribute('target', '_blank');
+  const userLink = screen.getByRole('link', { name: 'Trang người dùng · Quoting' });
+  expect(userLink.href).toMatch(/\/t\/acme\/quoting\?open=user$/);
+  expect(userLink).toHaveAttribute('target', '_blank');
   const nav = within(screen.getByRole('navigation', { name: 'Điều hướng quản trị' }));
   expect(nav.getByRole('link', { name: 'App Store' })).toHaveAttribute('aria-current', 'page');
   fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
@@ -88,16 +94,20 @@ it('uninstalls only the selected app after confirmation', async () => {
 });
 
 it('requires the exact workspace key before sending a tenant deletion', async () => {
+  const locked = { ...tenant, isActive: false };
+  tenantApi.list.mockResolvedValue({ items: [locked] });
+  tenantApi.detail.mockResolvedValue(locked);
+  tenantApi.detailByKey.mockResolvedValue(locked);
   await dashboard();
   fireEvent.click(screen.getByRole('button', { name: 'Cấu hình', exact: true }));
   fireEvent.click(screen.getByRole('button', { name: 'Xóa công ty', exact: true }));
   const dialog = within(screen.getByRole('dialog'));
-  const confirm = dialog.getByRole('button', { name: 'Xác nhận xóa công ty' });
+  const confirm = dialog.getByRole('button', { name: 'Xóa vĩnh viễn' });
   expect(confirm).toBeDisabled();
   fireEvent.change(dialog.getByLabelText('Nhập lại mã workspace'), { target: { value: 'acme' } });
   expect(confirm).toBeEnabled();
   fireEvent.click(confirm);
-  await waitFor(() => expect(tenantApi.remove).toHaveBeenCalledWith('company-a', { confirmKey: 'acme', force: false }));
+  await waitFor(() => expect(tenantApi.remove).toHaveBeenCalledWith('company-a', { confirmKey: 'acme', force: true }));
 });
 
 it('edits an inherited role independently from an app override and can remove the override', async () => {
