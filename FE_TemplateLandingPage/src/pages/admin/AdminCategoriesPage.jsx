@@ -38,7 +38,7 @@ export default function AdminCategoriesPage() {
   const fetchCategories = async () => {
     setLoading(true);
     try {
-      const data = await categoryApi.getCategories();
+      const data = await categoryApi.getCategories({ isActiveOnly: false });
       setCategories(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error('Failed to load categories:', err);

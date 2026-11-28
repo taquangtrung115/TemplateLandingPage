@@ -95,6 +95,63 @@ public sealed class TenantWorkflowIntegrationTests(PostgresApiFixture fixture)
     }
 
     [Fact]
+    public async Task LockedDefaultWorkspace_CanBePurgedWithoutRemovingPersonalOrItsData()
+    {
+        var isolated = new PostgresApiFixture();
+        try
+        {
+            await isolated.InitializeAsync();
+            var owner = await isolated.AddUserAsync("User", isPlatformAdmin: true);
+            var personal = Tenant.Create("personal", "Personal");
+            await isolated.WithDatabaseAsync(async database =>
+            {
+                database.Tenants.Add(personal);
+                await database.SaveChangesAsync();
+                return true;
+            });
+            foreach (var tenantId in new[] { TenantDefaults.QuotingId, personal.Id })
+            {
+                await isolated.WithTenantDatabaseAsync(tenantId, "quoting", async database =>
+                {
+                    database.QuotingProducts.Add(QuotingProduct.Create("PURGE-CHECK", "Keep only Personal", null, "Gói", 10_000, null, null));
+                    await database.SaveChangesAsync();
+                    return true;
+                });
+            }
+
+            using var admin = isolated.CreateClientFor(owner.Id, "User");
+            var path = $"/api/v1/platform/tenants/{TenantDefaults.QuotingId}";
+            using var beforeLock = await ApiTestJson.SendJsonAsync(admin, HttpMethod.Delete, path, new { confirmKey = "quoting-default", force = true });
+            beforeLock.StatusCode.Should().Be(HttpStatusCode.Conflict);
+            using var locked = await ApiTestJson.SendJsonAsync(admin, HttpMethod.Put, path, new { name = "Legacy Quoting", isActive = false });
+            locked.EnsureSuccessStatusCode();
+            using var unconfirmed = await ApiTestJson.SendJsonAsync(admin, HttpMethod.Delete, path, new { confirmKey = "quoting-default" });
+            unconfirmed.StatusCode.Should().Be(HttpStatusCode.Conflict);
+            using var removed = await ApiTestJson.SendJsonAsync(admin, HttpMethod.Delete, path, new { confirmKey = "quoting-default", force = true });
+            removed.StatusCode.Should().Be(HttpStatusCode.OK, await removed.Content.ReadAsStringAsync());
+
+            await isolated.WithDatabaseAsync(async database =>
+            {
+                await DatabaseInitializer.SeedAsync(database);
+                (await database.Tenants.AnyAsync(row => row.Id == TenantDefaults.QuotingId)).Should().BeFalse();
+                (await database.QuotingProducts.AnyAsync()).Should().BeFalse();
+                (await database.Users.AnyAsync(row => row.Id == owner.Id)).Should().BeTrue();
+                return true;
+            });
+            await isolated.WithTenantDatabaseAsync(personal.Id, "quoting", async database =>
+            {
+                (await database.Tenants.AnyAsync(row => row.Id == personal.Id && row.IsActive)).Should().BeTrue();
+                (await database.QuotingProducts.SingleAsync()).Code.Should().Be("PURGE-CHECK");
+                return true;
+            });
+        }
+        finally
+        {
+            await isolated.DisposeAsync();
+        }
+    }
+
+    [Fact]
     public async Task Portal_OnlyListsReadyEnabledAppsForTheRequestedActiveWorkspace()
     {
         var owner = await fixture.AddUserAsync("User", isPlatformAdmin: true);

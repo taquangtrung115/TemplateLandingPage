@@ -1,5 +1,4 @@
-import RowActions from '../../components/common/RowActions';
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card } from '@astryxdesign/core/Card';
 import { QuotingTable as Table, pixel, proportional } from '../../components/common/QuotingTable';
 import { Badge } from '@astryxdesign/core/Badge';
@@ -27,7 +26,7 @@ import {
   DocumentTextIcon,
   ClockIcon,
   CheckIcon,
-  DocumentDuplicateIcon, XMarkIcon, DocumentPlusIcon, PlusIcon,
+  XMarkIcon, DocumentPlusIcon, PlusIcon,
 } from '@heroicons/react/24/outline';
 import { quotingTemplateApi } from '../../api/quotingTemplateApi';
 import { useAuth } from '../../contexts/AuthContext';
@@ -173,61 +172,30 @@ export default function TemplateListPage() {
     finally { setSaving(false); }
   };
 
-  const columns = useMemo(
-    () => [
-      {
-        key: 'code',
-        header: 'Mã mẫu',
-        width: pixel(130),
-        renderCell: (row) => (
-          <Text type="body" weight="semibold">
-            {row.code}
-          </Text>
-        ),
-      },
-      {
-        key: 'name',
-        header: 'Tên mẫu và mô tả',
-        width: proportional(1, { minWidth: 240 }),
-        renderCell: (row) => (
-          <VStack gap={0.5}>
-            <Text type="body" weight="semibold">
-              {row.name}
-            </Text>
-            <Text type="supporting" color="secondary">
-              {row.description || 'Mẫu chuẩn hệ thống'}
-            </Text>
-          </VStack>
-        ),
-      },
+  const versions = [...(selectedTemplate?.versions || [])].sort((first, second) => second.version - first.version);
+  const versionColumns = [
       {
         key: 'version',
-        header: 'Phiên bản hiện tại',
-        width: pixel(160),
+        header: 'Phiên bản',
+        width: pixel(130),
         renderCell: (row) => (
-          <Badge label={`v${row.currentVersion} (Mới nhất)`} variant="blue" />
+          <Badge label={`v${row.version}${row.version === selectedTemplate?.currentVersion ? ' · Hiện tại' : ''}`}
+            variant={row.version === selectedTemplate?.currentVersion ? 'blue' : 'neutral'} />
         ),
       },
       {
-        key: 'type',
-        header: 'Loại Mẫu',
-        width: pixel(160),
-        renderCell: (row) => (
-          <Badge
-            label={row.isSystem ? 'Mẫu chuẩn hệ thống' : 'Mẫu tùy chỉnh'}
-            variant={row.isSystem ? 'success' : 'neutral'}
-          />
-        ),
+        key: 'title',
+        header: 'Tiêu đề',
+        width: proportional(1, { minWidth: 240 }),
+        renderCell: (row) => <Text type="body">{row.title}</Text>,
       },
       {
-        key: 'actions',
-        header: 'Thao tác',
-        width: pixel(170),
-      renderCell: (row) => <RowActions label={row.name || row.fileName} actions={[{ label: 'Chọn mẫu', icon: DocumentDuplicateIcon, onClick: () => { setSelectedTemplateId(row.id); setActiveSection('seller'); setErrorMessage(null); } }]} />,
+        key: 'createdAtUtc',
+        header: 'Ngày tạo',
+        width: pixel(160),
+        renderCell: (row) => <Text type="body">{row.createdAtUtc ? new Date(row.createdAtUtc).toLocaleDateString('vi-VN') : '—'}</Text>,
       },
-    ],
-    [templates]
-  );
+  ];
 
   return (
     <VStack gap={6}>
@@ -410,8 +378,8 @@ export default function TemplateListPage() {
                   <Divider />
 
                   <Table
-                    data={templates}
-                    columns={columns}
+                    data={versions}
+                    columns={versionColumns}
                     idKey="id"
                     density="balanced"
                     hasHover

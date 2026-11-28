@@ -7,7 +7,7 @@ import { useAction } from '../../hooks/useAction.js';
 import { useResource } from '../../hooks/useResource.js';
 import { vi } from '../../i18n/vi.js';
 import { routes } from '../../utils/routes.js';
-import { APP_KEY, readSession, workspaceKey, writeSession } from '../../utils/workspace.js';
+import { APP_KEY, readSession, staffSessionExpired, workspaceKey, writeSession } from '../../utils/workspace.js';
 
 const nav = [
   [routes.admin, vi.admin.reservations, CalendarDays],
@@ -60,7 +60,7 @@ function Workspace({ token, logout }) {
   return <div className="admin-shell">
     <aside className="admin-sidebar">
       <Link className="wordmark" to={routes.admin}><span className="brand-mark" aria-hidden="true" />{vi.brand}</Link>
-      <span className="workspace-label">{workspaceKey()}</span>
+      <span className="workspace-label">{access.data.tenantName || workspaceKey()}</span>
       <nav aria-label={vi.admin.title}>
         {nav.map(([route, label, Icon]) => <NavLink key={route} to={route} end><Icon size={18} />{label}</NavLink>)}
       </nav>
@@ -75,6 +75,12 @@ function Workspace({ token, logout }) {
 
 export default function AdminLayout() {
   const [token, setToken] = useState(() => readSession('staff'));
+
+  useEffect(() => {
+    const refresh = () => setToken(readSession('staff'));
+    window.addEventListener(staffSessionExpired, refresh);
+    return () => window.removeEventListener(staffSessionExpired, refresh);
+  }, []);
 
   function start(value) {
     writeSession('staff', value);

@@ -9,5 +9,6 @@
   <ItemGroup>
     <ProjectReference Include="../../src/Persistence/OnePortal.Persistence.csproj" />
     <ProjectReference Include="../../src/Infrastructure/OnePortal.Infrastructure.csproj" />
+    <None Include="../../../FE_VirtualFit/public/assets/virtualfit/top-basic-tee.png" Link="top-basic-tee.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

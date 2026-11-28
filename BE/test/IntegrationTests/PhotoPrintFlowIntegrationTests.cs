@@ -102,10 +102,12 @@ public sealed class PhotoPrintFlowIntegrationTests(PostgresApiFixture fixture)
         update.EnsureSuccessStatusCode();
         using var conflict = await admin.PutAsJsonAsync($"{Root}/orders/{orderId}/status", new { status = "Completed", expectedRevision = 0 });
         Assert.Equal(HttpStatusCode.Conflict, conflict.StatusCode);
+        using var reverse = await admin.PutAsJsonAsync($"{Root}/orders/{orderId}/status", new { status = "Pending", expectedRevision = 1 });
+        Assert.Equal(HttpStatusCode.BadRequest, reverse.StatusCode);
     }
 
     [Fact]
-    public async Task VietQr_RecordsTheServerPricedComboAndRequiresAdminReconciliation()
+    public async Task Payments_RequireAdminReconciliationAndRecordOfflineSettlement()
     {
         var owner = await fixture.AddUserAsync("User", isPlatformAdmin: true);
         using var admin = fixture.CreateClientFor(owner.Id, "User");
@@ -179,6 +181,32 @@ public sealed class PhotoPrintFlowIntegrationTests(PostgresApiFixture fixture)
         using var track = await guest.GetAsync($"{root}/orders/track?code={orderCode}&phone={phone}");
         using var tracking = await ApiTestJson.ReadAsync(track);
         Assert.Equal("Paid", ApiTestJson.StringValue(tracking.RootElement, "value", "paymentStatus"));
+
+        foreach (var paymentMethod in new[] { "Cash", "Deposit" })
+        {
+            using var offline = await guest.PostAsJsonAsync(root + "/orders", new { customerName = "Thanh toán tại quầy", customerPhone = phone, deliveryMethod = "Pickup", paymentMethod, items });
+            offline.EnsureSuccessStatusCode();
+            using var offlineJson = await ApiTestJson.ReadAsync(offline);
+            var offlineOrder = offlineJson.RootElement.GetProperty("value");
+            var offlineCode = offlineOrder.GetProperty("orderCode").GetString();
+            using var adminOrders = await admin.GetAsync($"{root}/orders?search={offlineCode}");
+            adminOrders.EnsureSuccessStatusCode();
+            using var adminOrdersJson = await ApiTestJson.ReadAsync(adminOrders);
+            var adminOrder = Assert.Single(adminOrdersJson.RootElement.GetProperty("value").GetProperty("items").EnumerateArray());
+            var path = $"{root}/orders/{adminOrder.GetProperty("id").GetGuid()}/offline-payment";
+            var revision = adminOrder.GetProperty("revision").GetInt32();
+            using var denied = await guest.PostAsJsonAsync(path, new { amount, expectedRevision = revision });
+            Assert.Equal(HttpStatusCode.Unauthorized, denied.StatusCode);
+            using var partial = await admin.PostAsJsonAsync(path, new { amount = amount - 1, expectedRevision = revision });
+            Assert.Equal(HttpStatusCode.BadRequest, partial.StatusCode);
+            using var settled = await admin.PostAsJsonAsync(path, new { amount, expectedRevision = revision, staffNote = "Đã nhận đủ" });
+            Assert.Equal(HttpStatusCode.Created, settled.StatusCode);
+            using var duplicate = await admin.PostAsJsonAsync(path, new { amount, expectedRevision = revision });
+            Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
+            using var offlineTrack = await guest.GetAsync($"{root}/orders/track?code={offlineCode}&phone={phone}");
+            using var result = await ApiTestJson.ReadAsync(offlineTrack);
+            Assert.Equal("Paid", ApiTestJson.StringValue(result.RootElement, "value", "paymentStatus"));
+        }
     }
 
     [Fact]

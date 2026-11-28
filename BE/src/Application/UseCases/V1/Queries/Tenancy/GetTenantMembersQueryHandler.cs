@@ -12,7 +12,10 @@ public sealed class GetTenantMembersQueryHandler(ITenantStore store, IRequestAct
     {
         if (!actor.IsPlatformAdmin && !(actor.Role == "Admin" && scope.TenantId == request.TenantId && scope.AppKey == request.AppKey))
             return Result.Failure<GetTenantMembersResult>(TenancyErrors.Forbidden);
-        return Result.Success(new GetTenantMembersResult(await store.GetMembersAsync(request.TenantId, request.AppKey, Math.Max(1, request.Page), Math.Clamp(request.PageSize, 1, 100), cancellationToken)));
+        var pageSize = Math.Clamp(request.PageSize, 1, 100);
+        var page = Math.Clamp(request.Page, 1, int.MaxValue / pageSize);
+        var rows = await store.GetMembersAsync(request.TenantId, request.AppKey, (page - 1) * pageSize, pageSize + 1, cancellationToken);
+        return Result.Success(new GetTenantMembersResult(rows.Take(pageSize).ToArray(), rows.Count > pageSize));
     }
     #endregion
 }

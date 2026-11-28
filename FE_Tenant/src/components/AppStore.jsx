@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowUpRight, CircleAlert, CircleCheck, CircleMinus, LoaderCircle, PackagePlus, RotateCcw, Settings, Store } from 'lucide-react';
 import { UiverseButton, UiverseIconLabel as IconLabel } from '@oneportal/uiverse-ui';
-import { applications, getPortalAdminUrl } from '../applications';
+import { applications, getPortalAppUrl } from '../applications';
 
 export default function AppStore({ tenant, loading, appKey, full, onSelect, onInstall, onConfigure, onUninstall }) {
   const [installing, setInstalling] = useState(null);
@@ -23,7 +23,8 @@ export default function AppStore({ tenant, loading, appKey, full, onSelect, onIn
         const title = ready ? 'Sẵn sàng' : failed ? 'Khởi tạo thất bại' : record?.isEnabled ? 'Đang khởi tạo' : 'Chưa cài';
         const Icon = app.icon;
         const StatusIcon = ready ? CircleCheck : failed ? CircleAlert : record?.isEnabled ? LoaderCircle : CircleMinus;
-        const href = getPortalAdminUrl(tenant.key, app.key);
+        const adminUrl = getPortalAppUrl(tenant.key, app.key);
+        const userUrl = getPortalAppUrl(tenant.key, app.key, true);
         const pending = installing === app.key;
         const InstallIcon = failed ? RotateCcw : PackagePlus;
         const tone = ready ? 'ready' : failed ? 'failed' : record?.isEnabled ? 'waiting' : '';
@@ -43,7 +44,11 @@ export default function AppStore({ tenant, loading, appKey, full, onSelect, onIn
               {pending ? 'Đang cài…' : failed ? 'Thử khởi tạo lại' : 'Cài ứng dụng'}
             </UiverseButton>
               : <UiverseButton size="small" variant="outline" disabled={loading} aria-label={'Cấu hình ' + app.name} onClick={() => onConfigure(app.key)}><IconLabel icon={Settings}>Cấu hình</IconLabel></UiverseButton>}
-            {ready && tenant.isActive && href && <a className="uv-button uv-button--outline uv-button--small" href={href} target="_blank" rel="noreferrer"><IconLabel icon={ArrowUpRight}>Mở quản trị</IconLabel></a>}
+            {ready && tenant.isActive && adminUrl && <>
+              <a className="uv-button uv-button--outline uv-button--small" href={adminUrl} target="_blank" rel="noreferrer"><IconLabel icon={ArrowUpRight}>Mở quản trị</IconLabel></a>
+              <a className="uv-button uv-button--outline uv-button--small" href={userUrl} target="_blank" rel="noreferrer"
+                aria-label={'Trang người dùng · ' + app.name}><IconLabel icon={ArrowUpRight}>Người dùng</IconLabel></a>
+            </>}
             {record?.isEnabled && full && <UiverseButton size="small" variant="outline" className="danger-text" disabled={loading}
               onClick={() => onUninstall(app.key)}>Gỡ cài đặt</UiverseButton>}
           </div>

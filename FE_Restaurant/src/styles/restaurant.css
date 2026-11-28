@@ -35,12 +35,29 @@ textarea { resize: vertical; }
 .resource-error { display: grid; justify-items: start; gap: 10px; }
 .wordmark { display: inline-flex; align-items: center; gap: 10px; font: 750 clamp(1.4rem, 2.5vw, 2rem)/1 var(--display); }
 .brand-mark { width: 14px; height: 14px; border: 3px solid var(--accent); border-top: 0; border-left: 0; transform: rotate(45deg) translate(-2px, -2px); flex: none; }
-.site-header { border-bottom: 1px solid var(--line); }
+.site-header { position: sticky; top: 0; z-index: 20; background: var(--paper); border-bottom: 1px solid var(--line); }
+.public-shell [id] { scroll-margin-top: 88px; }
 .masthead { min-height: 78px; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: 18px; }
 .masthead .button { justify-self: end; }
 .masthead nav { display: flex; justify-content: center; column-gap: clamp(16px, 3vw, 40px); font-size: .875rem; font-weight: 500; }
 .masthead nav a { display: inline-flex; align-items: center; min-height: 44px; }
 .masthead nav a:hover, .hero-link:hover, .site-footer a:hover { color: var(--accent); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-copy, .hero-image { animation: restaurant-enter .52s ease-out both; }
+  .hero-image { animation-delay: .08s; }
+  .dish-card { overflow: hidden; }
+  .dish-image { transition: transform .25s ease-out; }
+  .dish-card:hover .dish-image { transform: scale(1.035); }
+  @supports (animation-timeline: view()) {
+    .dish-card, .space-layout { animation: restaurant-enter linear both; animation-timeline: view(); animation-range: entry 5% entry 65%; }
+  }
+}
+
+@keyframes restaurant-enter {
+  from { opacity: .72; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 .hero { display: grid; grid-template-columns: 43% minmax(0, 1fr); align-items: stretch; border-bottom: 1px solid var(--line); }
 .hero-copy { display: grid; align-content: center; gap: 30px; padding: clamp(30px, 5vw, 72px) clamp(22px, 4vw, 60px) clamp(30px, 5vw, 72px) 0; }
 .hero h1 { font-size: clamp(3.2rem, 6.9vw, 7.15rem); line-height: .99; letter-spacing: -.062em; max-width: 8ch; }
@@ -96,6 +113,7 @@ textarea { resize: vertical; }
 @media (max-width: 700px) {
   .masthead { grid-template-columns: minmax(0, 1fr) auto; padding-block: 12px 4px; row-gap: 4px; }
   .masthead nav { grid-row: 2; grid-column: 1 / -1; justify-content: space-between; overflow: auto; }
+  .public-shell [id] { scroll-margin-top: 116px; }
   .hero, .space-layout, .booking-layout, .section-heading { grid-template-columns: minmax(0, 1fr); }
   .hero-copy { gap: 12px; padding: 37px 0 22px; }
   .hero-image { min-height: 0; height: auto; aspect-ratio: 1.15; }

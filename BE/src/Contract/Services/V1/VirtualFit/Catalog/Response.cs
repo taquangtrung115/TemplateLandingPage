@@ -8,3 +8,4 @@ public sealed record VfitProductView(Guid Id, Guid CategoryId, string Code, stri
     bool IsFeatured, bool IsActive, int Revision, IReadOnlyList<VfitPublicSkuView> VariantSkus);
 public sealed record VfitImageView(string Url);
 public sealed record VfitImageFile(byte[] Content, string ContentType);
+public sealed record VfitProductImageView(Guid Id, string Url);

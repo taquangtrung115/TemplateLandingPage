@@ -9,6 +9,7 @@ export const workspaceBase = (path = window.location.pathname) => {
 };
 
 const sessions = new Map();
+export const staffSessionExpired = 'restaurant:staff-session-expired';
 function accessKey(group) {
   return [APP_KEY, workspaceKey(), group].join(':');
 }

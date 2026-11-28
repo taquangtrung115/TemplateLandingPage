@@ -108,9 +108,10 @@ function PaymentSettings() {
 
 export default function AdminPaymentsPage() {
   const [params] = useSearchParams();
+  const status = params.get('status') || '';
   const [tab, setTab] = useState('transactions');
   return <><PageHeader title="Thanh toán" />
     <Tabs label="Quản lý thanh toán" options={{ transactions: 'Đối soát', config: 'Cấu hình kênh' }} value={tab} setValue={setTab} />
-    {tab === 'transactions' ? <Transactions status={params.get('status') || ''} /> : <PaymentSettings />}
+    {tab === 'transactions' ? <Transactions key={status} status={status} /> : <PaymentSettings />}
   </>;
 }

@@ -89,6 +89,8 @@ function BookingTracker({ initialCode }) {
     } catch { setCopied(false); }
   }
 
+  const paymentLocked = record?.payment && (record.payment.isLocked ?? true);
+
   return <section className="shell standard-page">
     <p className="eyebrow">Chuyến đi của bạn</p><h1>{booking ? booking.timeline.title : 'Tra cứu đặt tour'}</h1>
     {failure && <p className="notice" role="alert">{failure}</p>}
@@ -120,13 +122,13 @@ function BookingTracker({ initialCode }) {
         {record.payment && <p>Thanh toán <strong>{statusText[record.payment.status]}</strong></p>}
         {booking.status === 'Held' && seconds > 0 && <>
           <p className="brief"><Clock3 size={17} aria-hidden="true" /> Hết hạn sau {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</p>
-          {record.providers.filter(provider => !record.payment || record.payment.provider === provider).map(provider =>
+          {record.providers.filter(provider => !paymentLocked || record.payment.provider === provider).map(provider =>
             <button className="action" disabled={busy} key={provider} onClick={() => handleAction(async () => {
               const result = await travelApi.pay({ access, provider });
               window.location.assign(result.checkoutUrl);
             })}>Thanh toán qua {providerLabel[provider]}</button>)}
           {!record.providers.length && <p className="notice">Chưa có phương thức thanh toán trực tuyến phù hợp với booking này.</p>}
-          {!record.payment && <button className="subtle" disabled={busy} onClick={() => handleAction(async () => {
+          {!paymentLocked && <button className="subtle" disabled={busy} onClick={() => handleAction(async () => {
             await travelApi.cancel(access);
             setRequestVersion(value => value + 1);
           })}>Hủy giữ chỗ</button>}

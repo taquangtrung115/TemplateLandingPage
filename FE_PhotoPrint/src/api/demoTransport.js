@@ -201,6 +201,19 @@ export async function demoRequest(method, route, { signal, params = {}, data, wo
     return structuredClone(pageOf(collection === 'orders' ? items.map(item => orderView(item, store.payments)) : items, params.page, params.pageSize ?? 24));
   }
   const row = list.find(item => item.id === id);
+  if (collection === 'orders' && action === 'offline-payment' && method === 'post') {
+    if (!isAdmin) fail('Yêu cầu quyền quản trị tiệm ảnh.', 403);
+    if (!row) fail('Không tìm thấy đơn.', 404);
+    if (row.revision !== data.expectedRevision || row.status === 'Cancelled' || row.paymentStatus !== 'Unpaid') fail('Đơn vừa thay đổi.', 409);
+    if (!['Cash', 'Deposit'].includes(row.paymentMethod) || data.amount !== row.grandTotal || data.amount <= 0) fail('Kiểm tra phương thức và tổng tiền của đơn.');
+    const now = new Date().toISOString();
+    const payment = { id: crypto.randomUUID(), orderCode: row.orderCode, transactionCode: documentCode('PIN', store.payments.length),
+      bankName: row.paymentMethod === 'Cash' ? 'Tiền mặt' : 'Tất toán đơn đặt cọc', amount: data.amount, customerPhone: row.customerPhone,
+      staffNote: data.staffNote, status: 'Verified', createdAtUtc: now, verifiedAtUtc: now, revision: 0 };
+    store.payments.unshift(payment);
+    Object.assign(row, { paymentStatus: 'Paid', paidAtUtc: now, revision: row.revision + 1 });
+    return receiptView(payment);
+  }
   if (action === 'status') {
     if (!row) fail('Không tìm thấy bản ghi.', 404);
     if (row.revision !== data.expectedRevision) fail('Bản ghi vừa thay đổi.', 409);

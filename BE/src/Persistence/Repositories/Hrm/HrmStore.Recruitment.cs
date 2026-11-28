@@ -107,6 +107,8 @@ public sealed partial class HrmStore
     {
         if (!Required(input.EmployeeCode, 70) || !ValidDate(input.HireDate) || !Money(input.ProbationSalary) || input.ProbationSalary <= 0)
             return Invalid<Guid>("Nhập mã nhân viên, ngày bắt đầu và lương thử việc.");
+        if (input.ProbationEndDate is not DateOnly endDate || !ValidDate(endDate) || endDate < input.HireDate)
+            return Invalid<Guid>("Ngày kết thúc thử việc phải từ ngày bắt đầu trở đi.");
         var candidate = await database.HrmCandidates.SingleOrDefaultAsync(row => row.Id == id, ct);
         if (candidate is null) return Missing<Guid>();
         if (candidate.Revision != input.ExpectedRevision || candidate.Stage != "Offer") return Stale<Guid>();
@@ -119,7 +121,7 @@ public sealed partial class HrmStore
             PositionId = input.PositionId, HireDate = input.HireDate, Status = "Probation" };
         database.HrmEmployees.Add(employee);
         database.HrmLaborContracts.Add(new HrmLaborContract { EmployeeId = employee.Id, ContractType = "Probation",
-            ContractNumber = $"TV-{employee.EmployeeCode}", SignedDate = input.HireDate, EffectiveFrom = input.HireDate,
+            ContractNumber = $"TV-{employee.EmployeeCode}", SignedDate = input.HireDate, EffectiveFrom = input.HireDate, EffectiveTo = endDate,
             TaxMethod = "Flat10", BaseSalary = input.ProbationSalary, Status = "Draft" });
         candidate.EmployeeId = employee.Id;
         candidate.Stage = "Hired";

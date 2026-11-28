@@ -1,11 +1,12 @@
 import React from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, Layers, Users, Home, LogOut, ShieldCheck, FolderTree, Compass, FileText } from 'lucide-react';
 import useAuth from '../../hooks/useAuth';
 
 export const AdminLayout = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleLogout = () => {
     logout();
@@ -24,7 +25,7 @@ export const AdminLayout = () => {
   return (
     <div className="min-h-screen flex bg-gray-50">
       {/* Admin Sidebar */}
-      <aside className="w-64 bg-gray-900 text-gray-300 flex flex-col justify-between hidden md:flex">
+      <aside className="sticky top-0 h-dvh self-start overflow-y-auto w-64 shrink-0 bg-gray-900 text-gray-300 flex-col justify-between hidden md:flex">
         <div>
           {/* Brand header */}
           <div className="h-16 px-6 border-b border-gray-800 flex items-center gap-3">
@@ -86,9 +87,14 @@ export const AdminLayout = () => {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Topbar */}
-        <header className="h-16 bg-white border-b border-gray-200 px-6 flex items-center justify-between">
+        <header className="sticky top-0 z-30 min-h-16 bg-white border-b border-gray-200 px-4 md:px-6 flex items-center justify-between gap-3">
           <div className="md:hidden flex items-center gap-2">
-            <span className="font-bold text-gray-900 text-sm">MotionAdmin</span>
+            <select aria-label="Điều hướng quản trị" className="max-w-40 rounded-md border border-gray-200 p-2 text-sm"
+              value={navItems.find(item => item.end ? location.pathname === item.to : location.pathname.startsWith(item.to))?.to ?? ''}
+              onChange={event => { if (event.target.value) navigate(event.target.value); }}>
+              <option value="" disabled>Điều hướng</option>
+              {navItems.map(item => <option key={item.to} value={item.to}>{item.label}</option>)}
+            </select>
           </div>
 
           <div className="flex items-center gap-4 ml-auto">

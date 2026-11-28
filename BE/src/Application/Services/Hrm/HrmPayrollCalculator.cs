@@ -8,14 +8,15 @@ using static OnePortal.Application.Services.Hrm.HrmInsuranceCalculator;
 public static class HrmPayrollCalculator
 {
     public static PayEstimateView Calculate(HrmStatutoryRule rule, IReadOnlyList<TaxBracket> brackets, PayEstimateInput input,
-        decimal? weightedOvertimeHours = null, decimal dailyHours = 8, decimal taxableAllowance = 0, decimal exemptAllowance = 0)
+        decimal? weightedOvertimeHours = null, decimal dailyHours = 8, decimal taxableAllowance = 0, decimal exemptAllowance = 0,
+        bool insuranceSuspended = false)
     {
         var prorated = Round(input.BaseSalary * input.PaidDays / input.StandardDays);
         var hourly = input.BaseSalary / (input.StandardDays * dailyHours);
         var overtime = Round(hourly * (weightedOvertimeHours ?? input.OvertimeHours * input.OvertimeMultiplier));
         var exempt = Math.Max(0, overtime - Round(hourly * input.OvertimeHours));
         var gross = prorated + overtime + taxableAllowance + exemptAllowance;
-        var suspended = input.InsuranceSalary > 0 && input.UnpaidDays >= 14;
+        var suspended = insuranceSuspended || (input.InsuranceSalary > 0 && input.UnpaidDays >= 14);
         var insurance = HrmInsuranceCalculator.Calculate(rule, input.InsuranceSalary, input.Region, suspended);
         var employeeInsurance = insurance.Social + insurance.Health + insurance.Unemployment;
         var taxable = Math.Max(0, gross - exempt - exemptAllowance);

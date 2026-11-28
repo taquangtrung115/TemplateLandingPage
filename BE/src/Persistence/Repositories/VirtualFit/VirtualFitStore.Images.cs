@@ -23,7 +23,7 @@ public sealed partial class VirtualFitStore
                 return Conflict<VfitImageView>("Sản phẩm đã đạt giới hạn 24 ảnh tải lên.");
             var image = Own(new VfitProductImage { ProductId = productId, ContentType = mime, Content = bytes });
             database.VfitProductImages.Add(image);
-            return new VfitImageView($"/virtualfit-image/{image.Id:D}");
+            return new VfitImageView(ProductImageUrl(image.Id));
         }, cancellationToken);
     }
 
@@ -34,6 +34,33 @@ public sealed partial class VirtualFitStore
         // Historical bills and orders can still show their product snapshots after a product is retired.
         return row is null ? Missing<VfitImageFile>() : row;
     }
+
+    public async Task<Result<IReadOnlyList<VfitProductImageView>>> ListProductImagesAsync(Guid productId, CancellationToken cancellationToken)
+    {
+        if (!IsAdmin) return Forbidden<IReadOnlyList<VfitProductImageView>>();
+        if (!await database.VfitProducts.AsNoTracking().AnyAsync(row => row.Id == productId, cancellationToken))
+            return Missing<IReadOnlyList<VfitProductImageView>>();
+        var ids = await database.VfitProductImages.AsNoTracking().Where(row => row.ProductId == productId)
+            .OrderBy(row => row.Id).Select(row => row.Id).ToListAsync(cancellationToken);
+        return Result.Success<IReadOnlyList<VfitProductImageView>>(ids.Select(id => new VfitProductImageView(id, ProductImageUrl(id))).ToArray());
+    }
+
+    public Task<Result<bool>> DeleteProductImageAsync(Guid productId, Guid imageId, CancellationToken cancellationToken) => WriteAsync(async () =>
+    {
+        var image = await database.VfitProductImages.SingleOrDefaultAsync(row => row.Id == imageId && row.ProductId == productId, cancellationToken);
+        if (image is null) return Missing<bool>();
+        var product = await database.VfitProducts.AsNoTracking().Where(row => row.Id == productId)
+            .Select(row => new { row.ThumbnailUrl, row.GalleryJson }).SingleAsync(cancellationToken);
+        var url = ProductImageUrl(imageId);
+        if (product.ThumbnailUrl.Equals(url, StringComparison.OrdinalIgnoreCase)
+            || Read<string>(product.GalleryJson).Contains(url, StringComparer.OrdinalIgnoreCase)
+            || await database.VfitOrderItems.AsNoTracking().AnyAsync(row => row.ProductId == productId && EF.Functions.ILike(row.ThumbnailUrl, url), cancellationToken))
+            return Conflict<bool>("Ảnh đang được dùng trong sản phẩm hoặc đơn hàng.");
+        database.VfitProductImages.Remove(image);
+        return Result.Success(true);
+    }, cancellationToken);
+
+    private static string ProductImageUrl(Guid id) => $"/virtualfit-image/{id:D}";
 
     private static string? ImageType(ReadOnlySpan<byte> bytes)
     {

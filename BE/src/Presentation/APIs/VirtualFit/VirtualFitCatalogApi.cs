@@ -55,6 +55,12 @@ public sealed class VirtualFitCatalogApi : IEndpoint
             .RequireAuthorization(AuthorizationPolicies.AdminOnly);
         group.MapPost("/products/{id:guid}/images", UploadAsync).DisableAntiforgery()
             .WithMetadata(new RequestSizeLimitAttribute(6 * 1024 * 1024)).RequireAuthorization(AuthorizationPolicies.AdminOnly);
+        group.MapGet("/products/{id:guid}/images", async (Guid id, ISender sender, HttpContext context, CancellationToken ct) =>
+            VirtualFitResponse.From(await sender.Send(new ListProductImagesQuery(id), ct), context))
+            .RequireAuthorization(AuthorizationPolicies.AdminOnly);
+        group.MapDelete("/products/{id:guid}/images/{imageId:guid}", async (Guid id, Guid imageId, ISender sender, HttpContext context, CancellationToken ct) =>
+            VirtualFitResponse.From(await sender.Send(new DeleteProductImageCommand(id, imageId), ct), context))
+            .RequireAuthorization(AuthorizationPolicies.AdminOnly);
         group.MapGet("/images/{id:guid}", ImageAsync).AllowAnonymous();
     }
 

@@ -98,7 +98,7 @@ public sealed class TravelFlowIntegrationTests(PostgresApiFixture fixture)
 
         var fields = new SortedDictionary<string, object>(StringComparer.Ordinal)
         {
-            ["amount"] = amount, ["code"] = "00", ["currency"] = "VND", ["orderCode"] = orderNumber,
+            ["amount"] = amount / 2, ["code"] = "00", ["currency"] = "VND", ["orderCode"] = orderNumber,
             ["paymentLinkId"] = "123abc", ["reference"] = "SIGNED-TEST-1",
         };
         var normalized = string.Join("&", fields.Select(field => $"{field.Key}={field.Value}"));
@@ -107,10 +107,18 @@ public sealed class TravelFlowIntegrationTests(PostgresApiFixture fixture)
         Assert.Equal(HttpStatusCode.Forbidden, (await guest.PostAsJsonAsync(callback, new { data = fields, signature = new string('0', 64) })).StatusCode);
         (await guest.PostAsJsonAsync(callback, new { data = fields, signature })).EnsureSuccessStatusCode();
         (await guest.PostAsJsonAsync(callback, new { data = fields, signature })).EnsureSuccessStatusCode();
+        var partiallyPaid = await ValueAsync(await guest.PostAsJsonAsync(Root + "/bookings/track", new { code, token = winner.Token }));
+        Assert.Equal(TravelStates.Held, partiallyPaid.GetProperty("booking").GetProperty("status").GetString());
+        Assert.Equal(TravelStates.NeedsReview, partiallyPaid.GetProperty("payment").GetProperty("status").GetString());
+        fields["reference"] = "SIGNED-TEST-BALANCE";
+        fields["amount"] = amount - amount / 2;
+        var balanceSignature = FakeTravelPaymentHandler.Sign(PostgresApiFixture.TravelTestChecksum,
+            string.Join("&", fields.Select(field => $"{field.Key}={field.Value}")));
+        (await guest.PostAsJsonAsync(callback, new { data = fields, signature = balanceSignature })).EnsureSuccessStatusCode();
         var tracked = await ValueAsync(await guest.PostAsJsonAsync(Root + "/bookings/track", new { code, token = winner.Token }));
         Assert.Equal(TravelStates.Confirmed, tracked.GetProperty("booking").GetProperty("status").GetString());
         Assert.Equal(TravelStates.Paid, tracked.GetProperty("payment").GetProperty("status").GetString());
-        Assert.Equal(1, await fixture.WithTenantDatabaseAsync(tenant, "travel", db => db.TravelPaymentReceipts.CountAsync()));
+        Assert.Equal(2, await fixture.WithTenantDatabaseAsync(tenant, "travel", db => db.TravelPaymentReceipts.CountAsync()));
 
         var privateIndex = privateBids[0].IsSuccessStatusCode ? 0 : 1;
         var privateCode = (await ValueAsync(privateBids[privateIndex])).GetProperty("code").GetString()!;

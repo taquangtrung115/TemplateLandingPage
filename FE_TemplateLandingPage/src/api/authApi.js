@@ -11,8 +11,8 @@ export const authApi = {
     return response.data?.value ?? response.data;
   },
 
-  getMe: async () => {
-    const response = await axiosInstance.get('/auth/me');
+  getMe: async (token) => {
+    const response = await axiosInstance.get('/auth/me', token ? { headers: { Authorization: `Bearer ${token}` } } : undefined);
     return response.data?.value ?? response.data;
   },
 };

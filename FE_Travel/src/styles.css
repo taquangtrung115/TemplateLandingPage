@@ -38,8 +38,8 @@ details > :not(summary) { margin-top: 12px; }
 .shell { max-width: 1280px; width: min(calc(100% - 80px), 1280px); margin-inline: auto; }
 .standard-page { min-height: 66vh; padding-block: clamp(32px, 5vw, 68px); }
 .standard-page > :is(h1, p, form, div, ul, nav) { margin-bottom: 22px; }
-.site-header { background: #f8e5d9; border-bottom: 1px solid var(--line); }
-.site-header-hero { position: absolute; inset: 0 0 auto; z-index: 2; background: #30232c70; color: #fff; border-color: #ffffff53; }
+.site-header { position: sticky; top: 0; z-index: 20; background: #f8e5d9; border-bottom: 1px solid var(--line); }
+.site-header-hero { position: fixed; inset: 0 0 auto; background: #30232ce8; color: #fff; border-color: #ffffff53; backdrop-filter: blur(10px); }
 .site-nav { min-height: 72px; display: flex; justify-content: space-between; gap: 24px; align-items: center; }
 .brand { display: inline-flex; gap: 9px; align-items: center; text-decoration: none; white-space: nowrap; font-family: Urbanist, sans-serif; font-size: clamp(1.25rem, 2vw, 1.65rem); font-weight: 700; }
 .site-nav nav, .site-footer nav { display: flex; gap: clamp(12px, 3vw, 35px); align-items: center; font-size: .9rem; }

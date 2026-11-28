@@ -1,5 +1,5 @@
 .ops-layout { --paper: #fefcf9; --line: #ded5ce; display: grid; grid-template-columns: minmax(180px, 230px) minmax(0, 1fr); min-height: 100svh; background: #f7f4f0; }
-.ops-sidebar { background: #eee7e0; border-right: 1px solid var(--line); padding: 24px 14px; display: flex; flex-direction: column; gap: 13px; }
+.ops-sidebar { position: sticky; top: 0; align-self: start; z-index: 12; min-height: 100dvh; max-height: 100dvh; overflow-y: auto; background: #eee7e0; border-right: 1px solid var(--line); padding: 24px 14px; display: flex; flex-direction: column; gap: 13px; }
 .ops-sidebar > :is(p, .brand, .ops-public) { padding-inline: 8px; }
 .ops-sidebar > p { color: var(--muted); font-size: .83rem; overflow-wrap: anywhere; }
 .ops-sidebar nav { display: grid; gap: 3px; }
@@ -28,9 +28,10 @@
 .stop-row { display: grid; grid-template-columns: minmax(60px, .4fr) minmax(85px, .6fr) minmax(95px, 1.2fr) minmax(95px, 1.2fr) auto; gap: 8px; align-items: end; }
 .message { white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 760px) {
-  .ops-layout { grid-template-columns: 1fr; }
-  .ops-sidebar { gap: 7px; padding: 12px; border-right: 0; border-bottom: 1px solid var(--line); }
-  .ops-sidebar nav { display: flex; flex-wrap: wrap; }
+  .ops-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .ops-sidebar { min-height: auto; gap: 7px; padding: 12px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .ops-sidebar nav { display: flex; overflow-x: auto; }
+  .ops-sidebar nav a { flex: none; }
   .ops-sidebar > .subtle { justify-self: start; align-self: start; }
   .stop-row { grid-template-columns: 1fr 1fr; }
 }

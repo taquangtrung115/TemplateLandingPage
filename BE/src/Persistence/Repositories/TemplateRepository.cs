@@ -52,7 +52,10 @@ public sealed class TemplateRepository : RepositoryBase<Template, Guid>, ITempla
 
     public async Task<bool> ExistsBySlugAsync(string slug, CancellationToken cancellationToken = default)
     {
-        return await DbSet.AnyAsync(t => t.Slug == slug.ToLowerInvariant(), cancellationToken);
+        if (DbContext.CurrentTenantId == Guid.Empty || DbContext.CurrentAppKey != "landing") return false;
+        var normalized = slug.ToLowerInvariant();
+        return await DbSet.IgnoreQueryFilters().AnyAsync(template => template.TenantId == DbContext.CurrentTenantId
+            && template.Slug == normalized, cancellationToken);
     }
 
     public async Task<List<TemplateSummary>> GetListAsync(

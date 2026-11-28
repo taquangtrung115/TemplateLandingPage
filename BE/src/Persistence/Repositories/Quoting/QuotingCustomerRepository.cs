@@ -1,19 +1,24 @@
 namespace OnePortal.Persistence.Repositories.Quoting;
 
 using Microsoft.EntityFrameworkCore;
+using OnePortal.Application.Abstractions;
 using OnePortal.Domain.Entities.Quoting;
 using OnePortal.Domain.Repositories.Quoting;
 using OnePortal.Persistence.Repositories;
 
 public sealed class QuotingCustomerRepository : RepositoryBase<QuotingCustomer, Guid>, IQuotingCustomerRepository
 {
-    public QuotingCustomerRepository(ApplicationDbContext dbContext)
+    private readonly IRequestActor _actor;
+
+    public QuotingCustomerRepository(ApplicationDbContext dbContext, IRequestActor actor)
         : base(dbContext)
     {
+        _actor = actor;
     }
 
     public Task<QuotingCustomer?> GetForReadAsync(Guid id, CancellationToken cancellationToken) =>
-        DbSet.AsNoTracking().FirstOrDefaultAsync(customer => customer.Id == id && !customer.IsDeleted, cancellationToken);
+        DbSet.AsNoTracking().FirstOrDefaultAsync(customer => customer.Id == id && !customer.IsDeleted
+            && (_actor.Role == "Admin" || customer.IsActive), cancellationToken);
 
     public async Task<List<QuotingCustomer>> SearchAsync(string? searchTerm, bool includeInactive = false, CancellationToken cancellationToken = default)
     {

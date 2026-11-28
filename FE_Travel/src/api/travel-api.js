@@ -17,7 +17,10 @@ export const travelApi = {
   trackTicket: input => post('/support/track', input),
   login: input => post('/auth/login', input),
   context: signal => request('/context', { authorized: true, signal }),
-  queue: (section, page, signal) => admin(withQuery('/' + section, { page }), { signal }),
+  queue: async (section, page, signal) => {
+    const result = await admin(withQuery('/' + section, { page, includePageInfo: true }), { signal });
+    return Array.isArray(result) ? { items: result, hasMore: result.length === 30 } : result;
+  },
   schedule: (id, from, to, signal) => admin(withQuery('/guides/' + id + '/schedule', { from, to }), { signal }),
   save: (section, id, data) => admin('/' + section + (id ? '/' + id : ''), { method: id || section === 'settings' ? 'PUT' : 'POST', data }),
   removeBlock: id => admin('/guide-blocks/' + id, { method: 'DELETE' }),

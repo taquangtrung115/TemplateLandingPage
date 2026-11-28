@@ -249,10 +249,10 @@ export default function App() {
   }
 
   async function confirmRemoval(confirmKey, purge) {
-    if (!removal || busy || (!removal.appKey && confirmKey !== removal.tenant.key)) return;
+    if (!removal || busy || (!removal.appKey && (removal.tenant.isActive || confirmKey !== removal.tenant.key))) return;
     const { tenant, appKey: appToRemove } = removal;
     const saved = await mutate(
-      () => appToRemove ? tenantApi.uninstall(tenant.id, appToRemove, purge) : tenantApi.remove(tenant.id, { confirmKey, force: purge }),
+      () => appToRemove ? tenantApi.uninstall(tenant.id, appToRemove, purge) : tenantApi.remove(tenant.id, { confirmKey, force: true }),
       appToRemove ? "Đã gỡ cài đặt " + getApplicationName(appToRemove) + "." : "Đã xóa công ty.",
     );
     if (!saved) return;

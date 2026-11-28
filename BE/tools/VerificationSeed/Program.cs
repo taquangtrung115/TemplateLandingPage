@@ -6,6 +6,7 @@ using OnePortal.Domain.Entities.Tenancy;
 using OnePortal.Infrastructure.Services;
 using OnePortal.Persistence;
 using OnePortal.Persistence.Initialization;
+using OnePortal.VerificationSeed;
 
 #region Disposable database guard
 // This tool can only operate on the fixed disposable database on loopback.
@@ -60,5 +61,7 @@ foreach (var app in new[] { (TenantDefaults.LandingId, "landing"), (TenantDefaul
     }
 }
 Console.WriteLine("Disposable E2E schema, foundation data and synthetic identity are ready.");
+if (args.Contains("--demo-data", StringComparer.Ordinal))
+    await DemoDataSeed.ApplyAsync(database, options, user.Id);
 
 #endregion

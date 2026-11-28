@@ -23,13 +23,19 @@ public sealed partial class TravelStore
             if (!gateway.SupportsAmount(input.Provider, booking.Amount))
                 return Invalid("Số tiền vượt hạn mức của phương thức này. Vui lòng chọn cách thanh toán khác.");
             var payment = await database.TravelPayments.SingleOrDefaultAsync(row => row.BookingId == booking.Id, ct);
-            if (payment is not null && (payment.Provider != input.Provider || payment.Status != TravelStates.Pending))
+            if (payment is not null && (payment.Status != TravelStates.Pending ||
+                (payment.Provider != input.Provider && IsPaymentLocked(payment))))
                 return Conflict("Đơn đã có giao dịch thanh toán khác.");
-            if (payment is null)
+            if (payment is null || payment.Provider != input.Provider)
             {
                 var order = await database.Database.SqlQueryRaw<long>("SELECT nextval('travel.\"PaymentOrderNumbers\"') AS \"Value\"").SingleAsync(ct);
-                payment = new TravelPayment { BookingId = booking.Id, Provider = input.Provider, OrderNumber = order, ExpectedAmount = booking.Amount };
-                database.TravelPayments.Add(payment);
+                if (payment is null)
+                {
+                    payment = new TravelPayment { BookingId = booking.Id, ExpectedAmount = booking.Amount };
+                    database.TravelPayments.Add(payment);
+                }
+                payment.Provider = input.Provider;
+                payment.OrderNumber = order;
             }
             return Ok(new PaymentStart(payment.Id, payment.CheckoutUrl,
                 new TravelPaymentRequest(payment.OrderNumber, booking.Amount, booking.Code, booking.ExpiresAtUtc)));
@@ -43,6 +49,9 @@ public sealed partial class TravelStore
         {
             var payment = await database.TravelPayments.FindAsync([start.Id], ct);
             if (payment is null) return Missing();
+            // A competing request may switch providers before the first checkout URL is published.
+            if (payment.Provider != input.Provider || payment.OrderNumber != start.Request.OrderNumber)
+                return Conflict("Phương thức thanh toán vừa thay đổi. Vui lòng tra cứu lại.");
             if (payment.LinkId is not null && link.LinkId is not null && payment.LinkId != link.LinkId)
                 return Conflict("Mã thanh toán vừa thay đổi.");
             var booking = await database.TravelBookings.AsNoTracking().SingleAsync(row => row.Id == payment.BookingId, ct);
@@ -82,13 +91,15 @@ public sealed partial class TravelStore
             payment.Reference ??= notice.Reference;
             payment.ReceivedAtUtc = now;
             payment.ReceivedAmount = (payment.ReceivedAmount ?? 0) + notice.Amount;
-            if (BookingStatus(booking, now) == TravelStates.Held && payment.Status == TravelStates.Pending &&
+            var canConfirm = payment.Status == TravelStates.Pending ||
+                (provider == "payos" && payment.Status == TravelStates.NeedsReview && payment.ReviewNote is null);
+            if (BookingStatus(booking, now) == TravelStates.Held && canConfirm &&
                 payment.ReceivedAmount == payment.ExpectedAmount && (provider != "momo" || notice.Amount == payment.ExpectedAmount))
             {
                 payment.Status = TravelStates.Paid;
                 booking.Status = TravelStates.Confirmed;
             }
-            else if (payment.ReceivedAmount > payment.ExpectedAmount || BookingStatus(booking, now) != TravelStates.Held || provider == "momo")
+            else if (payment.Status != TravelStates.Refunded)
                 payment.Status = TravelStates.NeedsReview;
             return Ok(new { accepted = true });
         }, ct);
@@ -109,6 +120,9 @@ public sealed partial class TravelStore
         row.Status = input.IsRefunded ? TravelStates.Refunded : TravelStates.NeedsReview;
         return Ok(new { row.Id, row.Status });
     }, ct);
+
+    private static bool IsPaymentLocked(TravelPayment payment) => payment.CheckoutUrl is not null || payment.LinkId is not null
+        || payment.ReceivedAmount.HasValue || payment.Status != TravelStates.Pending;
 
     private sealed record PaymentStart(Guid Id, string? CheckoutUrl, TravelPaymentRequest Request);
 }

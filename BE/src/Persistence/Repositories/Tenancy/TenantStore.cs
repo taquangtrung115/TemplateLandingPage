@@ -42,12 +42,12 @@ public sealed partial class TenantStore(ApplicationDbContext database) : ITenant
                select new TenantContextDto(tenant.Id, tenant.Key, tenant.Name, appKey, membership.Role))
             .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(cancellationToken);
 
-    public async Task<IReadOnlyList<TenantMemberDto>> GetMembersAsync(Guid tenantId, string appKey, int page, int pageSize, CancellationToken cancellationToken) =>
+    public async Task<IReadOnlyList<TenantMemberDto>> GetMembersAsync(Guid tenantId, string appKey, int offset, int limit, CancellationToken cancellationToken) =>
         await (from membership in database.ApplicationRoles(appKey, tenantId)
                join user in database.Users on membership.UserId equals user.Id
                orderby user.Email, user.Id
                select new TenantMemberDto(user.Id, user.Email, user.FullName, membership.Role, membership.IsActive, user.IsActive))
-            .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(cancellationToken);
+            .Skip(offset).Take(limit).ToListAsync(cancellationToken);
 
     public async Task<RegistrationSettingsDto?> GetRegistrationAsync(Guid tenantId, string appKey, CancellationToken cancellationToken) =>
         await (from application in database.TenantApplications.IgnoreQueryFilters().AsNoTracking()

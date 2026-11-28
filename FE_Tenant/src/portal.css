@@ -189,7 +189,7 @@ button:active:not(:disabled) { transform: translateY(1px); }
 }
 
 /* Navigation by route and permissions matrix */
-.cr-top { display:grid; grid-template-columns:minmax(128px,auto) minmax(0,1fr) minmax(260px,auto); align-items:center; gap:16px; padding:12px; margin-bottom:24px; background:#0c0c12; border:1px solid var(--color-rule); border-radius:var(--radius); }
+.cr-top { position:sticky; top:0; z-index:5; display:grid; grid-template-columns:minmax(128px,auto) minmax(0,1fr) minmax(260px,auto); align-items:center; gap:16px; padding:12px; margin-bottom:24px; background:#0c0c12; border:1px solid var(--color-rule); border-radius:var(--radius); }
 .cr-top-identity,.cr-top-nav,.cr-top-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; min-width:0; }
 .cr-top-identity { align-items:flex-start; flex-direction:column; }
 .cr-top-identity .portal-brand { font-size:16px; }

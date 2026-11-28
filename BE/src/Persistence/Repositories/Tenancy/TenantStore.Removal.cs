@@ -19,9 +19,11 @@ public sealed partial class TenantStore
                 .AsNoTracking().ToListAsync(cancellationToken);
             var tenant = locked.SingleOrDefault();
             if (tenant is null) return Result.Failure<bool>(TenancyErrors.NotFound);
-            if (!string.Equals(confirmKey.Trim(), tenant.Key, StringComparison.OrdinalIgnoreCase)) return Result.Failure<bool>(TenancyErrors.InvalidConfirmation);
-            if (tenantId == TenantDefaults.LandingId || tenantId == TenantDefaults.QuotingId || tenantId == TenantDefaults.PhotoPrintId || tenantId == TenantDefaults.VirtualFitId)
-                return Result.Failure<bool>(TenancyErrors.ProtectedTenant);
+            if (!string.Equals(confirmKey?.Trim(), tenant.Key, StringComparison.OrdinalIgnoreCase)) return Result.Failure<bool>(TenancyErrors.InvalidConfirmation);
+            var isDefault = tenantId == TenantDefaults.LandingId || tenantId == TenantDefaults.QuotingId
+                || tenantId == TenantDefaults.PhotoPrintId || tenantId == TenantDefaults.VirtualFitId;
+            if ((force || isDefault) && tenant.IsActive) return Result.Failure<bool>(TenancyErrors.LockBeforeDeletion);
+            if (isDefault && !force) return Result.Failure<bool>(TenancyErrors.ConfirmPermanentDeletion);
             if (!force && (await ForTenant(database.Quotations, tenantId).AnyAsync(cancellationToken)
                 || await ForTenant(database.PhotoOrders, tenantId).AnyAsync(cancellationToken)
                 || await ForTenant(database.PhotoPaymentTransactions, tenantId).AnyAsync(cancellationToken)

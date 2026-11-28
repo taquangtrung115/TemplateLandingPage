@@ -13,10 +13,10 @@ public sealed class AdminOverviewApi : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/v1/admin/overview", async (ISender sender) =>
+        app.MapGet("/api/v1/admin/overview", async (ISender sender, CancellationToken cancellationToken) =>
         {
-            var result = await sender.Send(new GetAdminOverviewQuery());
-            return Results.Ok(result);
+            var result = await sender.Send(new GetAdminOverviewQuery(), cancellationToken);
+            return result.IsSuccess ? Results.Ok(result) : Results.BadRequest(result);
         })
         .RequireAuthorization(AuthorizationPolicies.AdminOnly)
         .WithTags("Admin")

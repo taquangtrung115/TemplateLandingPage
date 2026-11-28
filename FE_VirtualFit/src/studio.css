@@ -2,7 +2,8 @@
   overflow: clip;
   background: var(--room-bg);
 }
-.studio-layout .store-header { position: absolute; left: 0; top: 0; }
+.studio-layout .store-header { position: fixed; inset: 0 0 auto; background: transparent; pointer-events: none; }
+.studio-layout .store-header a { pointer-events: auto; }
 .studio-layout .wordmark { padding: 6px 9px; border-radius: 8px; background: #fbf8f2b3; }
 .studio {
   --dock-width: min(920px, calc(100vw - 150px));
@@ -116,7 +117,7 @@ body:has(dialog[open]) .tryon-stage .glass-cursor { display: none; }
 .studio-state a { text-decoration: underline; }
 
 @media (max-width: 960px) {
-  .studio-layout .store-header { position: relative; background: #e9e4dc; padding-bottom: 0; }
+  .studio-layout .store-header { position: sticky; background: #e9e4dc; padding-bottom: 0; }
   .studio { height: calc(100dvh - 48px); min-height: 630px; padding-top: 14px; }
   .model { height: min(var(--MH), 100%); width: min(calc(var(--MH) * .385), 38vw); }
 }

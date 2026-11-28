@@ -1,31 +1,40 @@
 namespace OnePortal.Persistence.Repositories.Quoting;
 
 using Microsoft.EntityFrameworkCore;
+using OnePortal.Application.Abstractions;
 using OnePortal.Domain.Entities.Quoting;
 using OnePortal.Domain.Repositories.Quoting;
 using OnePortal.Persistence.Repositories;
 
 public sealed class QuotationRepository : RepositoryBase<Quotation, Guid>, IQuotationRepository
 {
+    private readonly IRequestActor _actor;
 
-    public QuotationRepository(ApplicationDbContext dbContext)
+    public QuotationRepository(ApplicationDbContext dbContext, IRequestActor actor)
         : base(dbContext)
     {
+        _actor = actor;
     }
+
+    public override Task<Quotation?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
+        VisibleTo(DbSet, _actor).SingleOrDefaultAsync(quotation => quotation.Id == id, cancellationToken);
+
+    public override Task<List<Quotation>> GetAllAsync(CancellationToken cancellationToken = default) =>
+        VisibleTo(DbSet.AsNoTracking(), _actor).ToListAsync(cancellationToken);
 
     public async Task<Quotation?> GetByIdWithDetailsAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        return await DbSet
+        return await VisibleTo(DbSet, _actor)
             .Include(q => q.Items)
             .Include(q => q.Histories)
             .Include(q => q.Files)
             .AsSplitQuery()
-            .FirstOrDefaultAsync(q => q.Id == id && !q.IsDeleted, cancellationToken);
+            .FirstOrDefaultAsync(q => q.Id == id, cancellationToken);
     }
 
     public async Task<Quotation?> GetByIdForReadAsync(Guid id, CancellationToken cancellationToken = default) =>
-        await DbSet.AsNoTracking().AsSplitQuery().Include(quotation => quotation.Items).Include(quotation => quotation.Histories)
-            .Include(quotation => quotation.Files).SingleOrDefaultAsync(quotation => quotation.Id == id && !quotation.IsDeleted, cancellationToken);
+        await VisibleTo(DbSet.AsNoTracking(), _actor).AsSplitQuery().Include(quotation => quotation.Items).Include(quotation => quotation.Histories)
+            .Include(quotation => quotation.Files).SingleOrDefaultAsync(quotation => quotation.Id == id, cancellationToken);
 
     public async Task<string> GenerateNextQuotationNumberAsync(CancellationToken cancellationToken = default)
     {
@@ -73,7 +82,7 @@ public sealed class QuotationRepository : RepositoryBase<Quotation, Guid>, IQuot
 
     private IQueryable<Quotation> BuildFilteredQuery(string? status, Guid? customerId, string? searchTerm)
     {
-        var query = DbSet.AsNoTracking().Where(q => !q.IsDeleted);
+        var query = VisibleTo(DbSet.AsNoTracking(), _actor);
 
         if (!string.IsNullOrWhiteSpace(status))
         {
@@ -96,5 +105,14 @@ public sealed class QuotationRepository : RepositoryBase<Quotation, Guid>, IQuot
         }
 
         return query;
+    }
+
+    internal static IQueryable<Quotation> VisibleTo(IQueryable<Quotation> query, IRequestActor actor)
+    {
+        query = query.Where(quotation => !quotation.IsDeleted);
+        if (actor.Role == "Admin") return query;
+        return actor.UserId is Guid userId && userId != Guid.Empty
+            ? query.Where(quotation => quotation.CreatedByUserId == userId)
+            : query.Where(_ => false);
     }
 }

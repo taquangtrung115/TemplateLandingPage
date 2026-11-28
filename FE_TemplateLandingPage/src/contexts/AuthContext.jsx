@@ -124,9 +124,15 @@ export const AuthProvider = ({ children }) => {
     const data = await authApi.login({ email, password });
     const payload = data?.value ?? data;
     const jwtToken = payload?.token;
-    const userProfile = payload?.user;
+    let userProfile = payload?.user;
 
     if (!jwtToken || !userProfile) throw new Error('Máy chủ không trả về phiên đăng nhập hợp lệ.');
+    try {
+      userProfile = await authApi.getMe(jwtToken) ?? userProfile;
+    } catch (error) {
+      // A global account can sign in before choosing a workspace where it has access.
+      if (error.status !== 403 && error.status !== 404) throw error;
+    }
     writeAuthSession(jwtToken, userProfile);
     setToken(jwtToken);
     setUser(userProfile);

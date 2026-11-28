@@ -62,7 +62,7 @@ function CandidateEditor({ mode, row, positions, onClose, onDone }) {
   const next = { Applied: ['Screening'], Screening: ['Interview'], Interview: ['Interview', 'Offer'], Offer: [] }[row.stage];
   const [hire, setHire] = useState(mode === 'hire');
   const fields = hire ? [text('employeeCode', 'Mã nhân viên', false, { maxLength: 70 }), select('positionId', 'Chức danh', optionsFor(positions?.filter(item => item.isActive))),
-    date('hireDate', 'Ngày bắt đầu'), numeric('probationSalary', 'Lương thử việc (₫)', 1)]
+    date('hireDate', 'Ngày bắt đầu'), date('probationEndDate', 'Ngày kết thúc thử việc'), numeric('probationSalary', 'Lương thử việc (₫)', 1)]
     : values => next ? [select('stage', 'Giai đoạn', statusOptions([...next, 'Rejected'])),
       ...(values.stage === 'Interview' ? [text('interviewAt', 'Giờ phỏng vấn (Việt Nam)', false, { type: 'datetime-local' })] : [])] : [];
   return <Editor key={String(hire)} title={row.fullName} fields={fields} initial={hire ? { hireDate: vietnamDate() } : { stage: next?.[0] || 'Rejected' }}

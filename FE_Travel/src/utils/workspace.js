@@ -6,6 +6,7 @@ export const workspaceBase = (path = window.location.pathname) => {
 };
 
 const sessions = new Map();
+export const staffSessionExpired = 'travel:staff-session-expired';
 function storageKey(group, code = '') {
   return ['travel', workspaceKey(), group, code].join(':');
 }

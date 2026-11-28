@@ -54,7 +54,7 @@ const resolveResponseUrl = (value) => {
     const parsed = new URL(candidate, window.location.origin);
     return getSafeHttpUrl(parsed.href)
       && parsed.origin === window.location.origin
-      && /^\/p\/[^/]+\/v\/[1-9]\d*$/.test(parsed.pathname)
+      && /^(?:\/t\/[a-z0-9][a-z0-9-]{1,62})?\/p\/[^/]+\/v\/[1-9]\d*$/.test(parsed.pathname)
       ? parsed.href
       : null;
   } catch {

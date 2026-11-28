@@ -27,7 +27,8 @@ public sealed class UserRepository : RepositoryBase<User, Guid>, IUserRepository
 
     public async Task<bool> ExistsByEmailAsync(string email, CancellationToken cancellationToken = default)
     {
-        return await DbSet.AnyAsync(u => u.Email == email.ToLowerInvariant(), cancellationToken);
+        var normalized = email.ToLowerInvariant();
+        return await DbSet.IgnoreQueryFilters().AnyAsync(u => u.Email == normalized, cancellationToken);
     }
 
     public Task<bool> AllowsSelfRegistrationAsync(Guid tenantId, string appKey, CancellationToken cancellationToken = default) =>

@@ -13,6 +13,7 @@ public sealed record DeleteProductCommand(Guid Id) : ICommand<bool>;
 public sealed record SaveSkusCommand(Guid Id, VfitSkusInput Input) : ICommand<VfitProductView>;
 
 public sealed record UploadProductImageCommand(Guid ProductId, Stream Content, long Length) : ICommand<VfitImageView>;
+public sealed record DeleteProductImageCommand(Guid ProductId, Guid ImageId) : ICommand<bool>;
 
 public sealed record VfitCategoryInput(string Slug, string Name, string? Description, string? ImageUrl, int SortOrder, bool IsActive, int? ExpectedRevision);
 public sealed record VfitColor(string Name, string Hex);

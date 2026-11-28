@@ -130,19 +130,7 @@ export const getAnimationClass = (animationType = 'fade-up', isVisible = true) =
  * Trích xuất danh sách nhân vật từ coupleOrCelebrant theo thứ tự index (person1, person2, person3...)
  */
 export const extractPersonsList = (coupleOrCelebrant = {}) => {
-  if (!coupleOrCelebrant || typeof coupleOrCelebrant !== 'object') {
-    return [
-      {
-        key: 'person1',
-        name: 'Nhân vật chính',
-        title: 'Chủ Tiệc',
-        avatarUrl: '',
-        bio: '',
-        parents: '',
-        animation: 'fade-up',
-      },
-    ];
-  }
+  if (!coupleOrCelebrant || typeof coupleOrCelebrant !== 'object') return [];
 
   const keys = Object.keys(coupleOrCelebrant)
     .filter((k) => /^person\d+$/.test(k))
@@ -151,20 +139,6 @@ export const extractPersonsList = (coupleOrCelebrant = {}) => {
       const numB = parseInt(b.replace('person', ''), 10);
       return numA - numB;
     });
-
-  if (keys.length === 0) {
-    return [
-      {
-        key: 'person1',
-        name: 'Nhân vật chính',
-        title: 'Chủ Tiệc',
-        avatarUrl: '',
-        bio: '',
-        parents: '',
-        animation: 'fade-up',
-      },
-    ];
-  }
 
   return keys.map((key) => ({
     key,
@@ -182,7 +156,7 @@ export const extractPersonsList = (coupleOrCelebrant = {}) => {
  */
 export const addPersonHelper = (coupleOrCelebrant = {}) => {
   const currentList = extractPersonsList(coupleOrCelebrant);
-  const nextIndex = currentList.length + 1;
+  const nextIndex = Math.max(0, ...currentList.map(person => Number(person.key.slice('person'.length)))) + 1;
   const newPersonKey = `person${nextIndex}`;
 
   const updated = { ...coupleOrCelebrant };

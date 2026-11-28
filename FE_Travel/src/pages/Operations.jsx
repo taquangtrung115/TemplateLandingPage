@@ -1,10 +1,10 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, NavLink, useParams } from 'react-router-dom';
 import { ArrowUpRight, CalendarDays, CircleHelp, Compass, CreditCard, ListChecks, Map, Settings2, UsersRound } from 'lucide-react';
 import { travelApi } from '../api/travel-api.js';
 import { useResource } from '../hooks/use-resource.js';
 import { adminPath, paths } from '../routes/paths.js';
-import { readSession, workspaceKey, writeSession } from '../utils/workspace.js';
+import { readSession, staffSessionExpired, workspaceKey, writeSession } from '../utils/workspace.js';
 import AdminCatalog from '../components/operations/AdminCatalog.jsx';
 import AdminQueue from '../components/operations/AdminQueue.jsx';
 import AdminSchedule from '../components/operations/AdminSchedule.jsx';
@@ -24,6 +24,12 @@ export default function Operations() {
   const access = useResource(getContext, token ? 'context:' + version : null);
   const selected = sections.find(([id]) => id === section);
   const isAdmin = access.data?.role === 'Admin' && access.data?.appKey === 'travel';
+
+  useEffect(() => {
+    const refresh = () => setToken(readSession('staff'));
+    window.addEventListener(staffSessionExpired, refresh);
+    return () => window.removeEventListener(staffSessionExpired, refresh);
+  }, []);
 
   function handleLogout() {
     writeSession('staff', '', '');
@@ -48,7 +54,7 @@ export default function Operations() {
   return <div className="ops-layout">
     <aside className="ops-sidebar">
       <Link to={paths.admin} className="brand"><Compass size={23} aria-hidden="true" /> Travel</Link>
-      <p>{workspaceKey()}</p>
+      <p>{access.data.tenantName || workspaceKey()}</p>
       <nav aria-label="Điều hành Travel">{sections.map(([id, title, Icon]) => <NavLink to={adminPath(id)} key={id}
         className={() => section === id ? 'selected' : ''}><Icon size={17} aria-hidden="true" />{title}</NavLink>)}</nav>
       <Link className="ops-public" target="_blank" rel="noopener noreferrer" to={paths.home}>Mở trang bán tour <ArrowUpRight size={16} aria-hidden="true" /></Link>

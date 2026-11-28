@@ -207,6 +207,12 @@ public sealed partial class VirtualFitStore
             }
 
             if (input.Status is "Confirmed" or "Delivered") bill = await EnsureBillAsync(row, bill, now, cancellationToken);
+            else if (input.Status == "Cancelled" && bill is not null)
+            {
+                UpdateBillPayment(bill, row);
+                MarkBillVoided(bill, row.AdminNote ?? "Đơn hàng đã hủy.");
+                bill = null;
+            }
             else if (bill is not null) UpdateBillPayment(bill, row);
             return OrderView(row, bill?.BillNumber, true);
         }, cancellationToken);

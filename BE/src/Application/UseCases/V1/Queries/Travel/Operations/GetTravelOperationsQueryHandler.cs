@@ -10,5 +10,5 @@ public sealed class GetTravelOperationsQueryHandler(ITravelStore store) : IQuery
     private readonly ITravelStore _store = store;
 
     public Task<Result<object>> Handle(GetTravelOperationsQuery request, CancellationToken cancellationToken) =>
-        _store.GetOperationsAsync(request.Section, request.Page, cancellationToken);
+        _store.GetOperationsAsync(request.Section, request.Page, request.IncludePageInfo, cancellationToken);
 }

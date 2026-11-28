@@ -73,6 +73,7 @@ function LedgerPanel() {
 
 export default function AdminInventoryPage() {
   const [params] = useSearchParams();
+  const showLow = params.get('lowStockOnly') === 'true';
   const [tab, setTab] = useState('stock');
   const [modal, setModal] = useState(null);
   const [revision, setRevision] = useState(0);
@@ -82,7 +83,7 @@ export default function AdminInventoryPage() {
     {tab === 'receipts' && <button className="button primary" onClick={() => setModal({ kind: 'newReceipt' })}><Plus size={18} /> Tạo phiếu nhập</button>}
   </PageHeader>
     <Tabs label="Quản lý tồn kho" options={{ stock: 'Tồn hiện tại', receipts: 'Nhập hàng', ledger: 'Thẻ kho' }} value={tab} setValue={setTab} />
-    {tab === 'stock' && <StockPanel showLow={params.get('lowStockOnly') === 'true'} edit={(sku, reload) => setModal({ kind: 'adjust', sku, reload })} />}
+    {tab === 'stock' && <StockPanel key={String(showLow)} showLow={showLow} edit={(sku, reload) => setModal({ kind: 'adjust', sku, reload })} />}
     {tab === 'receipts' && <ReceiptsPanel revision={revision} openRow={row => setModal({ kind: 'receipt', row })} />}
     {tab === 'ledger' && <LedgerPanel />}
     {modal?.kind === 'newReceipt' && <ReceiptEditor close={close} saved={() => { close(); refreshReceipts(); }} />}

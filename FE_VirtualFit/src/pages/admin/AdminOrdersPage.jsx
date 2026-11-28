@@ -56,7 +56,12 @@ function OrderEditor({ id, close, saved }) {
 
 export default function AdminOrdersPage() {
   const [params] = useSearchParams();
-  const list = useAdminList(orderApi.list, { status: params.get('status') || '' });
+  const status = params.get('status') || '';
+  return <OrdersList key={status} initialStatus={status} />;
+}
+
+function OrdersList({ initialStatus }) {
+  const list = useAdminList(orderApi.list, { status: initialStatus });
   const [id, setId] = useState(null);
   return <><PageHeader title="Đơn hàng" />
     <SearchFilters list={list} searchLabel="Mã đơn, tên hoặc số điện thoại" statuses={orderStates} extra={
