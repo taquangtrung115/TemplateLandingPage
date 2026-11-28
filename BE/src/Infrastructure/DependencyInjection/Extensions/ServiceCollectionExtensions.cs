@@ -8,6 +8,7 @@ using OnePortal.Infrastructure.Authentication;
 using OnePortal.Infrastructure.Services;
 using OnePortal.Infrastructure.Services.Quoting;
 using OnePortal.Infrastructure.Services.PhotoPrint;
+using OnePortal.Infrastructure.Services.Travel;
 
 public static class ServiceCollectionExtensions
 {
@@ -16,6 +17,7 @@ public static class ServiceCollectionExtensions
         services.Configure<JwtSettings>(configuration.GetSection(JwtSettings.SectionName));
 
         services.AddSingleton<IDateTimeProvider, DateTimeProvider>();
+        services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
         services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
 
@@ -30,6 +32,8 @@ public static class ServiceCollectionExtensions
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
         services.AddScoped<IQuotationExportService, QuotationHtmlExportService>();
         services.AddHttpClient<IPhotoFileStorage, PhotoFileStorage>(client => client.Timeout = TimeSpan.FromSeconds(45))
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+        services.AddHttpClient<ITravelPaymentGateway, TravelPaymentGateway>(client => client.Timeout = TimeSpan.FromSeconds(35))
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 
         return services;

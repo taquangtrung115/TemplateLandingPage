@@ -17,7 +17,11 @@ using OnePortal.Infrastructure.DependencyInjection.Extensions;
 using OnePortal.Persistence;
 using OnePortal.Persistence.Data;
 using OnePortal.Persistence.DependencyInjection.Extensions;
+using OnePortal.Persistence.Initialization;
 using OnePortal.Presentation.APIs.PhotoPrint;
+using OnePortal.Presentation.APIs.Travel;
+using OnePortal.Presentation.APIs.Restaurant;
+using OnePortal.Presentation.APIs.Hrm;
 using OnePortal.Presentation.Authorization;
 using OnePortal.Presentation.DependencyInjection.Extensions;
 
@@ -33,8 +37,18 @@ if (initializeDatabase)
     await using var initializationApp = builder.Build();
     await using var scope = initializationApp.Services.CreateAsyncScope();
     var database = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-    await OnePortal.Persistence.Initialization.DatabaseInitializer.InitializeAsync(database);
-    await OnePortal.Persistence.Initialization.DatabaseInitializer.BootstrapAdministratorAsync(database, builder.Configuration);
+    var tenantKey = builder.Configuration["TenantInitialization:TenantKey"];
+    var appKey = builder.Configuration["TenantInitialization:AppKey"];
+    if (tenantKey is not null || appKey is not null)
+    {
+        if (string.IsNullOrWhiteSpace(tenantKey) || string.IsNullOrWhiteSpace(appKey))
+            throw new InvalidOperationException("Supply both TenantInitialization:TenantKey and TenantInitialization:AppKey.");
+        await DatabaseInitializer.InitializeTenantApplicationAsync(database, tenantKey, appKey);
+        return;
+    }
+
+    await DatabaseInitializer.InitializeAsync(database);
+    await DatabaseInitializer.BootstrapAdministratorAsync(database, builder.Configuration);
     return;
 }
 
@@ -77,7 +91,7 @@ builder.Services.AddSwaggerGen(options =>
 
 // Configure CORS
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
-    ?? new[] { "http://localhost:5173", "http://localhost:5174", "http://localhost:3000", "http://localhost:5176", "http://localhost:5177" };
+    ?? new[] { "http://localhost:5173", "http://localhost:5174", "http://localhost:3000", "http://localhost:5176", "http://localhost:5177", "http://localhost:5178", "http://localhost:5180", "http://localhost:5181", "http://127.0.0.1:5181" };
 
 builder.Services.AddCors(options =>
 {
@@ -128,6 +142,25 @@ builder.Services.AddRateLimiter(options =>
             Window = TimeSpan.FromMinutes(1),
             QueueLimit = 0,
         }));
+    options.AddPolicy(TravelBookingApi.WriteRatePolicy, context => RateLimitPartition.GetFixedWindowLimiter(
+        (context.Connection.RemoteIpAddress?.ToString(), (context.Items[TenantRoutingMiddleware.SelectionKey] as ValueTuple<string, string>?)?.Item1),
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = builder.Configuration.GetValue("Travel:GuestRequestsPerMinute", 60),
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+        }));
+    foreach (var (policy, permitLimit) in new[] { (RestaurantGuestApi.WriteRatePolicy, 25), ("virtualfit-payment", 20), ("virtualfit-checkout", 20), ("virtualfit-track", 30) })
+        options.AddPolicy(policy, context => RateLimitPartition.GetFixedWindowLimiter(
+            (context.Connection.RemoteIpAddress?.ToString(), (context.Items[TenantRoutingMiddleware.SelectionKey] as ValueTuple<string, string>?)?.Item1),
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = permitLimit, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+    options.AddPolicy(HrmRecruitmentApi.CareersRatePolicy, context => RateLimitPartition.GetFixedWindowLimiter(
+        (context.Connection.RemoteIpAddress?.ToString(), (context.Items[TenantRoutingMiddleware.SelectionKey] as ValueTuple<string, string>?)?.Item1),
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+    options.AddPolicy(HrmAttendanceApi.PunchRatePolicy, context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+            ?? context.User.FindFirst("sub")?.Value ?? context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     options.OnRejected = (context, _) =>
     {
         if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
@@ -159,13 +192,8 @@ await using (var initializationScope = app.Services.CreateAsyncScope())
     else if (mode == "Verify")
     {
         if ((await database.Database.GetPendingMigrationsAsync()).Any()) throw new InvalidOperationException("Run the database initialization deployment step before starting this version.");
-        foreach (var appKey in OnePortal.Domain.Entities.Tenancy.TenantDefaults.ApplicationKeys)
-        {
-            var requiredVersion = OnePortal.Persistence.Initialization.DatabaseInitializer.RequiredVersion(appKey);
-            if (await database.TenantApplications.IgnoreQueryFilters().AnyAsync(application => application.AppKey == appKey && application.IsEnabled
-                && application.ProvisioningStatus == "Ready" && application.SeedVersion < requiredVersion))
-                throw new InvalidOperationException("Required tenant initialization has not completed.");
-        }
+        if (await DatabaseInitializer.NeedsInitializationAsync(database))
+            throw new InvalidOperationException("Required tenant initialization has not completed.");
     }
     else if (mode != "Disabled") throw new InvalidOperationException("Unknown database initialization mode.");
 
@@ -173,13 +201,28 @@ await using (var initializationScope = app.Services.CreateAsyncScope())
     {
         await using var landing = new ApplicationDbContext(database.GetOptions(), OnePortal.Application.Services.Tenancy.TenantContext.For(OnePortal.Domain.Entities.Tenancy.TenantDefaults.LandingId, "landing"));
         await DataSeeder.SeedAsync(landing, initializationScope.ServiceProvider.GetRequiredService<IPasswordHasher>());
+        if (builder.Configuration.GetValue<bool>("SeedData:RestaurantDemo") &&
+            !await database.Tenants.AsNoTracking().AnyAsync(tenant => tenant.Key == "bep-than"))
+        {
+            var tenantStore = initializationScope.ServiceProvider.GetRequiredService<ITenantStore>();
+            var restaurantDemo = await tenantStore.CreateAsync("bep-than", "Bếp Than", ["restaurant"], "admin@template.com", CancellationToken.None);
+            if (restaurantDemo.IsFailure) throw new InvalidOperationException("Could not initialize the local restaurant demo.");
+        }
+        if (builder.Configuration.GetValue<bool>("SeedData:HrmDemo") &&
+            !await database.Tenants.AsNoTracking().AnyAsync(tenant => tenant.Key == "hrm-demo"))
+        {
+            var tenantStore = initializationScope.ServiceProvider.GetRequiredService<ITenantStore>();
+            var hrmDemo = await tenantStore.CreateAsync("hrm-demo", "Minh Tâm", ["hrm"], "admin@template.com", CancellationToken.None);
+            if (hrmDemo.IsFailure) throw new InvalidOperationException("Could not initialize the local HRM demo.");
+        }
         if (builder.Configuration.GetValue<bool>("SeedData:IncludeCatalog", true)) await TemplateCatalogSeeder.SeedAsync(landing);
         await using var quoting = new ApplicationDbContext(database.GetOptions(), OnePortal.Application.Services.Tenancy.TenantContext.For(OnePortal.Domain.Entities.Tenancy.TenantDefaults.QuotingId, "quoting"));
         await QuotingSeeder.SeedAsync(quoting);
         await using var photoPrint = new ApplicationDbContext(database.GetOptions(), OnePortal.Application.Services.Tenancy.TenantContext.For(OnePortal.Domain.Entities.Tenancy.TenantDefaults.PhotoPrintId, "photoprint"));
+        await using var virtualFit = new ApplicationDbContext(database.GetOptions(), OnePortal.Application.Services.Tenancy.TenantContext.For(OnePortal.Domain.Entities.Tenancy.TenantDefaults.VirtualFitId, "virtualfit"));
         var demoEmails = new List<string> { "admin@template.com", "user@template.com", "minhlinh@template.com" };
         var demoUsers = await database.Users.AsNoTracking().Where(user => demoEmails.Contains(user.Email) && user.IsActive).Select(user => new { user.Id, user.Role }).ToListAsync();
-        foreach (var demoContext in new[] { landing, quoting, photoPrint })
+        foreach (var demoContext in new[] { landing, quoting, photoPrint, virtualFit })
         {
             var existing = await demoContext.TenantMemberships.Select(membership => membership.UserId).ToListAsync();
             foreach (var demoUser in demoUsers.Where(user => !existing.Contains(user.Id)))
@@ -206,8 +249,8 @@ app.UseCors("DefaultCorsPolicy");
 // HTTPS terminates at the public edge; the private backend receives internal HTTP.
 app.UseMiddleware<TenantRoutingMiddleware>();
 app.UseRouting();
-app.UseRateLimiter();
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseMiddleware<TenantAccessMiddleware>();
 app.UseAuthorization();
 app.UseWhen(context => !context.Request.Path.StartsWithSegments("/exports/quotations"), branch => branch.UseStaticFiles());

@@ -49,6 +49,10 @@ CLI dùng cùng migration/seed registry với runtime:
 # Từ root; connection và bootstrap ID lấy từ secret environment.
 dotnet run --project BE/src/API -- --initialize-database
 
+# Chạy seed đang chờ cho một ứng dụng đang bật trong tenant đang hoạt động.
+dotnet run --project BE/src/API -- --initialize-database --TenantInitialization:TenantKey=personal --TenantInitialization:AppKey=landing
+dotnet run --project BE/src/API -- --initialize-database --TenantInitialization:TenantKey=personal --TenantInitialization:AppKey=quoting
+
 # Sinh migration khi thay entity (từ BE).
 dotnet ef migrations add YourChange --project src/Persistence --startup-project src/API
 dotnet ef migrations has-pending-model-changes --project src/Persistence --startup-project src/API
@@ -69,6 +73,8 @@ Production chạy initializer trong pre-deploy step, sau đó API dùng Verify. 
 Migration `20261114080350_AddMultiTenantPlatform` tạo platform schema, hai tenant mặc định, membership từ tài khoản cũ, backfill TenantId cho 19 bảng nghiệp vụ, rồi mới áp NOT NULL/FK/index. Không có tenant mặc định ở DB cho bản ghi mới: ghi từ phiên bản API cũ sau migration sẽ lỗi. Vì vậy cần phối hợp cutover backend và frontend khi triển khai bản này, và tránh dùng backend cũ sau migration.
 
 Seed nền tảng chạy cho cả tenant mới và tenant đã tồn tại. `SystemSeedHistory` và `TenantSeedHistory` ghi phiên bản đã chạy. Retry bỏ qua bước đã hoàn tất, giữ dữ liệu được người dùng chỉnh sửa/xóa mềm. Tenant mới có category/template/menu cơ bản cho Landing, nhóm sản phẩm Chung/template trung tính cho Quoting; không sao chép khách hàng, sản phẩm, báo giá của công ty cũ.
+
+Seed danh mục phiên bản 2 của Landing và Quoting dành cho workspace `personal`. Lệnh theo workspace kiểm tra schema hiện hành và chạy các bước còn chờ của đúng ứng dụng. Khởi tạo tự động bỏ qua tenant đang khóa.
 
 Thêm seed: tạo `ITenantSeedStep` ở Persistence/Initialization, có AppKey/Key/Version duy nhất, đăng ký trong `DatabaseInitializer.Steps`. Bước mới dùng version cao hơn; không sửa lịch sử seed đã phát hành để ép chạy lại. Bước seed phải idempotent, query tenant rõ ràng, giữ tombstone và không chứa dữ liệu khách hàng. Seed trong một transaction; lỗi rollback và trạng thái Failed có thể retry từ `FE_Tenant`. Các bước tương lai có dữ liệu lớn nên dùng job theo lô và checkpoint.
 
@@ -110,12 +116,20 @@ Free có thể ngủ khi idle và tài nguyên 512 MB được chia cho hai proc
 
 Tạo hoặc giữ năm Vercel project với Root Directory lần lượt `FE_TemplateLandingPage`, `FE_Quoting`, `FE_Tenant`, `FE_Portal` và `FE_PhotoPrint`. Bật **Include source files outside of the Root Directory** để các project truy cập package `packages/uiverse-ui`. Mỗi project build bằng `npm run build`, output `dist`. Đặt `VITE_API_BASE_URL=https://<gateway>/api/v1` và thêm từng origin frontend vào `Cors__AllowedOrigins__*` của Gateway. Vite dev proxy mặc định trỏ Gateway `127.0.0.1:54612`. [Vercel Monorepos FAQ](https://vercel.com/docs/monorepos/monorepo-faq)
 
+### VirtualFit
+
+- Workspace `virtualfit-default` được tạo khi chạy migration. Mỗi workspace cài `virtualfit` sẽ chạy seed `foundation` phiên bản 1 theo tenant, gồm danh mục, SKU, phiếu nhập, đơn giao thành công, hóa đơn và giao dịch chờ đối soát.
+- Chạy `npm run dev` trong `FE_VirtualFit` để mở Studio ở cổng `5178`. API, Gateway và Portal dùng lần lượt `54611`, `54612` và `5176`. Trang quản trị trên Portal có đường dẫn `/t/<tenantKey>/virtualfit/admin`.
+- Tra cứu đơn mẫu đã giao bằng `VF-20261128-0001` và `0900000001`. Hóa đơn mẫu là `HD-20261128-0001`. Đơn chờ đối soát dùng `VF-20261128-0002` và `0900000002`.
+- Để nhận thanh toán thật, Admin nhập tài khoản nhận MoMo hoặc VietQR trong phần **Thanh toán → Cấu hình kênh**. Xác nhận từ khách vào hàng chờ đối soát và Admin ghi nhận sau khi so với giao dịch của bên nhận. Cấu hình mẫu ẩn QR chuyển tiền.
+- Nếu Gateway và API chạy ở hai host, đặt `ReverseProxy__Clusters__virtualfit__Destinations__monolith__Address` bằng địa chỉ API nội bộ. Khi host frontend riêng, thêm origin VirtualFit vào CORS Gateway và đặt `VITE_VIRTUALFIT_ORIGIN` trên Portal. Nếu dùng một Portal khác, đặt `VITE_PORTAL_ORIGIN` và cập nhật `frame-ancestors` của frontend VirtualFit.
+
 ### Portal và cài đặt ứng dụng theo workspace
 
 PlatformAdmin chọn công ty và cài Quoting, Landing Page hoặc Photo Print từ Store. Khi mở `/t/{tenantKey}`, Portal lấy danh sách app đã bật và khởi tạo xong. Các API quản trị xác thực quyền theo từng tenant và app. Website khách mở trực tiếp trên origin của app và sử dụng dữ liệu theo tenant đã định tuyến.
 
 - Portal nhúng các màn quản trị theo URL như `/t/{tenantKey}/photoprint/admin/orders`. Các deep link ngoài khu vực admin mở trên origin của ứng dụng, giữ lại đường dẫn và tham số.
-- Đặt `VITE_QUOTING_ORIGIN`, `VITE_LANDING_ORIGIN`, `VITE_TENANT_ORIGIN` và `VITE_PHOTOPRINT_ORIGIN` trong project `FE_Portal`. Các origin HTTPS độc lập có thể dùng subdomain cùng site để hỗ trợ lưu phiên đăng nhập trong iframe.
+- Đặt `VITE_QUOTING_ORIGIN`, `VITE_LANDING_ORIGIN`, `VITE_TENANT_ORIGIN`, `VITE_PHOTOPRINT_ORIGIN` và `VITE_VIRTUALFIT_ORIGIN` trong project `FE_Portal`. Các origin HTTPS độc lập có thể dùng subdomain cùng site để hỗ trợ lưu phiên đăng nhập trong iframe.
 - Trong các project app, đặt `VITE_PORTAL_ORIGIN` thành origin Portal. Nếu đổi origin khi triển khai, cập nhật cả CSP `frame-ancestors` trong `FE_Tenant/vercel.json` và `FE_PhotoPrint/vercel.json`. Portal kiểm tra origin, cửa sổ gửi và đường dẫn trước khi đồng bộ URL.
 - Các app giữ phiên đăng nhập tại origin của mình. `/platform` nhúng `FE_Tenant` và app kiểm tra PlatformAdmin. Portal không nhận token quản trị. Nút **Mở trong tab mới** mở trực tiếp app khi trình duyệt hoặc cấu hình hosting giới hạn iframe.
 - Khi thêm module, đăng ký khóa ứng dụng trong OnePortal, định nghĩa cấp quyền và khởi tạo theo nghiệp vụ, rồi thêm khóa ứng dụng và origin deploy vào `FE_Portal/src/applications.js`. Release mỗi app trên origin ổn định của app đó để không phải build lại Portal khi cập nhật nghiệp vụ.

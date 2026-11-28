@@ -20,11 +20,21 @@ public sealed partial class TenantStore
             var tenant = locked.SingleOrDefault();
             if (tenant is null) return Result.Failure<bool>(TenancyErrors.NotFound);
             if (!string.Equals(confirmKey.Trim(), tenant.Key, StringComparison.OrdinalIgnoreCase)) return Result.Failure<bool>(TenancyErrors.InvalidConfirmation);
-            if (tenantId == TenantDefaults.LandingId || tenantId == TenantDefaults.QuotingId || tenantId == TenantDefaults.PhotoPrintId)
+            if (tenantId == TenantDefaults.LandingId || tenantId == TenantDefaults.QuotingId || tenantId == TenantDefaults.PhotoPrintId || tenantId == TenantDefaults.VirtualFitId)
                 return Result.Failure<bool>(TenancyErrors.ProtectedTenant);
             if (!force && (await ForTenant(database.Quotations, tenantId).AnyAsync(cancellationToken)
                 || await ForTenant(database.PhotoOrders, tenantId).AnyAsync(cancellationToken)
                 || await ForTenant(database.PhotoPaymentTransactions, tenantId).AnyAsync(cancellationToken)
+                || await ForTenant(database.VfitOrders, tenantId).AnyAsync(row => !row.IsDemo, cancellationToken)
+                || await ForTenant(database.VfitStockReceipts, tenantId).AnyAsync(row => row.CreatedByUserId != null, cancellationToken)
+                || await ForTenant(database.RestaurantReservations, tenantId).AnyAsync(row => !row.IsDemo, cancellationToken)
+                || await ForTenant(database.RestaurantStockDocuments, tenantId).AnyAsync(row => row.CreatedByUserId != null, cancellationToken)
+                || await ForTenant(database.HrmEmployees, tenantId).AnyAsync(row => !row.IsDemo, cancellationToken)
+                || await ForTenant(database.HrmPunches, tenantId).AnyAsync(row => row.Source != "Demo", cancellationToken)
+                || await ForTenant(database.HrmPayrollPeriods, tenantId).AnyAsync(cancellationToken)
+                || await ForTenant(database.HrmCandidates, tenantId).AnyAsync(cancellationToken)
+                || await ForTenant(database.TravelBookings, tenantId).AnyAsync(cancellationToken)
+                || await ForTenant(database.TravelTickets, tenantId).AnyAsync(cancellationToken)
                 || await ForTenant(database.UserCustomizations, tenantId).AnyAsync(row => row.IsPublished || row.PublishedVersionId != null, cancellationToken)
                 || await ForTenant(database.CustomizationVersions, tenantId).AnyAsync(row => row.PublishedAtUtc != null, cancellationToken)))
                 return Result.Failure<bool>(TenancyErrors.HasBusinessData);
@@ -64,6 +74,57 @@ public sealed partial class TenantStore
     {
         switch (appKey)
         {
+            case TenantDefaults.HrmKey:
+                await ForTenant(database.HrmScheduleEvents, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.HrmAnnouncements, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.HrmInsuranceDeclarations, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.HrmInsuranceProfiles, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.HrmPayslips, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.HrmPayrollPeriods, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.HrmStatutoryRules, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.HrmPerformanceReviews, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.HrmReviewCycles, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.HrmCandidates, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.HrmJobPostings, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.HrmRequests, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.HrmBenefitPolicies, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.HrmVehicles, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.HrmLeaveBalances, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.HrmTimesheets, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.HrmAttendancePeriods, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.HrmPunches, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.HrmShiftAssignments, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.HrmHolidays, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.HrmShiftDefinitions, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.HrmContractAddendums, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.HrmLaborContracts, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.HrmEmployeeDependents, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.HrmEmployees, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.HrmPositions, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.HrmDepartments, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.HrmBranches, tenantId).ExecuteDeleteAsync(cancellationToken);
+                break;
+            case "restaurant":
+                await ForTenant(database.RestaurantReservations, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.RestaurantStockDocuments, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.RestaurantRecipeLines, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.RestaurantMenuItems, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.RestaurantMenuCategories, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.RestaurantDiningTables, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.RestaurantIngredients, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.RestaurantProfiles, tenantId).ExecuteDeleteAsync(cancellationToken);
+                break;
+            case "travel":
+                await ForTenant(database.TravelTickets, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.TravelPaymentReceipts, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.TravelPayments, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.TravelBookings, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.TravelGuideBlocks, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.TravelDepartures, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.TravelGuides, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.TravelTours, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.TravelSettings, tenantId).ExecuteDeleteAsync(cancellationToken);
+                break;
             case "photoprint":
                 await ForTenant(database.PhotoPaymentTransactions, tenantId).ExecuteDeleteAsync(cancellationToken);
                 await ForTenant(database.PhotoOrderItems, tenantId).ExecuteDeleteAsync(cancellationToken);
@@ -73,6 +134,19 @@ public sealed partial class TenantStore
                 await ForTenant(database.PhotoCategories, tenantId).ExecuteDeleteAsync(cancellationToken);
                 await ForTenant(database.PhotoSupportRequests, tenantId).ExecuteDeleteAsync(cancellationToken);
                 await ForTenant(database.PhotoContactConfigs, tenantId).ExecuteDeleteAsync(cancellationToken);
+                break;
+            case "virtualfit":
+                await ForTenant(database.VfitPaymentTransactions, tenantId).ExecuteDeleteAsync(cancellationToken);
+                // Tenant-composite FK cascades remove bill, order and receipt lines with their parent.
+                await ForTenant(database.VfitBills, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.VfitOrders, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.VfitStockReceipts, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.VfitInventoryLedger, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.VfitProductImages, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.VfitProductVariantSkus, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.VfitProducts, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.VfitCategories, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.VfitStorePaymentConfigs, tenantId).ExecuteDeleteAsync(cancellationToken);
                 break;
             case "quoting":
                 await ForTenant(database.QuotationHistories, tenantId).ExecuteDeleteAsync(cancellationToken);

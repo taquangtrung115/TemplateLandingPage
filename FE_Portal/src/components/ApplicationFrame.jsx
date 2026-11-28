@@ -38,6 +38,7 @@ export default function ApplicationFrame({ app, src, onRouteChange }) {
         sandbox={onRouteChange
           ? 'allow-scripts allow-forms allow-same-origin allow-downloads allow-popups allow-popups-to-escape-sandbox'
           : 'allow-scripts allow-forms allow-same-origin'}
+        allow={app.key === 'hrm' ? "geolocation 'src'" : undefined}
         referrerPolicy="strict-origin"
       />
     </section>

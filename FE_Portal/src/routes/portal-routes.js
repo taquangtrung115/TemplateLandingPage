@@ -2,13 +2,14 @@
 export const WorkspaceKeyPattern = /^[a-z0-9][a-z0-9-]{1,62}$/;
 export const PlatformPath = '/platform';
 export const AdminPath = '/admin';
+const legacyStorefrontApps = new Set(['landing', 'quoting', 'photoprint', 'virtualfit']);
 
 export function isAdminPath(path) {
   return /^\/admin(?:\/|$)/.test(path);
 }
 
 export function storefrontLocation(origin, tenantKey, appKey, route = '/', suffix = '') {
-  const legacyDefault = tenantKey === appKey + '-default';
+  const legacyDefault = legacyStorefrontApps.has(appKey) && tenantKey === appKey + '-default';
   const path = legacyDefault ? route : workspacePath(tenantKey, null, route);
   const url = new URL(origin);
   url.pathname = path;

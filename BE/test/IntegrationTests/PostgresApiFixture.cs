@@ -16,6 +16,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using OnePortal.Application.Abstractions;
 using OnePortal.Infrastructure.Services.Quoting;
+using OnePortal.Infrastructure.Services.Travel;
 using Microsoft.IdentityModel.Tokens;
 using Npgsql;
 using Xunit;
@@ -33,6 +34,8 @@ public sealed class PostgresApiFixture : IAsyncLifetime
 {
     public const string Issuer = "OnePortal.IntegrationTests";
     public const string Audience = "OnePortal.IntegrationTests";
+    internal const string TravelTestChecksum = "synthetic-travel-test-checksum";
+    internal const string TravelMomoTestSecret = "synthetic-momo-test-secret";
     private readonly string _adminConnectionString;
     private WebApplicationFactory<Program>? _factory;
     private bool _databaseCreated;
@@ -249,6 +252,8 @@ public sealed class PostgresApiFixture : IAsyncLifetime
             }));
             builder.ConfigureTestServices(services => services.AddHttpClient<IQuotingProductImageService, SupabaseProductImageService>()
                 .ConfigurePrimaryHttpMessageHandler(() => new FakeSupabaseImageHandler()));
+            builder.ConfigureTestServices(services => services.AddHttpClient<ITravelPaymentGateway, TravelPaymentGateway>()
+                .ConfigurePrimaryHttpMessageHandler(() => new FakeTravelPaymentHandler()));
             builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
                 new Dictionary<string, string?>
                 {
@@ -259,6 +264,14 @@ public sealed class PostgresApiFixture : IAsyncLifetime
                     ["Jwt:Issuer"] = Issuer,
                     ["Jwt:Audience"] = Audience,
                     ["SeedData:Enabled"] = "false",
+                    ["Travel:Merchants:krung-travel:FrontendOrigin"] = "https://travel.integration.test",
+                    ["Travel:Merchants:krung-travel:GatewayOrigin"] = "https://gateway.integration.test",
+                    ["Travel:Merchants:krung-travel:payos:ClientId"] = "synthetic-client",
+                    ["Travel:Merchants:krung-travel:payos:ApiKey"] = "synthetic-api-key",
+                    ["Travel:Merchants:krung-travel:payos:ChecksumKey"] = TravelTestChecksum,
+                    ["Travel:Merchants:krung-travel:momo:PartnerCode"] = "synthetic-momo-partner",
+                    ["Travel:Merchants:krung-travel:momo:AccessKey"] = "synthetic-momo-access",
+                    ["Travel:Merchants:krung-travel:momo:SecretKey"] = TravelMomoTestSecret,
                     ["DatabaseInitialization:Mode"] = "Startup",
                     ["Quoting:Storage:AllowLocalFallback"] = "true",
                     ["Quoting:Images:SupabaseUrl"] = "https://storage.integration.test",

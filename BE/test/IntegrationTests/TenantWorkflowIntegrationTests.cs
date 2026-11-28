@@ -6,6 +6,8 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using OnePortal.Domain.Entities.Quoting;
+using OnePortal.Domain.Entities.Tenancy;
+using OnePortal.Persistence.Initialization;
 using OnePortal.Application.Services.Tenancy;
 using OnePortal.Persistence;
 using Xunit;
@@ -192,6 +194,102 @@ public sealed class TenantWorkflowIntegrationTests(PostgresApiFixture fixture)
         using var enableLanding = await ApiTestJson.SendJsonAsync(client, HttpMethod.Put, $"/api/v1/platform/tenants/{tenant.Id}/applications/landing", new { isEnabled = true, allowSelfRegistration = false }); enableLanding.EnsureSuccessStatusCode();
         using var publicTemplates = await fixture.CreateAnonymousClient().GetAsync(Root(tenant, "landing") + "/templates");
         publicTemplates.EnsureSuccessStatusCode();
+    }
+
+    [Fact]
+    public async Task PersonalCatalogUpgrade_SeedsOnlyRequestedApps_AndPreservesExistingData()
+    {
+        var personal = Tenant.Create("personal", "Personal");
+        var locked = Tenant.Create($"locked-{Guid.NewGuid():N}", "Locked workspace");
+        locked.Update(locked.Name, false);
+        await fixture.WithDatabaseAsync(async database =>
+        {
+            database.Tenants.AddRange(personal, locked);
+            await database.SaveChangesAsync();
+            return true;
+        });
+        await fixture.WithTenantDatabaseAsync(locked.Id, "landing", async database =>
+        {
+            var application = TenantApplication.Create(locked.Id, "landing");
+            application.MarkReady(0);
+            database.TenantApplications.Add(application);
+            await database.SaveChangesAsync();
+            return true;
+        });
+        await fixture.WithTenantDatabaseAsync(personal.Id, "landing", async database =>
+        {
+            database.TenantApplications.Add(TenantApplication.Create(personal.Id, "landing"));
+            await database.SaveChangesAsync();
+            await DatabaseInitializer.ProvisionAsync(database, seedSteps: [new LandingFoundationSeed()]);
+            return true;
+        });
+        await fixture.WithTenantDatabaseAsync(personal.Id, "quoting", async database =>
+        {
+            database.TenantApplications.Add(TenantApplication.Create(personal.Id, "quoting"));
+            var edited = QuotingProduct.Create("CB-01", "Personal edit", null, "Unit", 1, null, null);
+            var removed = QuotingProduct.Create("XQ-01", "Removed", null, "Unit", 1, null, null);
+            removed.Delete();
+            database.QuotingProducts.AddRange(edited, removed);
+            await database.SaveChangesAsync();
+            await DatabaseInitializer.ProvisionAsync(database, seedSteps: [new QuotingFoundationSeed()]);
+            return true;
+        });
+
+        await fixture.WithDatabaseAsync(async database =>
+        {
+            (await DatabaseInitializer.NeedsInitializationAsync(database)).Should().BeTrue();
+            await DatabaseInitializer.InitializeTenantApplicationAsync(database, personal.Key, "landing");
+            await DatabaseInitializer.InitializeTenantApplicationAsync(database, personal.Key, "landing");
+            return true;
+        });
+
+        var owner = await fixture.AddUserAsync(isPlatformAdmin: true);
+        using var client = fixture.CreateClientFor(owner.Id, "User");
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            using var retry = await ApiTestJson.SendJsonAsync(client, HttpMethod.Put,
+                $"/api/v1/platform/tenants/{personal.Id}/applications/quoting", new { isEnabled = true, allowSelfRegistration = false });
+            retry.EnsureSuccessStatusCode();
+        }
+
+        await fixture.WithDatabaseAsync(async database =>
+        {
+            (await DatabaseInitializer.NeedsInitializationAsync(database)).Should().BeFalse();
+            await DatabaseInitializer.InitializeAsync(database);
+            var applications = await database.TenantApplications.IgnoreQueryFilters().AsNoTracking()
+                .Where(application => application.TenantId == personal.Id || application.TenantId == locked.Id).ToListAsync();
+            applications.Where(application => application.TenantId == personal.Id).Should()
+                .OnlyContain(application => application.SeedVersion == 2 && application.ProvisioningStatus == "Ready");
+            applications.Single(application => application.TenantId == locked.Id).SeedVersion.Should().Be(0);
+            return true;
+        });
+        await fixture.WithTenantDatabaseAsync(personal.Id, "landing", async database =>
+        {
+            (await database.Templates.CountAsync()).Should().BeGreaterThan(390);
+            (await database.Templates.AnyAsync(template => template.Slug == "workspace-starter")).Should().BeTrue();
+            (await database.Templates.AnyAsync(template => template.Slug == "elegance-blossom")).Should().BeTrue();
+            (await database.NavigationMenus.CountAsync()).Should().Be(10);
+            (await database.Products.CountAsync()).Should().Be(4);
+            (await database.UserCustomizations.CountAsync()).Should().Be(0);
+            (await database.TenantSeedHistory.CountAsync()).Should().Be(2);
+            return true;
+        });
+        await fixture.WithTenantDatabaseAsync(personal.Id, "quoting", async database =>
+        {
+            (await database.QuotingProducts.CountAsync()).Should().Be(10);
+            var edited = await database.QuotingProducts.SingleAsync(product => product.Code == "CB-01");
+            edited.Name.Should().Be("Personal edit");
+            edited.Price.Should().Be(1);
+            (await database.QuotingProducts.AnyAsync(product => product.Code == "XQ-01")).Should().BeFalse();
+            (await database.QuotingProductGroups.CountAsync()).Should().Be(3);
+            var systemTemplate = await database.QuotationTemplates.Include(template => template.Versions)
+                .SingleAsync(template => template.Code == "TPL-CHUOI-AN-VAT-V1");
+            using var seller = JsonDocument.Parse(systemTemplate.Versions.Single().SellerInfoJson);
+            seller.RootElement.GetProperty("companyName").GetString().Should().Be(personal.Name);
+            seller.RootElement.TryGetProperty("bankAccount", out _).Should().BeFalse();
+            (await database.TenantSeedHistory.CountAsync()).Should().Be(2);
+            return true;
+        });
     }
 
     [Fact]
