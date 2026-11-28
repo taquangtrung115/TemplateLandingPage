@@ -1,0 +1,36 @@
+Ảnh minh họa cho dữ liệu mẫu Bếp Than. Các ảnh ghi nhận địa điểm và món ăn của nguồn ảnh.
+
+quay-nuong.webp — Quán lẩu bò, ảnh báo Thanh Niên
+https://thanhnien.vn/quan-lau-bo-ngon-re-co-the-vua-an-vua-ngam-tau-lua-chay-185231007130156206.htm
+https://images2.thanhnien.vn/528068263637045248/2023/10/17/img4375-16975276149701497577293.jpg
+
+san-quan.webp — Mây Nướng Restaurant, qua BookingNhanh
+https://bookingnhanh.vn/may-nuong-restaurant-1a-de-tham
+https://bizweb.dktcdn.net/100/493/789/products/may-nuong-restaurant-1a-de-tham-10.jpg
+
+nem.webp — Quán Bụi Restaurants
+https://quan-bui.com/vi/thuc-don-2-3/
+https://quan-bui.com/wp-content/uploads/2022/04/CUONKHAIVIQUANBUI2.webp
+
+goi.webp — Dìn Ký Nguyễn Trãi
+https://order.dinky.vn/products/goi-ngo-sen-tom-thit
+https://product.hstatic.net/200000408931/product/goi_ngo_sen_tom_thit_2d6034947f9d4f19ab28cedf098da2d8_large.jpg
+
+bo.webp — Bò Nướng Phố, qua MIA.vn
+https://mia.vn/cam-nang-du-lich/bo-nuong-pho-sai-gon-14005
+https://mia.vn/media/uploads/blog-du-lich/bo-nuong-pho-sai-gon-03-1702452075.jpeg
+
+ga.webp — Đệ Nhất Gà Nướng
+https://denhatganuong.com/ga-nuong-than
+https://denhatganuong.com/image/catalog/dat-mon/ga-nuong-than/ga-ot_11zon.jpg
+
+muc.webp — Nhà hàng Làng Nướng Nam Bộ
+https://nhahanglangnuongnambo.com/cac-mon-moi-vua-cap-ben
+https://nhahanglangnuongnambo.com/thumbs/500x500x1/upload/product/z55598355973358eeb25dbda263d6f793f752c62537347-7880.jpg
+
+lau.webp — Cầu Gỗ Vietnamese Cuisine, qua MIA.vn
+https://mia.vn/cam-nang-du-lich/cau-go-vietnamese-cuisine-tuyet-my-voi-khong-gian-am-thuc-bao-quat-toan-canh-ho-hoan-kiem-2934
+https://mia.vn/media/uploads/blog-du-lich/Cau-Go-Vietnamese-Cuisine-Tuyet-my-voi-khong-gian-am-thuc-bao-quat-toan-canh-Ho-Hoan-Kiem-10-1640122249.jpg
+
+Bố cục tham khảo từ Korean Restaurant Website Template của 8B (MIT).
+https://github.com/8bsite/korean-restaurant-website-template

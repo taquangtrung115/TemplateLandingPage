@@ -10,6 +10,10 @@ test('Admin routes stay in Portal and storefront links use the application origi
     'https://photos.example.test/services?q=10x15#result');
   assert.equal(storefrontLocation('https://photos.example.test', 'acme', 'photoprint', '/services'),
     'https://photos.example.test/t/acme/services');
+  assert.equal(storefrontLocation('https://travel.example.test', 'travel-default', 'travel', '/tours'),
+    'https://travel.example.test/t/travel-default/tours');
+  assert.equal(storefrontLocation('https://food.example.test', 'restaurant-default', 'restaurant'),
+    'https://food.example.test/t/restaurant-default/');
 });
 
 test('Portal preserves the tenant, deep link and URL parameters', () => {

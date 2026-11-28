@@ -95,6 +95,27 @@ public sealed class TenantArchitectureTests
         result.IsSuccessful.Should().BeTrue();
     }
 
+    [Fact]
+    public void VirtualFitModule_DoesNotCallOtherApplicationUseCases()
+    {
+        var result = NetArchTest.Rules.Types.InAssembly(typeof(ITenantContext).Assembly)
+            .That().ResideInNamespaceMatching(UseCasePattern + @"VirtualFit(?:\.|$)")
+            .ShouldNot().HaveDependencyOnAny(UseCaseNamespaces("Customizations", "Templates", "Categories", "Quoting", "PhotoPrint", "Travel"))
+            .GetResult();
+        result.IsSuccessful.Should().BeTrue();
+    }
+
+    [Fact]
+    public void HrmModule_DoesNotCallOtherApplicationUseCases()
+    {
+        var result = NetArchTest.Rules.Types.InAssembly(typeof(ITenantContext).Assembly)
+            .That().ResideInNamespaceMatching(UseCasePattern + @"Hrm(?:\.|$)")
+            .ShouldNot().HaveDependencyOnAny(UseCaseNamespaces("Customizations", "Templates", "Categories", "Quoting",
+                "PhotoPrint", "VirtualFit", "Restaurant", "Travel"))
+            .GetResult();
+        result.IsSuccessful.Should().BeTrue();
+    }
+
     private static string[] UseCaseNamespaces(params string[] modules) => modules.SelectMany(module => new[]
     {
         UseCases + module, UseCases + "Commands." + module, UseCases + "Queries." + module,

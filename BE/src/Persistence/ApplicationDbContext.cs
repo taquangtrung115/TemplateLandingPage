@@ -17,6 +17,10 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using OnePortal.Domain.Abstractions.Repositories;
 using OnePortal.Domain.Entities.Quoting;
 using OnePortal.Domain.Entities.PhotoPrint;
+using OnePortal.Domain.Entities.VirtualFit;
+using OnePortal.Domain.Entities.Travel;
+using OnePortal.Domain.Entities.Restaurant;
+using OnePortal.Domain.Entities.Hrm;
 
 public sealed class ApplicationDbContext : DbContext, IUnitOfWork
 {
@@ -71,9 +75,75 @@ public sealed class ApplicationDbContext : DbContext, IUnitOfWork
     public DbSet<PhotoContactConfig> PhotoContactConfigs => Set<PhotoContactConfig>();
     public DbSet<PhotoPaymentTransaction> PhotoPaymentTransactions => Set<PhotoPaymentTransaction>();
 
+    public DbSet<TravelTour> TravelTours => Set<TravelTour>();
+    public DbSet<TravelGuide> TravelGuides => Set<TravelGuide>();
+    public DbSet<TravelDeparture> TravelDepartures => Set<TravelDeparture>();
+    public DbSet<TravelGuideBlock> TravelGuideBlocks => Set<TravelGuideBlock>();
+    public DbSet<TravelBooking> TravelBookings => Set<TravelBooking>();
+    public DbSet<TravelPayment> TravelPayments => Set<TravelPayment>();
+    public DbSet<TravelPaymentReceipt> TravelPaymentReceipts => Set<TravelPaymentReceipt>();
+    public DbSet<TravelSettings> TravelSettings => Set<TravelSettings>();
+    public DbSet<TravelTicket> TravelTickets => Set<TravelTicket>();
+
+    public DbSet<VfitCategory> VfitCategories => Set<VfitCategory>();
+    public DbSet<VfitProduct> VfitProducts => Set<VfitProduct>();
+    public DbSet<VfitProductVariantSku> VfitProductVariantSkus => Set<VfitProductVariantSku>();
+    public DbSet<VfitStockReceipt> VfitStockReceipts => Set<VfitStockReceipt>();
+    public DbSet<VfitStockReceiptItem> VfitStockReceiptItems => Set<VfitStockReceiptItem>();
+    public DbSet<VfitInventoryLedger> VfitInventoryLedger => Set<VfitInventoryLedger>();
+    public DbSet<VfitOrder> VfitOrders => Set<VfitOrder>();
+    public DbSet<VfitOrderItem> VfitOrderItems => Set<VfitOrderItem>();
+    public DbSet<VfitOrderShipmentLog> VfitOrderShipmentLogs => Set<VfitOrderShipmentLog>();
+    public DbSet<VfitBill> VfitBills => Set<VfitBill>();
+    public DbSet<VfitBillDetail> VfitBillDetails => Set<VfitBillDetail>();
+    public DbSet<VfitStorePaymentConfig> VfitStorePaymentConfigs => Set<VfitStorePaymentConfig>();
+    public DbSet<VfitPaymentTransaction> VfitPaymentTransactions => Set<VfitPaymentTransaction>();
+    public DbSet<VfitProductImage> VfitProductImages => Set<VfitProductImage>();
+
+    public DbSet<RestaurantProfile> RestaurantProfiles => Set<RestaurantProfile>();
+    public DbSet<MenuCategory> RestaurantMenuCategories => Set<MenuCategory>();
+    public DbSet<DiningTable> RestaurantDiningTables => Set<DiningTable>();
+    public DbSet<Ingredient> RestaurantIngredients => Set<Ingredient>();
+    public DbSet<MenuItem> RestaurantMenuItems => Set<MenuItem>();
+    public DbSet<RecipeLine> RestaurantRecipeLines => Set<RecipeLine>();
+    public DbSet<TableReservation> RestaurantReservations => Set<TableReservation>();
+    public DbSet<StockDocument> RestaurantStockDocuments => Set<StockDocument>();
+    public DbSet<StockLine> RestaurantStockLines => Set<StockLine>();
+    public DbSet<SaleLine> RestaurantSaleLines => Set<SaleLine>();
+
+    public DbSet<HrmBranch> HrmBranches => Set<HrmBranch>();
+    public DbSet<HrmDepartment> HrmDepartments => Set<HrmDepartment>();
+    public DbSet<HrmPosition> HrmPositions => Set<HrmPosition>();
+    public DbSet<HrmEmployee> HrmEmployees => Set<HrmEmployee>();
+    public DbSet<HrmEmployeeDependent> HrmEmployeeDependents => Set<HrmEmployeeDependent>();
+    public DbSet<HrmLaborContract> HrmLaborContracts => Set<HrmLaborContract>();
+    public DbSet<HrmContractAddendum> HrmContractAddendums => Set<HrmContractAddendum>();
+    public DbSet<HrmShiftDefinition> HrmShiftDefinitions => Set<HrmShiftDefinition>();
+    public DbSet<HrmHoliday> HrmHolidays => Set<HrmHoliday>();
+    public DbSet<HrmShiftAssignment> HrmShiftAssignments => Set<HrmShiftAssignment>();
+    public DbSet<HrmPunch> HrmPunches => Set<HrmPunch>();
+    public DbSet<HrmAttendancePeriod> HrmAttendancePeriods => Set<HrmAttendancePeriod>();
+    public DbSet<HrmTimesheet> HrmTimesheets => Set<HrmTimesheet>();
+    public DbSet<HrmLeaveBalance> HrmLeaveBalances => Set<HrmLeaveBalance>();
+    public DbSet<HrmVehicle> HrmVehicles => Set<HrmVehicle>();
+    public DbSet<HrmRequest> HrmRequests => Set<HrmRequest>();
+    public DbSet<HrmBenefitPolicy> HrmBenefitPolicies => Set<HrmBenefitPolicy>();
+    public DbSet<HrmJobPosting> HrmJobPostings => Set<HrmJobPosting>();
+    public DbSet<HrmCandidate> HrmCandidates => Set<HrmCandidate>();
+    public DbSet<HrmReviewCycle> HrmReviewCycles => Set<HrmReviewCycle>();
+    public DbSet<HrmPerformanceReview> HrmPerformanceReviews => Set<HrmPerformanceReview>();
+    public DbSet<HrmStatutoryRule> HrmStatutoryRules => Set<HrmStatutoryRule>();
+    public DbSet<HrmPayrollPeriod> HrmPayrollPeriods => Set<HrmPayrollPeriod>();
+    public DbSet<HrmPayslip> HrmPayslips => Set<HrmPayslip>();
+    public DbSet<HrmInsuranceProfile> HrmInsuranceProfiles => Set<HrmInsuranceProfile>();
+    public DbSet<HrmInsuranceDeclaration> HrmInsuranceDeclarations => Set<HrmInsuranceDeclaration>();
+    public DbSet<HrmAnnouncement> HrmAnnouncements => Set<HrmAnnouncement>();
+    public DbSet<HrmScheduleEvent> HrmScheduleEvents => Set<HrmScheduleEvent>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasSequence<long>("QuotationNumbers", "quo");
+        modelBuilder.HasSequence<long>("PaymentOrderNumbers", "travel").StartsAt(100000);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
         ConfigureTenantModel(modelBuilder);
         base.OnModelCreating(modelBuilder);
@@ -133,7 +203,11 @@ public sealed class ApplicationDbContext : DbContext, IUnitOfWork
 
     public static string? ApplicationFor(Type type) => type.Namespace?.Contains(".Entities.Tenancy", StringComparison.Ordinal) == true ? null
         : type.Namespace?.Contains(".Quoting", StringComparison.Ordinal) == true ? "quoting"
-        : type.Namespace?.Contains(".PhotoPrint", StringComparison.Ordinal) == true ? "photoprint" : "landing";
+        : type.Namespace?.Contains(".PhotoPrint", StringComparison.Ordinal) == true ? "photoprint"
+        : type.Namespace?.Contains(".VirtualFit", StringComparison.Ordinal) == true ? "virtualfit"
+        : type.Namespace?.Contains(".Restaurant", StringComparison.Ordinal) == true ? "restaurant"
+        : type.Namespace?.Contains(".Hrm", StringComparison.Ordinal) == true ? "hrm"
+        : type.Namespace?.Contains(".Travel", StringComparison.Ordinal) == true ? "travel" : "landing";
 
     private void EnsureTenantWrites()
     {

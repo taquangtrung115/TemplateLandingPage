@@ -1,0 +1,2045 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OnePortal HRM · Pagedone Evolved Preview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: light;
+      --bg-canvas: #F6F7FB;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F1F3F9;
+      --bg-hover: #EEF1F8;
+      --bg-glass: rgba(255, 255, 255, 0.84);
+      --border-hairline: rgba(15, 23, 42, 0.08);
+      --border-strong: rgba(15, 23, 42, 0.14);
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+      --accent: #4F46E5;
+      --accent-hover: #4338CA;
+      --accent-soft: #EEF2FF;
+      --accent-ink: #3730A3;
+      --good: #059669;
+      --good-soft: #ECFDF5;
+      --warn: #D97706;
+      --warn-soft: #FFFBEB;
+      --info: #0284C7;
+      --info-soft: #F0F9FF;
+      --danger: #E11D48;
+      --danger-soft: #FFF1F2;
+      --violet: #7C3AED;
+      --violet-soft: #F5F3FF;
+      --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 26px -14px rgba(15, 23, 42, 0.10);
+      --shadow-float: 0 16px 40px -16px rgba(15, 23, 42, 0.18);
+      --font-display: 'Be Vietnam Pro', 'Inter', system-ui, sans-serif;
+      --font-sans: 'Inter', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+      --radius-card: 16px;
+      --radius-ctrl: 10px;
+      --sidebar-w: 248px;
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg-canvas: #0B0E17;
+      --bg-surface: #121726;
+      --bg-subtle: #1A2136;
+      --bg-hover: #212942;
+      --bg-glass: rgba(18, 23, 38, 0.86);
+      --border-hairline: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text-primary: #F8FAFC;
+      --text-secondary: #CBD5E1;
+      --text-muted: #94A3B8;
+      --accent: #6366F1;
+      --accent-hover: #818CF8;
+      --accent-soft: rgba(99, 102, 241, 0.16);
+      --accent-ink: #C7D2FE;
+      --good: #34D399;
+      --good-soft: rgba(16, 185, 129, 0.14);
+      --warn: #FBBF24;
+      --warn-soft: rgba(245, 158, 11, 0.14);
+      --info: #38BDF8;
+      --info-soft: rgba(14, 165, 233, 0.14);
+      --danger: #FB7185;
+      --danger-soft: rgba(244, 63, 94, 0.14);
+      --violet: #A78BFA;
+      --violet-soft: rgba(139, 92, 246, 0.14);
+      --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04), 0 14px 28px -16px rgba(0, 0, 0, 0.55);
+      --shadow-float: 0 24px 50px -16px rgba(0, 0, 0, 0.7);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      overflow-x: clip;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .num { font-variant-numeric: tabular-nums; }
+    .muted { color: var(--text-muted); }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden;
+      clip-path: inset(50%); white-space: nowrap; border: 0; padding: 0;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      min-height: 100dvh;
+      transition: grid-template-columns 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .app-shell.collapsed { --sidebar-w: 72px; }
+
+    /* Sidebar */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100dvh;
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border-hairline);
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      z-index: 20;
+    }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 6px;
+      position: relative;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      text-decoration: none;
+    }
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: -0.02em;
+    }
+    .brand-text { min-width: 0; display: grid; }
+    .brand-text strong {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .brand-text span {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .collapse-btn {
+      position: absolute;
+      right: -24px;
+      top: 6px;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+      transition: transform 0.2s ease, background-color 0.15s ease;
+    }
+    .collapse-btn:hover { background: var(--bg-subtle); color: var(--text-primary); }
+    .app-shell.collapsed .collapse-btn svg { transform: rotate(180deg); }
+    .app-shell.collapsed .brand-text,
+    .app-shell.collapsed .nav-label,
+    .app-shell.collapsed .nav-badge,
+    .app-shell.collapsed .nav-section-title,
+    .app-shell.collapsed .user-meta { display: none; }
+    .app-shell.collapsed .nav-btn { justify-content: center; padding: 10px; }
+    .app-shell.collapsed .user-card { justify-content: center; padding: 8px; }
+
+    .nav-scroll {
+      flex: 1;
+      overflow-y: auto;
+      display: grid;
+      align-content: start;
+      gap: 16px;
+      padding-right: 2px;
+    }
+    .nav-section { display: grid; gap: 4px; }
+    .nav-section-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 0 10px 4px;
+    }
+    .nav-btn {
+      width: 100%;
+      border: 1px solid transparent;
+      background: transparent;
+      border-radius: 10px;
+      min-height: 38px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      text-align: left;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .nav-btn:hover { background: var(--bg-subtle); color: var(--text-primary); }
+    .nav-btn[aria-current="page"] {
+      background: var(--accent-soft);
+      color: var(--accent-ink);
+      font-weight: 600;
+    }
+    .nav-btn[aria-current="page"] svg { color: var(--accent); }
+    .nav-badge {
+      margin-left: auto;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+    }
+    .nav-btn[aria-current="page"] .nav-badge {
+      background: var(--bg-surface);
+      color: var(--accent);
+    }
+
+    .sidebar-footer {
+      border-top: 1px solid var(--border-hairline);
+      padding-top: 12px;
+      display: grid;
+      gap: 8px;
+    }
+    .user-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: var(--bg-subtle);
+    }
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 12px;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .user-meta { min-width: 0; display: grid; }
+    .user-meta strong { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .user-meta span { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+
+    /* Main Column */
+    .main-wrap { min-width: 0; display: flex; flex-direction: column; }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 15;
+      background: var(--bg-glass);
+      backdrop-filter: blur(16px) saturate(1.25);
+      border-bottom: 1px solid var(--border-hairline);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .mobile-menu-btn {
+      display: none;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+      place-items: center;
+    }
+    .title-group h1 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+    }
+    .title-sub {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--good-soft);
+      color: var(--good);
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .live-dot { width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
+
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .cmd-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 38px;
+      padding: 0 12px;
+      border-radius: var(--radius-ctrl);
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+      color: var(--text-muted);
+      font-size: 13px;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .cmd-trigger:hover { border-color: var(--border-strong); color: var(--text-primary); }
+    .kbd {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+    }
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-ctrl);
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      display: grid;
+      place-items: center;
+      position: relative;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .icon-btn:hover { background: var(--bg-subtle); color: var(--text-primary); }
+    .btn {
+      min-height: 38px;
+      padding: 0 14px;
+      border-radius: var(--radius-ctrl);
+      border: 1px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-secondary {
+      background: var(--bg-surface);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+    .btn-secondary:hover { background: var(--bg-subtle); }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .content {
+      padding: 20px 24px 36px;
+      max-width: 1520px;
+      width: 100%;
+      margin: 0 auto;
+      display: grid;
+      gap: 20px;
+    }
+
+    /* Segmented View Tabs inside workspace */
+    .workspace-tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      border-bottom: 1px solid var(--border-hairline);
+      padding-bottom: 0;
+    }
+    .w-tab {
+      position: relative;
+      flex: none;
+      border: 0;
+      background: transparent;
+      padding: 10px 14px 12px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+    .w-tab:hover { color: var(--text-primary); }
+    .w-tab[aria-selected="true"] {
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .w-tab[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 8px 0;
+      border-block-end: 2.5px solid var(--accent);
+      border-radius: 2px 2px 0 0;
+    }
+
+    .panel-view[hidden] { display: none; }
+
+    /* Cards */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      min-width: 0;
+    }
+    .card-pad { padding: 20px; }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .card-head h2 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 15.5px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+    }
+
+    /* Dashboard Pagedone Evolved Grid */
+    .dash-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.85fr) minmax(300px, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    .dash-col { display: grid; gap: 20px; min-width: 0; }
+
+    /* Hero KPI + Tracker Dual Card */
+    .hero-analytics {
+      display: grid;
+      grid-template-columns: minmax(280px, 1fr) minmax(300px, 1.15fr);
+    }
+    .kpi-quad {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      border-right: 1px solid var(--border-hairline);
+    }
+    .kpi-cell {
+      padding: 18px 20px;
+      display: grid;
+      gap: 10px;
+      align-content: space-between;
+    }
+    .kpi-cell:nth-child(1), .kpi-cell:nth-child(2) { border-bottom: 1px solid var(--border-hairline); }
+    .kpi-cell:nth-child(odd) { border-right: 1px solid var(--border-hairline); }
+    .kpi-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+    }
+    .kpi-val-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .kpi-val {
+      font-family: var(--font-display);
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+    }
+    .delta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .delta-pill.up { background: var(--good-soft); color: var(--good); }
+    .delta-pill.warn { background: var(--warn-soft); color: var(--warn); }
+    .delta-pill.down { background: var(--danger-soft); color: var(--danger); }
+    .kpi-label { font-size: 12.5px; color: var(--text-muted); }
+
+    /* Stacked Column Chart */
+    .tracker-box { padding: 18px 20px; display: grid; gap: 14px; align-content: space-between; }
+    .tracker-legend {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .legend-dot { display: inline-flex; align-items: center; gap: 6px; }
+    .legend-dot i { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
+
+    .bar-chart {
+      position: relative;
+      height: 176px;
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 10px;
+      align-items: end;
+      padding-top: 12px;
+    }
+    .bar-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      height: 100%;
+      justify-content: flex-end;
+      position: relative;
+    }
+    .bar-stack {
+      width: min(34px, 78%);
+      height: 132px;
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 3px;
+      justify-content: flex-start;
+      cursor: pointer;
+    }
+    .bar-seg {
+      width: 100%;
+      border-radius: 5px;
+      transition: filter 0.15s ease, transform 0.15s ease;
+    }
+    .bar-col:hover .bar-seg { filter: brightness(1.06); }
+    .bar-day { font-size: 11.5px; color: var(--text-muted); font-weight: 500; }
+    .chart-tooltip {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--bg-glass);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 6px 10px;
+      box-shadow: var(--shadow-float);
+      font-size: 11.5px;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.14s ease;
+      z-index: 5;
+    }
+    .bar-col:hover .chart-tooltip,
+    .bar-col:focus-within .chart-tooltip { opacity: 1; }
+
+    /* Filters & Inputs */
+    .filter-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .input, .select {
+      min-height: 36px;
+      padding: 6px 11px;
+      border-radius: var(--radius-ctrl);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      font-size: 13px;
+    }
+    .search-box {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+    .search-box svg { position: absolute; left: 10px; color: var(--text-muted); pointer-events: none; }
+    .search-box input { padding-left: 32px; min-width: 210px; }
+
+    /* Responsive + Sortable Semantic Table (Modern Web Guidance) */
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      container-type: inline-size;
+      border-top: 1px solid var(--border-hairline);
+    }
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 13px;
+      min-width: 640px;
+    }
+    caption { text-align: left; }
+    thead th {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 12px;
+      text-align: left;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-hairline);
+      white-space: nowrap;
+    }
+    thead th:has(> button) { padding: 0; }
+    .sort-btn {
+      width: 100%;
+      min-height: 38px;
+      padding: 8px 14px;
+      border: 0;
+      background: transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      color: inherit;
+      text-align: left;
+    }
+    .sort-btn:hover { background: var(--bg-hover); }
+    .sort-icon { opacity: 0.4; transition: transform 0.15s ease, opacity 0.15s ease; }
+    th[aria-sort] .sort-icon { opacity: 1; color: var(--accent); }
+    th[aria-sort="descending"] .sort-icon { transform: rotate(180deg); }
+
+    tbody th, tbody td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border-hairline);
+      vertical-align: middle;
+      text-align: left;
+    }
+    tbody th {
+      font-weight: 500;
+      background: var(--bg-surface);
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: 1;
+    }
+    tbody tr:hover td, tbody tr:hover th { background: var(--bg-subtle); }
+    tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
+
+    .emp-cell { display: flex; align-items: center; gap: 10px; min-width: 190px; }
+    .emp-cell div { display: grid; }
+    .emp-cell strong { font-size: 13px; font-weight: 600; }
+    .emp-cell span { font-size: 11.5px; color: var(--text-muted); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge::before { content: ""; width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
+    .badge.good { background: var(--good-soft); color: var(--good); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.info { background: var(--info-soft); color: var(--info); }
+    .badge.danger { background: var(--danger-soft); color: var(--danger); }
+    .badge.violet { background: var(--violet-soft); color: var(--violet); }
+
+    .row-menu-wrap { position: relative; display: inline-flex; }
+    .row-menu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 4px);
+      min-width: 170px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      box-shadow: var(--shadow-float);
+      padding: 6px;
+      z-index: 30;
+      display: grid;
+      gap: 2px;
+    }
+    .row-menu[hidden] { display: none; }
+    .row-menu button {
+      border: 0;
+      background: transparent;
+      padding: 8px 10px;
+      border-radius: 8px;
+      text-align: left;
+      font-size: 12.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .row-menu button:hover { background: var(--bg-subtle); }
+
+    @container (width < 580px) {
+      table.responsive-cards, .responsive-cards thead, .responsive-cards tbody,
+      .responsive-cards tr, .responsive-cards th, .responsive-cards td { display: block; min-width: 0; }
+      .responsive-cards thead { display: none; }
+      .responsive-cards tr {
+        margin: 12px;
+        border: 1px solid var(--border-hairline);
+        border-radius: 12px;
+        overflow: hidden;
+        background: var(--bg-surface);
+      }
+      .responsive-cards tbody th { position: static; background: var(--bg-subtle); }
+      .responsive-cards td::before {
+        content: attr(data-label) ": ";
+        font-weight: 600;
+        color: var(--text-muted);
+      }
+    }
+
+    /* Right column: Schedule & Announcements (Pagedone pattern) */
+    .sched-list { display: grid; gap: 12px; }
+    .sched-card {
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border-hairline);
+      border-left: 3px solid var(--accent);
+      background: var(--bg-surface);
+      display: grid;
+      gap: 8px;
+    }
+    .sched-card.critical { border-left-color: var(--danger); }
+    .sched-card.urgent { border-left-color: var(--warn); }
+    .sched-card.routine { border-left-color: var(--good); }
+    .sched-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .sched-card h3 { margin: 0; font-size: 13.5px; font-weight: 600; }
+    .sched-card p { margin: 0; font-size: 12.5px; color: var(--text-secondary); }
+    .sched-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+      padding-top: 4px;
+    }
+    .sched-assignee { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); font-weight: 500; }
+
+    .feed-list { display: grid; gap: 2px; }
+    .feed-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 8px;
+      border-radius: 10px;
+      transition: background-color 0.15s ease;
+    }
+    .feed-item:hover { background: var(--bg-subtle); }
+    .feed-dot-avatar { position: relative; }
+    .feed-dot {
+      position: absolute;
+      right: -1px;
+      bottom: -1px;
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      border: 2px solid var(--bg-surface);
+    }
+    .feed-copy { min-width: 0; display: grid; gap: 2px; }
+    .feed-copy strong { font-size: 13px; font-weight: 500; line-height: 1.35; }
+    .feed-copy span { font-size: 11.5px; color: var(--text-muted); }
+
+    /* Multi-View Timeline (Day / Week / Month / Year) */
+    .timeline-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .segmented {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 11px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      gap: 2px;
+    }
+    .segmented button {
+      border: 0;
+      background: transparent;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    .segmented button[aria-pressed="true"] {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-weight: 600;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+    .timeline-scroll { overflow-x: auto; border: 1px solid var(--border-hairline); border-radius: 14px; background: var(--bg-surface); }
+    .gantt-grid { min-width: 960px; }
+    .gantt-head, .gantt-row {
+      display: grid;
+      grid-template-columns: 200px minmax(740px, 1fr);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+    .gantt-row:last-child { border-bottom: 0; }
+    .gantt-emp-col {
+      position: sticky;
+      left: 0;
+      z-index: 3;
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border-hairline);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .gantt-head .gantt-emp-col { background: var(--bg-subtle); font-weight: 600; font-size: 12px; color: var(--text-secondary); }
+    .gantt-hours {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      background: var(--bg-subtle);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .gantt-hours span { padding: 10px 6px; border-right: 1px dashed var(--border-hairline); }
+    .gantt-track {
+      position: relative;
+      height: 54px;
+      background-image: repeating-linear-gradient(to right, transparent 0, transparent calc(100% / 12 - 1px), var(--border-hairline) calc(100% / 12));
+    }
+    .now-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 44%;
+      width: 2px;
+      background: var(--accent);
+      z-index: 2;
+    }
+    .now-line::before {
+      content: "10:34";
+      position: absolute;
+      top: 2px;
+      left: 4px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      background: var(--accent);
+      color: #fff;
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+    .shift-planned {
+      position: absolute;
+      top: 8px;
+      height: 16px;
+      border-radius: 5px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(79, 70, 229, 0.25);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--accent-ink);
+      padding: 0 7px;
+      display: flex;
+      align-items: center;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .shift-actual {
+      position: absolute;
+      top: 28px;
+      height: 18px;
+      border-radius: 6px;
+      background: var(--good);
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 0 7px;
+      display: flex;
+      align-items: center;
+      white-space: nowrap;
+    }
+    .shift-ot {
+      position: absolute;
+      top: 28px;
+      height: 18px;
+      border-radius: 6px;
+      background: var(--violet);
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 0 6px;
+      display: flex;
+      align-items: center;
+    }
+
+    .matrix-table { min-width: 1080px; }
+    .matrix-cell {
+      text-align: center !important;
+      padding: 6px 4px !important;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .code-chip {
+      display: inline-grid;
+      place-items: center;
+      min-width: 28px;
+      height: 24px;
+      border-radius: 6px;
+      padding: 0 4px;
+    }
+    .c-hc { background: var(--accent-soft); color: var(--accent-ink); }
+    .c-ot { background: var(--violet-soft); color: var(--violet); }
+    .c-leave { background: var(--info-soft); color: var(--info); }
+    .c-trip { background: var(--warn-soft); color: var(--warn); }
+    .c-hol { background: var(--danger-soft); color: var(--danger); }
+    .c-off { background: var(--bg-subtle); color: var(--text-muted); }
+
+    .year-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .month-heat-card {
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      padding: 12px;
+      background: var(--bg-surface);
+      display: grid;
+      gap: 8px;
+    }
+    .heat-dots { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+    .heat-dot {
+      aspect-ratio: 1;
+      border-radius: 4px;
+      background: var(--bg-subtle);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--text-muted);
+    }
+    .heat-dot.work { background: var(--good-soft); color: var(--good); font-weight: 600; }
+    .heat-dot.ot { background: var(--violet-soft); color: var(--violet); font-weight: 600; }
+    .heat-dot.leave { background: var(--info-soft); color: var(--info); font-weight: 600; }
+    .heat-dot.hol { background: var(--danger-soft); color: var(--danger); font-weight: 600; }
+
+    /* Smart Check-in (GPS + Wi-Fi + Face + Card) */
+    .checkin-grid {
+      display: grid;
+      grid-template-columns: minmax(300px, 1.15fr) minmax(280px, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    .verify-tiles {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .verify-tile {
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-subtle);
+      display: grid;
+      gap: 4px;
+    }
+    .verify-tile.ok { background: var(--good-soft); border-color: rgba(5, 150, 105, 0.25); }
+    .face-frame {
+      margin-top: 14px;
+      border: 1px dashed var(--border-strong);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      background: var(--bg-subtle);
+    }
+    .face-ring {
+      width: 68px;
+      height: 68px;
+      border-radius: 999px;
+      border: 2.5px solid var(--accent);
+      display: grid;
+      place-items: center;
+      background: var(--bg-surface);
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    /* Payroll & VN Insurance Calculator */
+    .calc-grid {
+      display: grid;
+      grid-template-columns: minmax(290px, 1fr) minmax(320px, 1.35fr);
+      gap: 20px;
+      align-items: start;
+    }
+    .field { display: grid; gap: 6px; }
+    .field label { font-size: 12.5px; font-weight: 600; color: var(--text-secondary); }
+    .hint { font-size: 11.5px; color: var(--text-muted); }
+    .error-msg { display: none; font-size: 12px; color: var(--danger); }
+    .field input:user-invalid { border-color: var(--danger); }
+    .field input:user-invalid + .error-msg { display: block; }
+    .summary-lines { display: grid; gap: 10px; }
+    .summary-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-hairline);
+      font-size: 13px;
+    }
+    .summary-line.total {
+      border-bottom: 0;
+      padding-top: 4px;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    /* Native Modal Dialogs (Modern Web Guidance) */
+    dialog {
+      margin: auto;
+      padding: 0;
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      width: min(calc(100vw - 24px), 540px);
+      max-height: min(90dvh, 840px);
+      overflow: auto;
+      box-shadow: var(--shadow-float);
+    }
+    dialog:modal { overscroll-behavior: contain; }
+    dialog::backdrop {
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(4px);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+    .dlg-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .dlg-head h2 { margin: 0; font-family: var(--font-display); font-size: 16px; font-weight: 600; }
+    .dlg-body { padding: 18px 20px; display: grid; gap: 14px; }
+    .dlg-foot {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border-hairline);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    .form-2col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+
+    @media (max-width: 1180px) {
+      .hero-analytics { grid-template-columns: 1fr; }
+      .kpi-quad { border-right: 0; border-bottom: 1px solid var(--border-hairline); }
+      .dash-grid, .checkin-grid, .calc-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 880px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar {
+        position: fixed;
+        inset: 0 auto 0 0;
+        width: 264px;
+        transform: translateX(-105%);
+        transition: transform 0.22s ease;
+        box-shadow: var(--shadow-float);
+      }
+      .sidebar.open { transform: translateX(0); }
+      .collapse-btn { display: none; }
+      .mobile-menu-btn { display: grid; }
+      .topbar { padding: 12px 16px; }
+      .content { padding: 16px 14px 28px; }
+      .verify-tiles, .form-2col { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="shell">
+    <!-- Left Collapsible Rail / Sidebar (Pagedone structure, upgraded) -->
+    <aside class="sidebar" id="sidebar" aria-label="Điều hướng HRM">
+      <div class="brand-row">
+        <a href="#top" class="brand">
+          <div class="brand-mark">OP</div>
+          <div class="brand-text">
+            <strong>OnePortal HRM</strong>
+            <span>Workspace: minhtam-corp</span>
+          </div>
+        </a>
+        <button type="button" class="collapse-btn" id="collapseBtn" aria-label="Thu gọn hoặc mở rộng thanh điều hướng">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+      </div>
+
+      <div class="nav-scroll">
+        <div class="nav-section">
+          <div class="nav-section-title">Điều hành</div>
+          <button type="button" class="nav-btn" data-nav="dashboard" aria-current="page">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+            <span class="nav-label">Tổng quan HR</span>
+          </button>
+          <button type="button" class="nav-btn" data-nav="timeline">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <span class="nav-label">Timeline Ca làm</span>
+            <span class="nav-badge">4 view</span>
+          </button>
+          <button type="button" class="nav-btn" data-nav="checkin">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            <span class="nav-label">Chấm công &amp; Phép/Xe</span>
+            <span class="nav-badge">4</span>
+          </button>
+          <button type="button" class="nav-btn" data-nav="payroll">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+            <span class="nav-label">Lương &amp; BHXH VN</span>
+            <span class="nav-badge">2026</span>
+          </button>
+        </div>
+
+        <div class="nav-section">
+          <div class="nav-section-title">Phân hệ mở rộng</div>
+          <button type="button" class="nav-btn" onclick="openInfoToast('Module Nhân sự 360°, Hợp đồng &amp; Phụ lục đã mô tả chi tiết tại Mục 2 &amp; 3 trong plan-codex-hrm-platform.md.')">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span class="nav-label">Hồ sơ &amp; Hợp đồng</span>
+          </button>
+          <button type="button" class="nav-btn" onclick="openInfoToast('Module Tuyển dụng ATS + Cổng /careers &amp; Đánh giá KPI 360° sẵn sàng trong Spec cho Codex.')">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+            <span class="nav-label">Tuyển dụng &amp; KPI</span>
+          </button>
+          <button type="button" class="nav-btn" onclick="openInfoToast('Module Công tác, Điều phối Xe công ty (chống trùng lịch) &amp; Phúc lợi Hiếu hỉ đã quy hoạch đầy đủ.')">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>
+            <span class="nav-label">Công tác &amp; Đặt xe</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <button type="button" class="nav-btn" id="themeBtn">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          <span class="nav-label" id="themeLabel">Giao diện Tối</span>
+        </button>
+        <div class="user-card">
+          <div class="avatar" style="background: #4F46E5;">MA</div>
+          <div class="user-meta">
+            <strong>Nguyễn Minh Anh</strong>
+            <span>HR Director · Admin</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Mở menu điều hướng">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div class="title-group">
+            <h1>Tổng quan Nhân sự · Kỳ 11/2026</h1>
+            <div class="title-sub">
+              <span class="live-pill"><span class="live-dot"></span>Kỳ công KC-2026-11 đang mở</span>
+              <span class="mono">Công chuẩn: 22.0 ngày · BHXH 07/2026</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button type="button" class="cmd-trigger" id="cmdBtn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <span>Tìm nhanh</span>
+            <span class="kbd">⌘K</span>
+          </button>
+          <button type="button" class="btn btn-secondary" data-nav="checkin">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            Chấm công
+          </button>
+          <button type="button" class="btn btn-primary" id="openAddEmpBtn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Thêm nhân sự
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- Accessible Workspace Sub-View Tabs -->
+        <div class="workspace-tabs" role="tablist" aria-label="Các màn hình minh họa chính trong FE_Hrm">
+          <button type="button" role="tab" class="w-tab" aria-selected="true" data-tab="dashboard">1. Tổng quan HR (Pagedone Evolved)</button>
+          <button type="button" role="tab" class="w-tab" aria-selected="false" data-tab="timeline">2. Timeline Ca làm việc (Ngày / Tuần / Tháng / Năm)</button>
+          <button type="button" role="tab" class="w-tab" aria-selected="false" data-tab="checkin">3. Chấm công GPS · Wi-Fi · Khuôn mặt · Thẻ</button>
+          <button type="button" role="tab" class="w-tab" aria-selected="false" data-tab="payroll">4. Lương 5 bậc &amp; Bảo hiểm Luật VN 2026</button>
+        </div>
+
+        <div id="liveBanner" class="live-pill" style="display:none; width: fit-content;" role="status"></div>
+
+        <!-- TAB 1: DASHBOARD -->
+        <section class="panel-view" id="panel-dashboard" role="tabpanel">
+          <div class="dash-grid">
+            <div class="dash-col">
+              <!-- 2x2 KPI + 7-day Stacked Column Chart -->
+              <article class="card hero-analytics">
+                <div class="kpi-quad">
+                  <div class="kpi-cell">
+                    <div class="kpi-icon" style="background: var(--warn-soft); color: var(--warn);">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+                    </div>
+                    <div class="kpi-val-row">
+                      <span class="kpi-val">148</span>
+                      <span class="delta-pill up">+6.4% vs tháng trước</span>
+                    </div>
+                    <div class="kpi-label">Nhân sự đang hoạt động</div>
+                  </div>
+                  <div class="kpi-cell">
+                    <div class="kpi-icon" style="background: var(--info-soft); color: var(--info);">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                    </div>
+                    <div class="kpi-val-row">
+                      <span class="kpi-val">5</span>
+                      <span class="delta-pill warn">Trong 30 ngày</span>
+                    </div>
+                    <div class="kpi-label">Hợp đồng sắp hết hạn</div>
+                  </div>
+                  <div class="kpi-cell">
+                    <div class="kpi-icon" style="background: var(--accent-soft); color: var(--accent);">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    </div>
+                    <div class="kpi-val-row">
+                      <span class="kpi-val">9</span>
+                      <span class="delta-pill up">6 phép · 3 công tác</span>
+                    </div>
+                    <div class="kpi-label">Nghỉ phép &amp; Công tác hôm nay</div>
+                  </div>
+                  <div class="kpi-cell">
+                    <div class="kpi-icon" style="background: var(--danger-soft); color: var(--danger);">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                    </div>
+                    <div class="kpi-val-row">
+                      <span class="kpi-val">24</span>
+                      <span class="delta-pill up">4 vòng Offer</span>
+                    </div>
+                    <div class="kpi-label">Ứng viên đang tuyển dụng</div>
+                  </div>
+                </div>
+
+                <div class="tracker-box">
+                  <div class="card-head" style="margin-bottom:0;">
+                    <div>
+                      <h2>Theo dõi chuyên cần 7 ngày</h2>
+                      <div class="tracker-legend" style="margin-top:6px;">
+                        <span class="legend-dot"><i style="background:#2563EB;"></i>Đúng giờ</span>
+                        <span class="legend-dot"><i style="background:#0EA5E9;"></i>Phép &amp; Công tác</span>
+                        <span class="legend-dot"><i style="background:#F59E0B;"></i>Đi muộn / OT</span>
+                      </div>
+                    </div>
+                    <select class="select" id="chartScope" aria-label="Phạm vi biểu đồ">
+                      <option value="week">Tuần này (T2–CN)</option>
+                      <option value="prev">Tuần trước</option>
+                    </select>
+                  </div>
+                  <div class="bar-chart" id="trackerChart" aria-label="Biểu đồ chuyên cần theo ngày"></div>
+                </div>
+              </article>
+
+              <!-- Employees Status Table -->
+              <article class="card">
+                <div class="card-head card-pad" style="margin-bottom:0; padding-bottom:14px;">
+                  <div>
+                    <h2>Trạng thái nhân sự hôm nay</h2>
+                    <span class="muted" style="font-size:12px;">Đồng bộ từ ca làm việc và máy chấm công GPS / Khuôn mặt</span>
+                  </div>
+                  <div class="filter-row">
+                    <div class="search-box">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                      <input type="search" class="input" id="empSearch" placeholder="Tìm tên, mã NV, phòng ban" aria-label="Tìm nhân sự" />
+                    </div>
+                    <select class="select" id="statusFilter" aria-label="Lọc trạng thái">
+                      <option value="">Tất cả trạng thái</option>
+                      <option value="Đang làm việc">Đang làm việc</option>
+                      <option value="Thử việc">Thử việc</option>
+                      <option value="Nghỉ phép">Nghỉ phép</option>
+                      <option value="Công tác">Công tác</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="emp-table-cap">
+                  <table class="responsive-cards" id="empTable">
+                    <caption id="emp-table-cap" class="sr-only">Danh sách trạng thái nhân sự hôm nay</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col"><button type="button" class="sort-btn" data-sort="name">Nhân sự &amp; Email <svg class="sort-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button></th>
+                        <th scope="col"><button type="button" class="sort-btn" data-sort="dept">Phòng ban <svg class="sort-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button></th>
+                        <th scope="col">Ca &amp; Giờ vào</th>
+                        <th scope="col"><button type="button" class="sort-btn" data-sort="join">Ngày vào làm <svg class="sort-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button></th>
+                        <th scope="col">Trạng thái</th>
+                        <th scope="col">Thao tác</th>
+                      </tr>
+                    </thead>
+                    <tbody id="empTbody"></tbody>
+                  </table>
+                </div>
+              </article>
+            </div>
+
+            <!-- Right Column: Upcoming Schedule / Approvals + Announcements & Hiếu Hỉ -->
+            <div class="dash-col">
+              <article class="card card-pad">
+                <div class="card-head">
+                  <h2>Lịch trình &amp; Cần xử lý</h2>
+                  <span class="badge warn">4 việc chờ duyệt</span>
+                </div>
+                <div class="sched-list">
+                  <div class="sched-card critical">
+                    <div class="sched-top">
+                      <span class="badge danger">Khẩn</span>
+                      <button type="button" class="btn btn-secondary" style="min-height:28px; padding:0 9px; font-size:11.5px;" onclick="openInfoToast('Đã mở danh sách 2 hợp đồng sắp hết hạn trong 15 ngày tới.')">Gia hạn</button>
+                    </div>
+                    <h3>2 Hợp đồng lao động hết hạn 15/12</h3>
+                    <p>Trần Quốc Bảo (Sales), Lê Thảo Vy (Design) cần lập phụ lục hoặc ký HĐ không xác định thời hạn.</p>
+                    <div class="sched-foot">
+                      <span class="sched-assignee"><span class="avatar" style="width:22px;height:22px;font-size:10px;background:#E11D48;">MA</span>Minh Anh</span>
+                      <span class="mono">Hạn: 05/12/2026</span>
+                    </div>
+                  </div>
+                  <div class="sched-card urgent">
+                    <div class="sched-top">
+                      <span class="badge warn">Ưu tiên</span>
+                      <button type="button" class="btn btn-secondary" style="min-height:28px; padding:0 9px; font-size:11.5px;" onclick="openInfoToast('Đã duyệt nhanh Kế hoạch OT &amp; 2 đơn đăng ký xe công ty.')">Duyệt</button>
+                    </div>
+                    <h3>Phê duyệt Kế hoạch OT &amp; Đăng ký xe</h3>
+                    <p>Đội Kỹ thuật đăng ký OT phát hành v2.4 (4h) và xe Innova 51A-886.92 đi công tác Bình Dương.</p>
+                    <div class="sched-foot">
+                      <span class="sched-assignee"><span class="avatar" style="width:22px;height:22px;font-size:10px;background:#D97706;">HT</span>Hoàng Tuấn</span>
+                      <span class="mono">10:30 – 12:00</span>
+                    </div>
+                  </div>
+                  <div class="sched-card routine">
+                    <div class="sched-top">
+                      <span class="badge good">Định kỳ</span>
+                      <span class="mono" style="font-size:11.5px; color:var(--text-muted);">Hôm nay</span>
+                    </div>
+                    <h3>Phỏng vấn Senior Backend (.NET 10)</h3>
+                    <p>Ứng viên Phạm Gia Huy · Vòng kỹ thuật cùng Tech Lead phòng Sản phẩm.</p>
+                    <div class="sched-foot">
+                      <span class="sched-assignee"><span class="avatar" style="width:22px;height:22px;font-size:10px;background:#059669;">NL</span>Ngọc Lan</span>
+                      <span class="mono">14:00 – 15:00</span>
+                    </div>
+                  </div>
+                </div>
+              </article>
+
+              <article class="card card-pad">
+                <div class="card-head">
+                  <h2>Bảng tin &amp; Hiếu hỉ nội bộ</h2>
+                  <button type="button" class="btn btn-secondary" style="min-height:30px; padding:0 10px; font-size:12px;" onclick="openInfoToast('Đang hiển thị tất cả thông báo phúc lợi, BHXH và sự kiện công ty.')">Xem tất cả</button>
+                </div>
+                <div class="feed-list">
+                  <div class="feed-item">
+                    <div class="feed-dot-avatar">
+                      <div class="avatar" style="background:#7C3AED;">HH</div>
+                      <span class="feed-dot" style="background:var(--good);"></span>
+                    </div>
+                    <div class="feed-copy">
+                      <strong>Chúc mừng hỉ sự: Vũ Hoàng Nam (Kỹ thuật)</strong>
+                      <span>Quỹ Công đoàn &amp; Hiếu hỉ đã duyệt mức mừng 2.000.000đ + 3 ngày phép cưới.</span>
+                    </div>
+                  </div>
+                  <div class="feed-item">
+                    <div class="feed-dot-avatar">
+                      <div class="avatar" style="background:#0284C7;">BH</div>
+                      <span class="feed-dot" style="background:var(--warn);"></span>
+                    </div>
+                    <div class="feed-copy">
+                      <strong>Đối chiếu BHXH D02-LT kỳ 11/2026</strong>
+                      <span>2 nhân sự báo tăng mới, 1 hồ sơ thai sản + dưỡng sức 759.000đ/ngày đã lập.</span>
+                    </div>
+                  </div>
+                  <div class="feed-item">
+                    <div class="feed-dot-avatar">
+                      <div class="avatar" style="background:#4F46E5;">IT</div>
+                      <span class="feed-dot" style="background:var(--info);"></span>
+                    </div>
+                    <div class="feed-copy">
+                      <strong>Mở tuyển 02 Product Designer trên cổng /careers</strong>
+                      <span>Hôm nay 09:45 · Đã tiếp nhận 7 CV mới từ trang tuyển dụng công khai.</span>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: MULTI-VIEW SHIFT TIMELINE -->
+        <section class="panel-view" id="panel-timeline" role="tabpanel" hidden>
+          <article class="card card-pad" style="display:grid; gap:16px;">
+            <div class="timeline-toolbar">
+              <div>
+                <h2>Timeline phân ca &amp; chấm công thực tế</h2>
+                <p class="muted" style="margin:4px 0 0; font-size:12.5px;">Chuyển đổi tức thì giữa góc nhìn Ngày (24h Gantt), Tuần, Tháng (31 ngày) và Năm (12 tháng Heatmap)</p>
+              </div>
+              <div class="filter-row">
+                <div class="segmented" role="group" aria-label="Chế độ xem timeline">
+                  <button type="button" data-tl="day" aria-pressed="true">Ngày</button>
+                  <button type="button" data-tl="week" aria-pressed="false">Tuần</button>
+                  <button type="button" data-tl="month" aria-pressed="false">Tháng</button>
+                  <button type="button" data-tl="year" aria-pressed="false">Năm</button>
+                </div>
+                <button type="button" class="btn btn-primary" onclick="openInfoToast('Mở modal Phân ca hàng loạt theo phòng ban &amp; chu kỳ xoay ca.')">+ Phân ca hàng loạt</button>
+              </div>
+            </div>
+
+            <div class="tracker-legend">
+              <span class="legend-dot"><i style="background:var(--accent);"></i>Ca dự kiến (HC / CA1 / CA3)</span>
+              <span class="legend-dot"><i style="background:var(--good);"></i>Chấm công thực tế</span>
+              <span class="legend-dot"><i style="background:var(--violet);"></i>Tăng ca (OT)</span>
+              <span class="legend-dot"><i style="background:var(--info);"></i>Nghỉ phép (P)</span>
+              <span class="legend-dot"><i style="background:var(--warn);"></i>Công tác (CT)</span>
+              <span class="legend-dot"><i style="background:var(--danger);"></i>Nghỉ lễ Tết (L)</span>
+            </div>
+
+            <!-- Day Gantt View -->
+            <div id="tl-day" class="timeline-scroll">
+              <div class="gantt-grid">
+                <div class="gantt-head">
+                  <div class="gantt-emp-col">Nhân sự (28/11/2026)</div>
+                  <div class="gantt-hours">
+                    <span>00:00</span><span>02:00</span><span>04:00</span><span>06:00</span><span>08:00</span><span>10:00</span><span>12:00</span><span>14:00</span><span>16:00</span><span>18:00</span><span>20:00</span><span>22:00</span>
+                  </div>
+                </div>
+                <div class="gantt-row">
+                  <div class="gantt-emp-col"><div class="avatar" style="width:28px;height:28px;font-size:11px;background:#4F46E5;">HN</div><div><strong style="font-size:12.5px;">Vũ Hoàng Nam</strong><div class="muted" style="font-size:11px;">HC · Kỹ thuật</div></div></div>
+                  <div class="gantt-track">
+                    <div class="now-line"></div>
+                    <div class="shift-planned" style="left:33.3%; width:39.5%;">Ca HC (08:00–17:30)</div>
+                    <div class="shift-actual" style="left:32.8%; width:40%;">07:53 – 17:35</div>
+                    <div class="shift-ot" style="left:75%; width:8.3%;">OT 18:00–20:00</div>
+                  </div>
+                </div>
+                <div class="gantt-row">
+                  <div class="gantt-emp-col"><div class="avatar" style="width:28px;height:28px;font-size:11px;background:#059669;">TV</div><div><strong style="font-size:12.5px;">Lê Thảo Vy</strong><div class="muted" style="font-size:11px;">CA1 · Thiết kế</div></div></div>
+                  <div class="gantt-track">
+                    <div class="now-line"></div>
+                    <div class="shift-planned" style="left:25%; width:33.3%;">Ca 1 (06:00–14:00)</div>
+                    <div class="shift-actual" style="left:25.2%; width:33.5%;">06:03 – 14:05 (Face+GPS)</div>
+                  </div>
+                </div>
+                <div class="gantt-row">
+                  <div class="gantt-emp-col"><div class="avatar" style="width:28px;height:28px;font-size:11px;background:#D97706;">QB</div><div><strong style="font-size:12.5px;">Trần Quốc Bảo</strong><div class="muted" style="font-size:11px;">Công tác · Sales</div></div></div>
+                  <div class="gantt-track">
+                    <div class="now-line"></div>
+                    <div class="shift-planned" style="left:33.3%; width:41.6%; background:var(--warn-soft); color:var(--warn); border-color:rgba(217,119,6,.3);">Công tác Bình Dương · Xe 51A-886.92</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Week View -->
+            <div id="tl-week" class="timeline-scroll" hidden>
+              <table class="matrix-table" style="min-width:760px;">
+                <thead>
+                  <tr><th>Nhân sự</th><th>T2 23/11</th><th>T3 24/11</th><th>T4 25/11</th><th>T5 26/11</th><th>T6 27/11</th><th>T7 28/11</th><th>CN 29/11</th><th>Tổng tuần</th></tr>
+                </thead>
+                <tbody>
+                  <tr><th>Vũ Hoàng Nam · Kỹ thuật</th><td class="matrix-cell"><span class="code-chip c-hc">HC</span></td><td class="matrix-cell"><span class="code-chip c-hc">HC</span></td><td class="matrix-cell"><span class="code-chip c-ot">HC+OT</span></td><td class="matrix-cell"><span class="code-chip c-hc">HC</span></td><td class="matrix-cell"><span class="code-chip c-hc">HC</span></td><td class="matrix-cell"><span class="code-chip c-ot">OT 4h</span></td><td class="matrix-cell"><span class="code-chip c-off">Nghỉ</span></td><td class="mono">5.0c · 6h OT</td></tr>
+                  <tr><th>Lê Thảo Vy · Design</th><td class="matrix-cell"><span class="code-chip c-hc">CA1</span></td><td class="matrix-cell"><span class="code-chip c-hc">CA1</span></td><td class="matrix-cell"><span class="code-chip c-leave">P</span></td><td class="matrix-cell"><span class="code-chip c-hc">CA1</span></td><td class="matrix-cell"><span class="code-chip c-hc">CA1</span></td><td class="matrix-cell"><span class="code-chip c-off">Nghỉ</span></td><td class="matrix-cell"><span class="code-chip c-off">Nghỉ</span></td><td class="mono">4.0c · 1.0P</td></tr>
+                  <tr><th>Trần Quốc Bảo · Sales</th><td class="matrix-cell"><span class="code-chip c-hc">HC</span></td><td class="matrix-cell"><span class="code-chip c-trip">CT</span></td><td class="matrix-cell"><span class="code-chip c-trip">CT</span></td><td class="matrix-cell"><span class="code-chip c-hc">HC</span></td><td class="matrix-cell"><span class="code-chip c-hc">HC</span></td><td class="matrix-cell"><span class="code-chip c-trip">CT</span></td><td class="matrix-cell"><span class="code-chip c-off">Nghỉ</span></td><td class="mono">3.0c · 3.0CT</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Month Matrix View -->
+            <div id="tl-month" class="timeline-scroll" hidden>
+              <table class="matrix-table" id="monthMatrixTable">
+                <thead><tr id="monthHeadRow"></tr></thead>
+                <tbody id="monthBodyRows"></tbody>
+              </table>
+            </div>
+
+            <!-- Year 12-Month Heatmap View -->
+            <div id="tl-year" hidden>
+              <div class="year-grid" id="yearHeatmap"></div>
+            </div>
+          </article>
+        </section>
+
+        <!-- TAB 3: SMART ATTENDANCE (GPS + WIFI + FACE + CARD) -->
+        <section class="panel-view" id="panel-checkin" role="tabpanel" hidden>
+          <div class="checkin-grid">
+            <article class="card card-pad">
+              <div class="card-head">
+                <div>
+                  <h2>Trạm chấm công đa phương thức (ESS)</h2>
+                  <span class="muted" style="font-size:12px;">Ca hôm nay: HC (08:00 – 17:30) · Trụ sở TP.HCM</span>
+                </div>
+                <span class="mono" id="clockNow" style="font-size:18px; font-weight:600; color:var(--accent);">17:46:20</span>
+              </div>
+
+              <div class="verify-tiles">
+                <div class="verify-tile ok">
+                  <strong style="font-size:12.5px;">GPS Geofence</strong>
+                  <span class="mono" style="font-size:12px; color:var(--good);">Cách trụ sở 38m / 150m</span>
+                  <span class="muted" style="font-size:11px;">10.7769, 106.7009</span>
+                </div>
+                <div class="verify-tile ok">
+                  <strong style="font-size:12.5px;">Wi-Fi nội bộ</strong>
+                  <span class="mono" style="font-size:12px; color:var(--good);">SSID: OnePortal-HQ</span>
+                  <span class="muted" style="font-size:11px;">IP văn phòng hợp lệ</span>
+                </div>
+                <div class="verify-tile ok">
+                  <strong style="font-size:12.5px;">Khuôn mặt FaceID</strong>
+                  <span class="mono" style="font-size:12px; color:var(--good);">Độ khớp 96.4%</span>
+                  <span class="muted" style="font-size:11px;">WebRTC Live Snapshot</span>
+                </div>
+              </div>
+
+              <div class="face-frame">
+                <div style="display:flex; align-items:center; gap:12px;">
+                  <div class="face-ring">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="10" r="3"/><path d="M7 18c1.5-2 3-3 5-3s3.5 1 5 3"/></svg>
+                  </div>
+                  <div>
+                    <strong style="display:block; font-size:13.5px;">Xác thực sinh trắc học &amp; vị trí sẵn sàng</strong>
+                    <span class="muted" style="font-size:12px;">Hỗ trợ WebRTC Camera, GPS trình duyệt, Wi-Fi văn phòng &amp; đồng bộ thẻ từ RFID.</span>
+                  </div>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-primary" id="demoPunchIn">Chấm công Vào ca</button>
+                  <button type="button" class="btn btn-secondary" id="demoPunchOut">Chấm công Tan ca</button>
+                </div>
+              </div>
+            </article>
+
+            <article class="card card-pad">
+              <div class="card-head">
+                <h2>Nhật ký quẹt thẻ &amp; chấm công hôm nay</h2>
+                <span class="badge info">Tự động tổng hợp công</span>
+              </div>
+              <div id="punchLogList" class="sched-list">
+                <div class="sched-card routine">
+                  <div class="sched-top">
+                    <strong>07:53:12 · Vào ca (Sảnh A)</strong>
+                    <span class="badge good">Thẻ từ + Face</span>
+                  </div>
+                  <p>Mã thẻ CARD-0001 · Thiết bị Sảnh A · Hợp lệ (sớm 7 phút).</p>
+                </div>
+                <div class="sched-card">
+                  <div class="sched-top">
+                    <strong>12:15:40 · Quẹt thẻ ngoài giờ trưa</strong>
+                    <span class="badge info">GPS · 42m</span>
+                  </div>
+                  <p>Ghi nhận GPS Geofence tại Trụ sở TP.HCM.</p>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- TAB 4: PAYROLL & VIETNAM INSURANCE 2026 -->
+        <section class="panel-view" id="panel-payroll" role="tabpanel" hidden>
+          <div class="calc-grid">
+            <article class="card card-pad" style="display:grid; gap:14px;">
+              <div class="card-head" style="margin-bottom:0;">
+                <div>
+                  <h2>Mô phỏng Tính lương &amp; BHXH 2026</h2>
+                  <span class="muted" style="font-size:12px;">Áp dụng Luật BHXH 2024 · NĐ 161/2026 (Trần 50,6M) · Thuế TNCN 5 bậc 2026 (15,5M / 6,2M)</span>
+                </div>
+              </div>
+              <div class="form-2col">
+                <div class="field">
+                  <label for="calcBase">Lương Gross thỏa thuận (VND)</label>
+                  <input id="calcBase" class="input mono" type="number" min="5310000" step="500000" value="35000000" />
+                </div>
+                <div class="field">
+                  <label for="calcInsBase">Lương đóng BHXH (VND)</label>
+                  <input id="calcInsBase" class="input mono" type="number" min="3700000" step="500000" value="35000000" />
+                </div>
+                <div class="field">
+                  <label for="calcOt">Giờ tăng ca 150% (ngày thường)</label>
+                  <input id="calcOt" class="input mono" type="number" min="0" max="40" step="1" value="8" />
+                </div>
+                <div class="field">
+                  <label for="calcDeps">Số người phụ thuộc</label>
+                  <input id="calcDeps" class="input mono" type="number" min="0" max="10" step="1" value="1" />
+                </div>
+              </div>
+              <div class="field">
+                <label for="calcRegion">Vùng lương tối thiểu (NĐ 293/2025)</label>
+                <select id="calcRegion" class="select">
+                  <option value="5310000">Vùng I · 5.310.000 đ (Trần BHTN 106.200.000 đ)</option>
+                  <option value="4730000">Vùng II · 4.730.000 đ (Trần BHTN 94.600.000 đ)</option>
+                  <option value="4140000">Vùng III · 4.140.000 đ (Trần BHTN 82.800.000 đ)</option>
+                  <option value="3700000">Vùng IV · 3.700.000 đ (Trần BHTN 74.000.000 đ)</option>
+                </select>
+              </div>
+              <div class="sched-card routine" style="margin-top:4px;">
+                <div class="sched-top">
+                  <strong>Chế độ BHXH 2024 (từ 01/07/2026)</strong>
+                  <span class="badge good">Mức tham chiếu 2.530.000 đ</span>
+                </div>
+                <p>Dưỡng sức phục hồi sức khỏe = <strong class="mono">759.000 đ/ngày</strong> (30% × 2.530.000 đ) · Trợ cấp sinh con 1 lần = <strong class="mono">5.060.000 đ/con</strong> · Hỗ trợ ốm đau nửa ngày (<span class="mono">0.5 ngày</span>).</p>
+              </div>
+            </article>
+
+            <article class="card card-pad">
+              <div class="card-head">
+                <h2>Chi tiết Phiếu lương &amp; Nghĩa vụ Bảo hiểm</h2>
+                <span class="badge violet">Thuế 5 bậc 2026</span>
+              </div>
+              <div class="summary-lines" id="payrollBreakdown"></div>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Command Palette Dialog -->
+  <dialog id="cmdDialog" closedby="any" aria-labelledby="cmdTitle">
+    <div class="dlg-head">
+      <h2 id="cmdTitle">Tìm kiếm nhanh nhân sự &amp; phân hệ</h2>
+      <form method="dialog"><button type="submit" class="btn btn-secondary" style="min-height:32px; padding:0 10px;">Esc</button></form>
+    </div>
+    <div class="dlg-body">
+      <input type="search" class="input" id="cmdInput" placeholder="Gõ tên nhân viên, bảng lương, timeline, bảo hiểm..." autofocus />
+      <div style="display:grid; gap:6px;">
+        <button type="button" class="nav-btn" onclick="jumpTab('dashboard')">Chuyển tới Tổng quan HR</button>
+        <button type="button" class="nav-btn" onclick="jumpTab('timeline')">Mở Timeline Ca làm việc (Ngày / Tháng / Năm)</button>
+        <button type="button" class="nav-btn" onclick="jumpTab('checkin')">Mở Trạm Chấm công GPS / Wi-Fi / Khuôn mặt</button>
+        <button type="button" class="nav-btn" onclick="jumpTab('payroll')">Mở Mô phỏng Tính lương &amp; Bảo hiểm 2026</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Add Employee Modal Dialog (replaces broken Pagedone modal) -->
+  <dialog id="addEmpDialog" closedby="any" aria-labelledby="addEmpTitle">
+    <div class="dlg-head">
+      <h2 id="addEmpTitle">Thêm hồ sơ nhân sự mới</h2>
+      <form method="dialog"><button type="submit" class="btn btn-secondary" style="min-height:32px; padding:0 10px;">Đóng</button></form>
+    </div>
+    <form id="addEmpForm">
+      <div class="dlg-body">
+        <div class="form-2col">
+          <div class="field">
+            <label for="newEmpName">Họ và tên</label>
+            <span class="hint">Ví dụ: Phạm Gia Huy</span>
+            <input id="newEmpName" class="input" required minlength="2" placeholder="Nhập họ tên" />
+            <div class="error-msg">Vui lòng nhập họ tên tối thiểu 2 ký tự.</div>
+          </div>
+          <div class="field">
+            <label for="newEmpEmail">Email công việc</label>
+            <span class="hint">Định dạng: ten@congty.vn</span>
+            <input id="newEmpEmail" class="input" type="email" required placeholder="huy.pham@minhtam.vn" />
+            <div class="error-msg">Nhập đúng địa chỉ email hợp lệ.</div>
+          </div>
+          <div class="field">
+            <label for="newEmpDept">Phòng ban</label>
+            <select id="newEmpDept" class="select">
+              <option>Kỹ thuật</option>
+              <option>Thiết kế</option>
+              <option>Kinh doanh</option>
+              <option>Nhân sự &amp; Hành chính</option>
+              <option>Tài chính Kế toán</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="newEmpStatus">Trạng thái ban đầu</label>
+            <select id="newEmpStatus" class="select">
+              <option>Thử việc</option>
+              <option>Đang làm việc</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="dlg-foot">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('addEmpDialog').close()">Hủy</button>
+        <button type="submit" class="btn btn-primary">Lưu &amp; Tạo hợp đồng</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    const shell = document.getElementById('shell');
+    const sidebar = document.getElementById('sidebar');
+    document.getElementById('collapseBtn').addEventListener('click', () => shell.classList.toggle('collapsed'));
+    document.getElementById('mobileMenuBtn').addEventListener('click', () => sidebar.classList.toggle('open'));
+
+    const themeBtn = document.getElementById('themeBtn');
+    const themeLabel = document.getElementById('themeLabel');
+    themeBtn.addEventListener('click', () => {
+      const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+      document.documentElement.setAttribute('data-theme', dark ? 'light' : 'dark');
+      themeLabel.textContent = dark ? 'Giao diện Tối' : 'Giao diện Sáng';
+    });
+
+    // Toast feedback
+    function openInfoToast(text) {
+      const el = document.getElementById('liveBanner');
+      el.textContent = text;
+      el.style.display = 'inline-flex';
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => { el.style.display = 'none'; }, 4500);
+    }
+
+    // Tabs + Sidebar sync
+    const tabs = [...document.querySelectorAll('[role="tab"]')];
+    const navBtns = [...document.querySelectorAll('[data-nav]')];
+    function switchTab(id) {
+      tabs.forEach(t => t.setAttribute('aria-selected', String(t.dataset.tab === id)));
+      document.querySelectorAll('.panel-view').forEach(p => { p.hidden = p.id !== 'panel-' + id; });
+      navBtns.forEach(b => {
+        if (b.dataset.nav === id) b.setAttribute('aria-current', 'page');
+        else b.removeAttribute('aria-current');
+      });
+      sidebar.classList.remove('open');
+    }
+    tabs.forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+    navBtns.forEach(b => b.addEventListener('click', () => switchTab(b.dataset.nav)));
+    function jumpTab(id) { switchTab(id); document.getElementById('cmdDialog').close(); }
+
+    // 7-day Stacked Column Chart (Pagedone pattern with real series)
+    const chartData = {
+      week: [
+        { day: 'T2', ontime: 126, leave: 12, ot: 10 },
+        { day: 'T3', ontime: 132, leave: 8, ot: 14 },
+        { day: 'T4', ontime: 129, leave: 11, ot: 12 },
+        { day: 'T5', ontime: 135, leave: 7, ot: 16 },
+        { day: 'T6', ontime: 122, leave: 14, ot: 9 },
+        { day: 'T7', ontime: 64, leave: 4, ot: 22 },
+        { day: 'CN', ontime: 18, leave: 2, ot: 14 },
+      ],
+      prev: [
+        { day: 'T2', ontime: 120, leave: 15, ot: 8 },
+        { day: 'T3', ontime: 128, leave: 10, ot: 11 },
+        { day: 'T4', ontime: 130, leave: 9, ot: 15 },
+        { day: 'T5', ontime: 131, leave: 8, ot: 12 },
+        { day: 'T6', ontime: 124, leave: 12, ot: 10 },
+        { day: 'T7', ontime: 58, leave: 6, ot: 18 },
+        { day: 'CN', ontime: 12, leave: 2, ot: 10 },
+      ]
+    };
+    function renderChart(scope) {
+      const host = document.getElementById('trackerChart');
+      const rows = chartData[scope];
+      const maxTotal = 165;
+      host.innerHTML = rows.map(r => {
+        const h1 = Math.round((r.ontime / maxTotal) * 124);
+        const h2 = Math.round((r.leave / maxTotal) * 124);
+        const h3 = Math.round((r.ot / maxTotal) * 124);
+        return `<div class="bar-col" tabindex="0">
+          <div class="chart-tooltip mono">${r.day}: ${r.ontime} đúng giờ · ${r.leave} phép/CT · ${r.ot} OT</div>
+          <div class="bar-stack">
+            <div class="bar-seg" style="height:${h1}px; background:#2563EB;"></div>
+            <div class="bar-seg" style="height:${h2}px; background:#0EA5E9;"></div>
+            <div class="bar-seg" style="height:${h3}px; background:#F59E0B;"></div>
+          </div>
+          <span class="bar-day">${r.day}</span>
+        </div>`;
+      }).join('');
+    }
+    renderChart('week');
+    document.getElementById('chartScope').addEventListener('change', e => renderChart(e.target.value));
+
+    // Employees Table (Search + Sort + Interactive Action Menu)
+    const employees = [
+      { id: 'NV-001', name: 'Vũ Hoàng Nam', email: 'nam.vu@minhtam.vn', dept: 'Kỹ thuật', shift: 'HC · 07:53 (Thẻ+Face)', join: '2023-06-24', status: 'Đang làm việc', tone: 'good', color: '#4F46E5' },
+      { id: 'NV-002', name: 'Lê Thảo Vy', email: 'vy.le@minhtam.vn', dept: 'Thiết kế', shift: 'CA1 · 06:03 (GPS+Face)', join: '2023-09-29', status: 'Đang làm việc', tone: 'good', color: '#059669' },
+      { id: 'NV-003', name: 'Trần Quốc Bảo', email: 'bao.tran@minhtam.vn', dept: 'Kinh doanh', shift: 'CT Bình Dương (Xe 51A)', join: '2024-02-15', status: 'Công tác', tone: 'warn', color: '#D97706' },
+      { id: 'NV-004', name: 'Phạm Minh Châu', email: 'chau.pham@minhtam.vn', dept: 'Nhân sự', shift: 'Nghỉ phép năm (1.0 ngày)', join: '2024-05-10', status: 'Nghỉ phép', tone: 'info', color: '#0284C7' },
+      { id: 'NV-005', name: 'Đặng Khánh Linh', email: 'linh.dang@minhtam.vn', dept: 'Tài chính Kế toán', shift: 'HC · 08:01 (Wi-Fi HQ)', join: '2026-10-15', status: 'Thử việc', tone: 'warn', color: '#7C3AED' },
+    ];
+    let sortKey = 'name', sortDir = 'ascending';
+    const collator = new Intl.Collator('vi', { numeric: true, sensitivity: 'base' });
+    function renderEmployees() {
+      const q = document.getElementById('empSearch').value.trim().toLowerCase();
+      const st = document.getElementById('statusFilter').value;
+      const filtered = employees.filter(e =>
+        (!q || [e.name, e.email, e.dept, e.id].some(v => v.toLowerCase().includes(q))) &&
+        (!st || e.status === st)
+      ).sort((a, b) => (sortDir === 'ascending' ? 1 : -1) * collator.compare(a[sortKey], b[sortKey]));
+      document.getElementById('empTbody').innerHTML = filtered.map(e => `
+        <tr>
+          <th>
+            <div class="emp-cell">
+              <div class="avatar" style="background:${e.color};">${e.name.split(' ').slice(-2).map(x => x[0]).join('')}</div>
+              <div><strong>${e.name} <span class="mono muted" style="font-weight:500;">(${e.id})</span></strong><span>${e.email}</span></div>
+            </div>
+          </th>
+          <td data-label="Phòng ban">${e.dept}</td>
+          <td data-label="Ca &amp; Giờ vào" class="mono">${e.shift}</td>
+          <td data-label="Ngày vào làm" class="mono">${e.join.split('-').reverse().join('/')}</td>
+          <td data-label="Trạng thái"><span class="badge ${e.tone}">${e.status}</span></td>
+          <td data-label="Thao tác">
+            <div class="row-menu-wrap">
+              <button type="button" class="icon-btn" style="width:32px;height:32px;" aria-label="Thao tác cho ${e.name}" onclick="toggleMenu(this)">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
+              </button>
+              <div class="row-menu" hidden>
+                <button type="button" onclick="openInfoToast('Đang mở hồ sơ 360° &amp; Phụ lục HĐ của ${e.name}.')">Hồ sơ 360° &amp; Hợp đồng</button>
+                <button type="button" onclick="jumpTab('timeline'); openInfoToast('Đã lọc Timeline ca làm việc của ${e.name}.')">Xem Timeline ca năm</button>
+                <button type="button" onclick="jumpTab('payroll')">Xem phiếu lương &amp; BHXH</button>
+              </div>
+            </div>
+          </td>
+        </tr>`).join('');
+    }
+    function toggleMenu(btn) {
+      const menu = btn.nextElementSibling;
+      const wasHidden = menu.hidden;
+      document.querySelectorAll('.row-menu').forEach(m => { m.hidden = true; });
+      menu.hidden = !wasHidden;
+    }
+    document.addEventListener('click', e => { if (!e.target.closest('.row-menu-wrap')) document.querySelectorAll('.row-menu').forEach(m => { m.hidden = true; }); });
+    document.getElementById('empSearch').addEventListener('input', renderEmployees);
+    document.getElementById('statusFilter').addEventListener('change', renderEmployees);
+    document.querySelectorAll('[data-sort]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const th = btn.closest('th');
+        const key = btn.dataset.sort;
+        sortDir = (sortKey === key && sortDir === 'ascending') ? 'descending' : 'ascending';
+        sortKey = key;
+        document.querySelectorAll('#empTable thead th').forEach(h => h.removeAttribute('aria-sort'));
+        th.setAttribute('aria-sort', sortDir);
+        renderEmployees();
+      });
+    });
+    renderEmployees();
+
+    // Timeline 4-view switcher + Month Matrix + Year 12-Month Heatmap
+    const tlBtns = [...document.querySelectorAll('[data-tl]')];
+    tlBtns.forEach(btn => btn.addEventListener('click', () => {
+      const view = btn.dataset.tl;
+      tlBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tl === view)));
+      ['day', 'week', 'month', 'year'].forEach(v => { document.getElementById('tl-' + v).hidden = v !== view; });
+    }));
+    const monthHead = document.getElementById('monthHeadRow');
+    monthHead.innerHTML = '<th>Nhân sự</th>' + Array.from({ length: 30 }, (_, i) => `<th class="matrix-cell">${i + 1}</th>`).join('') + '<th>Tổng công</th>';
+    const monthPeople = [
+      { name: 'Vũ Hoàng Nam', dept: 'Kỹ thuật', ot: [3, 11, 18, 25], leave: [13], trip: [] },
+      { name: 'Lê Thảo Vy', dept: 'Thiết kế', ot: [], leave: [6, 20], trip: [] },
+      { name: 'Trần Quốc Bảo', dept: 'Kinh doanh', ot: [9], leave: [], trip: [16, 17, 26] },
+    ];
+    document.getElementById('monthBodyRows').innerHTML = monthPeople.map(p => {
+      const cells = Array.from({ length: 30 }, (_, idx) => {
+        const d = idx + 1;
+        const wk = (d % 7 === 0 || d % 7 === 6);
+        if (p.trip.includes(d)) return '<td class="matrix-cell"><span class="code-chip c-trip">CT</span></td>';
+        if (p.leave.includes(d)) return '<td class="matrix-cell"><span class="code-chip c-leave">P</span></td>';
+        if (p.ot.includes(d)) return '<td class="matrix-cell"><span class="code-chip c-ot">OT</span></td>';
+        if (wk) return '<td class="matrix-cell"><span class="code-chip c-off">-</span></td>';
+        return '<td class="matrix-cell"><span class="code-chip c-hc">HC</span></td>';
+      }).join('');
+      return `<tr><th>${p.name}<div class="muted" style="font-size:11px;">${p.dept}</div></th>${cells}<td class="mono" style="font-weight:600;">22.0c</td></tr>`;
+    }).join('');
+
+    const yearHost = document.getElementById('yearHeatmap');
+    const months = ['Tháng 01', 'Tháng 02', 'Tháng 03', 'Tháng 04', 'Tháng 05', 'Tháng 06', 'Tháng 07', 'Tháng 08', 'Tháng 09', 'Tháng 10', 'Tháng 11', 'Tháng 12'];
+    yearHost.innerHTML = months.map((m, mi) => {
+      const days = Array.from({ length: 28 }, (_, di) => {
+        const d = di + 1;
+        const cls = (mi === 1 && d <= 4) || (mi === 8 && d === 2) ? 'hol' : (d % 11 === 0 ? 'ot' : (d % 17 === 0 ? 'leave' : (d % 7 === 0 || d % 7 === 6 ? '' : 'work')));
+        return `<span class="heat-dot ${cls}">${d}</span>`;
+      }).join('');
+      return `<div class="month-heat-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong style="font-size:13px;">${m}/2026</strong>
+          <span class="mono muted" style="font-size:11px;">98% chuyên cần</span>
+        </div>
+        <div class="heat-dots">${days}</div>
+      </div>`;
+    }).join('');
+
+    // Smart Check-in demo
+    setInterval(() => {
+      const d = new Date();
+      document.getElementById('clockNow').textContent = d.toTimeString().slice(0, 8);
+    }, 1000);
+    function appendPunch(label, badgeText) {
+      const t = new Date().toTimeString().slice(0, 8);
+      const card = document.createElement('div');
+      card.className = 'sched-card routine';
+      card.innerHTML = `<div class="sched-top"><strong>${t} · ${label}</strong><span class="badge good">${badgeText}</span></div><p>Xác thực đồng thời GPS (38m) + Wi-Fi OnePortal-HQ + FaceID 96.4%.</p>`;
+      document.getElementById('punchLogList').prepend(card);
+      openInfoToast(`Đã ghi nhận ${label} lúc ${t} thành công.`);
+    }
+    document.getElementById('demoPunchIn').addEventListener('click', () => appendPunch('Vào ca trực tuyến', 'GPS + Face'));
+    document.getElementById('demoPunchOut').addEventListener('click', () => appendPunch('Tan ca trực tuyến', 'GPS + Face'));
+
+    // VN 2026 Payroll + Insurance Live Calculator (5-bracket PIT 2026 + NĐ 161/2026 cap 50.6M)
+    const fmt = v => new Intl.NumberFormat('vi-VN').format(Math.round(v)) + ' đ';
+    function calcPit2026(taxable) {
+      if (taxable <= 0) return 0;
+      const brackets = [[10e6, 0.05], [30e6, 0.10], [60e6, 0.20], [100e6, 0.30], [Infinity, 0.35]];
+      let prev = 0, tax = 0;
+      for (const [cap, rate] of brackets) {
+        if (taxable <= prev) break;
+        const slice = Math.min(taxable, cap) - prev;
+        tax += slice * rate;
+        prev = cap;
+      }
+      return Math.round(tax);
+    }
+    function renderPayroll() {
+      const base = Math.max(0, Number(document.getElementById('calcBase').value) || 0);
+      const insRaw = Math.max(0, Number(document.getElementById('calcInsBase').value) || 0);
+      const otHours = Math.max(0, Number(document.getElementById('calcOt').value) || 0);
+      const deps = Math.max(0, Number(document.getElementById('calcDeps').value) || 0);
+      const regionMin = Number(document.getElementById('calcRegion').value) || 5310000;
+
+      const hourly = base / (22 * 8);
+      const otTotal = Math.round(hourly * 1.5 * otHours);
+      const otExempt = Math.round(hourly * 0.5 * otHours); // phần vượt 100% miễn thuế TNCN
+      const lunchAllowance = 730000; // miễn thuế
+      const gross = base + otTotal + lunchAllowance;
+
+      const bhxhCap = 20 * 2530000; // 50,600,000 (NĐ 161/2026)
+      const bhtnCap = 20 * regionMin;
+      const bhxhBase = Math.min(Math.max(insRaw, regionMin), bhxhCap);
+      const bhtnBase = Math.min(Math.max(insRaw, regionMin), bhtnCap);
+
+      const empBhxh = Math.round(bhxhBase * 0.08);
+      const empBhyt = Math.round(bhxhBase * 0.015);
+      const empBhtn = Math.round(bhtnBase * 0.01);
+      const empIns = empBhxh + empBhyt + empBhtn;
+
+      const personalDed = 15500000; // 2026
+      const depDed = deps * 6200000; // 2026
+      const assessable = Math.max(0, gross - lunchAllowance - otExempt - empIns - personalDed - depDed);
+      const pit = calcPit2026(assessable);
+      const net = gross - empIns - pit;
+      const erIns = Math.round(bhxhBase * 0.205 + bhtnBase * 0.01);
+      const unionFee = Math.round(bhxhBase * 0.02);
+
+      document.getElementById('payrollBreakdown').innerHTML = [
+        ['Lương cơ bản (22/22 công)', fmt(base)],
+        [`Lương tăng ca (${otHours}h × 150%, miễn thuế ${fmt(otExempt)})`, fmt(otTotal)],
+        ['Phụ cấp ăn trưa (miễn thuế TNCN)', fmt(lunchAllowance)],
+        ['Tổng thu nhập Gross', fmt(gross)],
+        ['BHXH (8%) + BHYT (1.5%) + BHTN (1%) — Áp trần 50,6M', '− ' + fmt(empIns)],
+        [`Giảm trừ gia cảnh (15,5M + ${deps} NPT × 6,2M)`, '− ' + fmt(personalDed + depDed)],
+        ['Thu nhập tính thuế TNCN', fmt(assessable)],
+        ['Thuế TNCN (Biểu 5 bậc năm 2026)', '− ' + fmt(pit)],
+        ['Thực lĩnh chuyển khoản (Net)', fmt(net), true],
+        ['BH NSDLĐ (21.5%) + Kinh phí Công đoàn (2%)', fmt(erIns + unionFee)]
+      ].map(([label, val, isTotal]) =>
+        `<div class="summary-line ${isTotal ? 'total' : ''}"><span>${label}</span><span class="mono">${val}</span></div>`
+      ).join('');
+    }
+    ['calcBase', 'calcInsBase', 'calcOt', 'calcDeps', 'calcRegion'].forEach(id => document.getElementById(id).addEventListener('input', renderPayroll));
+    renderPayroll();
+
+    // Dialog light-dismiss fallback for browsers without closedby="any" + returnValue cleanup
+    function bindDialog(dialog) {
+      dialog.addEventListener('close', () => { dialog.returnValue = ''; });
+      if (!('closedBy' in HTMLDialogElement.prototype)) {
+        let downOutside = false;
+        const outside = (e) => {
+          const r = dialog.getBoundingClientRect();
+          return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        };
+        dialog.addEventListener('pointerdown', e => { downOutside = outside(e); });
+        dialog.addEventListener('pointerup', e => { if (downOutside && outside(e)) dialog.close(); });
+      }
+    }
+    const cmdDialog = document.getElementById('cmdDialog');
+    const addEmpDialog = document.getElementById('addEmpDialog');
+    bindDialog(cmdDialog);
+    bindDialog(addEmpDialog);
+    document.getElementById('cmdBtn').addEventListener('click', () => cmdDialog.showModal());
+    document.getElementById('openAddEmpBtn').addEventListener('click', () => addEmpDialog.showModal());
+    document.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); cmdDialog.showModal(); }
+    });
+    document.getElementById('addEmpForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const name = document.getElementById('newEmpName').value.trim();
+      const email = document.getElementById('newEmpEmail').value.trim();
+      const dept = document.getElementById('newEmpDept').value;
+      const status = document.getElementById('newEmpStatus').value;
+      employees.unshift({
+        id: 'NV-00' + (employees.length + 1), name, email, dept,
+        shift: 'Chưa phân ca hôm nay', join: '2026-11-28', status,
+        tone: status === 'Thử việc' ? 'warn' : 'good', color: '#4F46E5'
+      });
+      renderEmployees();
+      addEmpDialog.close();
+      e.target.reset();
+      openInfoToast(`Đã thêm nhân sự ${name} vào bảng theo dõi.`);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+:root {
+  --paper: oklch(97% .016 79);
+  --paper-deep: oklch(93% .022 76);
+  --card: oklch(99% .006 79);
+  --ink: oklch(23% .021 48);
+  --muted: oklch(44% .027 53);
+  --line: oklch(84% .023 76);
+  --accent: oklch(49% .17 31);
+  --accent-hover: oklch(41% .15 30);
+  --accent-soft: oklch(93% .034 35);
+  --dark: oklch(23% .024 55);
+  --dark-line: oklch(44% .027 60);
+  --dark-muted: oklch(78% .027 77);
+  --success-ink: oklch(35% .07 149);
+  --success-bg: oklch(93% .038 150);
+  --pending-ink: oklch(40% .085 67);
+  --pending-bg: oklch(93% .059 88);
+  --body: "Be Vietnam Pro", system-ui, sans-serif;
+  --display: "Bricolage Grotesque Variable", "Be Vietnam Pro", sans-serif;
+  --page: 1300px;
+  --gutter: clamp(18px, 4vw, 64px);
+}

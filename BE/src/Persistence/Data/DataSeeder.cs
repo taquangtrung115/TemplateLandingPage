@@ -57,7 +57,17 @@ public static class DataSeeder
                 ?? adminUser;
         }
 
-        // 2. Seed 15 Standard Categories Idempotent (Wedding & Diverse Formats)
+        await SeedCatalogAsync(context, (adminUser, normalUser), CancellationToken.None);
+    }
+
+    public static Task SeedWorkspaceCatalogAsync(ApplicationDbContext context, CancellationToken cancellationToken = default) =>
+        SeedCatalogAsync(context, demoUsers: null, cancellationToken);
+
+    private static async Task SeedCatalogAsync(
+        ApplicationDbContext context, (User Admin, User Normal)? demoUsers, CancellationToken cancellationToken)
+    {
+        #region Workspace catalog
+        // Include tombstones so catalog provisioning preserves deliberate removals.
         var allCategories = new[]
         {
             new { Name = "Thiệp Cưới", Slug = "wedding", Description = "Mẫu thiệp cưới online lãng mạn, hiện đại tích hợp album ảnh, âm nhạc và xác nhận RSVP.", Icon = "Heart", OrderIndex = 1 },
@@ -81,7 +91,8 @@ public static class DataSeeder
             new { Name = "Nhiếp Ảnh & Studio", Slug = "photography", Description = "Portfolio nhiếp ảnh nghệ thuật, studio ảnh cưới độc bản và đặt lịch chụp.", Icon = "Camera", OrderIndex = 19 }
         };
 
-        var existingCategories = await context.Categories.ToListAsync();
+        var existingCategories = await context.Categories.IgnoreQueryFilters().AsNoTracking()
+            .Where(category => category.TenantId == context.CurrentTenantId).ToListAsync(cancellationToken);
         var categoryDict = existingCategories.ToDictionary(c => c.Slug, c => c);
 
         var categoriesToAdd = new List<Category>();
@@ -95,132 +106,7 @@ public static class DataSeeder
             }
         }
 
-        if (categoriesToAdd.Count > 0)
-        {
-            context.Categories.AddRange(categoriesToAdd);
-            await context.SaveChangesAsync();
-        }
-
-        // 3. Seed Dynamic Navigation Menus (Parent & Submenu Tree)
-        if (!await context.NavigationMenus.AnyAsync())
-        {
-            var homeMenu = NavigationMenu.Create(
-                "Trang Chủ",
-                "/",
-                null,
-                1,
-                "_self",
-                null,
-                null,
-                "Home",
-                true);
-
-            var templatesMenu = NavigationMenu.Create(
-                "Kho Mẫu Thiệp",
-                "/templates",
-                null,
-                2,
-                "_self",
-                "HOT",
-                "rose",
-                "LayoutTemplate",
-                true);
-
-            var pricingMenu = NavigationMenu.Create(
-                "Bảng Giá",
-                "/#pricing",
-                null,
-                3,
-                "_self",
-                null,
-                null,
-                "BadgePercent",
-                true);
-
-            var guideMenu = NavigationMenu.Create(
-                "Hướng Dẫn",
-                "/#guide",
-                null,
-                4,
-                "_self",
-                null,
-                null,
-                "BookOpen",
-                true);
-
-            var contactMenu = NavigationMenu.Create(
-                "Liên Hệ",
-                "/#contact",
-                null,
-                5,
-                "_self",
-                null,
-                null,
-                "Mail",
-                true);
-
-            context.NavigationMenus.AddRange(homeMenu, templatesMenu, pricingMenu, guideMenu, contactMenu);
-            await context.SaveChangesAsync();
-
-            // Submenus under "Kho Mẫu Thiệp"
-            var sub1 = NavigationMenu.Create(
-                "Thiệp Cưới",
-                "/templates?category=wedding",
-                templatesMenu.Id,
-                1,
-                "_self",
-                "HOT",
-                "rose",
-                "Heart",
-                true);
-
-            var sub2 = NavigationMenu.Create(
-                "Lễ Đính Hôn",
-                "/templates?category=engagement",
-                templatesMenu.Id,
-                2,
-                "_self",
-                null,
-                null,
-                "Ring",
-                true);
-
-            var sub3 = NavigationMenu.Create(
-                "Thiệp Sinh Nhật",
-                "/templates?category=birthday",
-                templatesMenu.Id,
-                3,
-                "_self",
-                "NEW",
-                "blue",
-                "Cake",
-                true);
-
-            var sub4 = NavigationMenu.Create(
-                "Kỷ Niệm Ngày Cưới",
-                "/templates?category=anniversary",
-                templatesMenu.Id,
-                4,
-                "_self",
-                null,
-                null,
-                "Sparkles",
-                true);
-
-            var sub5 = NavigationMenu.Create(
-                "Thôi Nôi & Đầy Tháng",
-                "/templates?category=baby-shower",
-                templatesMenu.Id,
-                5,
-                "_self",
-                null,
-                null,
-                "Baby",
-                true);
-
-            context.NavigationMenus.AddRange(sub1, sub2, sub3, sub4, sub5);
-            await context.SaveChangesAsync();
-        }
+        context.Categories.AddRange(categoriesToAdd);
 
         // Shared JSON Configurations for Templates and UserCustomizations
         var weddingConfigJson = """
@@ -1745,7 +1631,7 @@ public static class DataSeeder
         }
         """;
 
-        // 4. Seed Templates (23 Templates: Diverse Formats & Categories)
+        // Bundled templates
         var allTemplateDefinitions = new[]
         {
             new
@@ -2096,20 +1982,22 @@ public static class DataSeeder
             }
         };
 
-        var existingTemplates = await context.Templates.ToListAsync();
-        var templateDict = existingTemplates.ToDictionary(t => t.Slug, t => t);
+        var existingTemplates = await context.Templates.IgnoreQueryFilters().AsNoTracking()
+            .Where(template => template.TenantId == context.CurrentTenantId)
+            .Select(template => new { template.Id, template.Slug, template.IsDeleted }).ToListAsync(cancellationToken);
+        var existingSlugs = existingTemplates.Select(template => template.Slug).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var templateIds = existingTemplates.Where(template => !template.IsDeleted).ToDictionary(template => template.Slug, template => template.Id);
 
         var templatesToAdd = new List<Template>();
         foreach (var def in allTemplateDefinitions)
         {
-            if (!templateDict.ContainsKey(def.Slug))
+            if (!existingSlugs.Contains(def.Slug) && categoryDict.TryGetValue(def.CategorySlug, out var category) && !category.IsDeleted)
             {
-                var categoryId = categoryDict.TryGetValue(def.CategorySlug, out var cat) ? cat.Id : (Guid?)null;
                 var tmpl = Template.Create(
                     def.Name,
                     def.Slug,
                     def.Description,
-                    categoryId,
+                    category.Id,
                     def.CategoryName,
                     def.ThumbnailUrl,
                     def.PreviewUrl,
@@ -2120,22 +2008,26 @@ public static class DataSeeder
                     def.ConfigJson);
 
                 templatesToAdd.Add(tmpl);
-                templateDict[def.Slug] = tmpl;
+                templateIds[def.Slug] = tmpl.Id;
             }
         }
 
-        if (templatesToAdd.Count > 0)
-        {
-            context.Templates.AddRange(templatesToAdd);
-            await context.SaveChangesAsync();
-        }
+        context.Templates.AddRange(templatesToAdd);
 
-        var t1 = templateDict.GetValueOrDefault("elegance-blossom") ?? templateDict.Values.First();
-        var t2 = templateDict.GetValueOrDefault("golden-glamour") ?? t1;
-        var t5 = templateDict.GetValueOrDefault("pastel-dream-baby") ?? t1;
-        var t6 = templateDict.GetValueOrDefault("silver-jubilee") ?? t1;
-        var tAiSummit = templateDict.GetValueOrDefault("ai-summit-pro") ?? t1;
-        var tDriftPlanner = templateDict.GetValueOrDefault("drift-planner-app") ?? t1;
+        await AddNavigationDefaultsAsync(context, cancellationToken);
+        await AddPricingDefaultsAsync(context, cancellationToken);
+        await context.SaveChangesAsync(cancellationToken);
+        #endregion
+
+        #region Development demo data
+        if (demoUsers is not { } identities || templateIds.Count == 0) return;
+        var (adminUser, normalUser) = identities;
+        var t1 = templateIds.GetValueOrDefault("elegance-blossom", templateIds.Values.First());
+        var t2 = templateIds.GetValueOrDefault("golden-glamour", t1);
+        var t5 = templateIds.GetValueOrDefault("pastel-dream-baby", t1);
+        var t6 = templateIds.GetValueOrDefault("silver-jubilee", t1);
+        var tAiSummit = templateIds.GetValueOrDefault("ai-summit-pro", t1);
+        var tDriftPlanner = templateIds.GetValueOrDefault("drift-planner-app", t1);
 
         // 5. Seed UserCustomizations (Published customized landing pages)
         UserCustomization? c1 = null;
@@ -2149,7 +2041,7 @@ public static class DataSeeder
         {
             c1 = UserCustomization.Create(
                 normalUser.Id,
-                t1.Id,
+                t1,
                 "Đám Cưới Minh & Linh",
                 "minh-linh-wedding",
                 weddingConfigJson,
@@ -2157,7 +2049,7 @@ public static class DataSeeder
 
             c2 = UserCustomization.Create(
                 normalUser.Id,
-                t5.Id,
+                t5,
                 "Thôi Nôi Bé Bắp Tròn 1 Tuổi",
                 "be-bap-1-tuoi",
                 babyShowerConfigJson,
@@ -2165,7 +2057,7 @@ public static class DataSeeder
 
             c3 = UserCustomization.Create(
                 adminUser.Id,
-                t2.Id,
+                t2,
                 "Dạ Tiệc Sinh Nhật Hoàng Nam",
                 "hoang-nam-30th",
                 birthdayConfigJson,
@@ -2173,7 +2065,7 @@ public static class DataSeeder
 
             c4 = UserCustomization.Create(
                 adminUser.Id,
-                t6.Id,
+                t6,
                 "Kỷ Niệm 25 Năm Ngày Cưới - Huy & Phương",
                 "huy-phuong-silver-jubilee",
                 anniversaryConfigJson,
@@ -2181,7 +2073,7 @@ public static class DataSeeder
 
             c5 = UserCustomization.Create(
                 adminUser.Id,
-                tAiSummit.Id,
+                tAiSummit,
                 "Virtual AI Summit 2026 - Global Keynote",
                 "global-ai-summit-2026",
                 aiSummitConfigJson,
@@ -2189,7 +2081,7 @@ public static class DataSeeder
 
             c6 = UserCustomization.Create(
                 normalUser.Id,
-                tDriftPlanner.Id,
+                tDriftPlanner,
                 "Drift — Không Gian Năng Suất Nhẹ Nhàng",
                 "drift-workspace-adhd",
                 driftPlannerConfigJson,
@@ -2351,8 +2243,64 @@ public static class DataSeeder
             }
         }
 
-        // 8. Seed Products (Pricing Plans)
-        if (!await context.Products.AnyAsync())
+        await DemoVersionInitializer.InitializeAsync(context);
+        #endregion
+    }
+
+    private static async Task AddNavigationDefaultsAsync(ApplicationDbContext context, CancellationToken cancellationToken)
+    {
+        var existing = await context.NavigationMenus.IgnoreQueryFilters().AsNoTracking()
+            .Where(menu => menu.TenantId == context.CurrentTenantId)
+            .Select(menu => new { menu.Id, menu.Url, menu.ParentId, menu.IsDeleted, menu.IsActive })
+            .ToListAsync(cancellationToken);
+        var urls = existing.Select(menu => menu.Url).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var templates = existing.FirstOrDefault(menu => menu.ParentId == null && string.Equals(menu.Url, "/templates", StringComparison.OrdinalIgnoreCase) && !menu.IsDeleted && menu.IsActive);
+        var templatesId = templates?.Id;
+        foreach (var item in new[]
+        {
+            (Title: "Trang Chủ", Url: "/", Icon: "Home"),
+            (Title: "Kho Mẫu Thiệp", Url: "/templates", Icon: "LayoutTemplate"),
+            (Title: "Bảng Giá", Url: "/#pricing", Icon: "BadgePercent"),
+            (Title: "Hướng Dẫn", Url: "/#guide", Icon: "BookOpen"),
+            (Title: "Liên Hệ", Url: "/#contact", Icon: "Mail"),
+        }.Select((item, index) => (item.Title, item.Url, item.Icon, Order: index + 1)))
+        {
+            if (!urls.Add(item.Url)) continue;
+            var isTemplatesMenu = item.Url == "/templates";
+            var menu = NavigationMenu.Create(item.Title, item.Url, null, item.Order,
+                badge: isTemplatesMenu ? "HOT" : null, badgeColor: isTemplatesMenu ? "rose" : null, icon: item.Icon);
+            context.NavigationMenus.Add(menu);
+            if (item.Url == "/templates") templatesId = menu.Id;
+        }
+        if (!templatesId.HasValue) return;
+
+        var templateCategories = new[]
+        {
+            (Title: "Thiệp Cưới", Slug: "wedding", Icon: "Heart"),
+            (Title: "Lễ Đính Hôn", Slug: "engagement", Icon: "Ring"),
+            (Title: "Thiệp Sinh Nhật", Slug: "birthday", Icon: "Cake"),
+            (Title: "Kỷ Niệm Ngày Cưới", Slug: "anniversary", Icon: "Sparkles"),
+            (Title: "Thôi Nôi & Đầy Tháng", Slug: "baby-shower", Icon: "Baby"),
+        };
+        for (var index = 0; index < templateCategories.Length; index++)
+        {
+            var category = templateCategories[index];
+            var url = "/templates?category=" + category.Slug;
+            if (!urls.Add(url)) continue;
+            var (badge, badgeColor) = category.Slug switch
+            {
+                "wedding" => ("HOT", "rose"),
+                "birthday" => ("NEW", "blue"),
+                _ => (null, null),
+            };
+            context.NavigationMenus.Add(NavigationMenu.Create(category.Title, url, templatesId, index + 1,
+                badge: badge, badgeColor: badgeColor, icon: category.Icon));
+        }
+    }
+    private static async Task AddPricingDefaultsAsync(ApplicationDbContext context, CancellationToken cancellationToken)
+    {
+        // Keep the workspace's existing pricing plans, including removed ones.
+        if (!await context.Products.IgnoreQueryFilters().AnyAsync(product => product.TenantId == context.CurrentTenantId, cancellationToken))
         {
             var p1 = Product.Create(
                 "Gói Tiêu Chuẩn (Standard)",
@@ -2375,8 +2323,6 @@ public static class DataSeeder
                 899000m);
 
             context.Products.AddRange(p1, p2, p3, p4);
-            await context.SaveChangesAsync();
         }
-        await DemoVersionInitializer.InitializeAsync(context);
     }
 }

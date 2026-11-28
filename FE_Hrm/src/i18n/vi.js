@@ -1,0 +1,31 @@
+export const vi = {
+  api: {
+    401: 'Phiên đăng nhập đã hết hạn.',
+    403: 'Bạn chưa có quyền thực hiện thao tác này.',
+    404: 'Không tìm thấy dữ liệu hoặc workspace chưa bật HRM.',
+    409: 'Dữ liệu đã thay đổi. Hãy tải lại.',
+    429: 'Quá nhiều yêu cầu. Hãy thử lại sau.',
+    failed: 'Không thể kết nối đến HRM lúc này.',
+  },
+  empty: 'Chưa có dữ liệu',
+  workspace: 'Không gian làm việc',
+  statuses: {
+    Present: 'Đúng giờ', Late: 'Đi muộn', NoPunch: 'Chưa chấm công', Active: 'Đang làm', Onboarding: 'Tiếp nhận',
+    Probation: 'Thử việc', OnLeave: 'Đang nghỉ', Terminated: 'Đã nghỉ việc', Leave: 'Nghỉ phép', Trip: 'Công tác',
+    Holiday: 'Ngày lễ', Scheduled: 'Đã phân ca', Open: 'Đang mở', Draft: 'Bản nháp', Locked: 'Đã chốt', Closed: 'Đã đóng',
+    Calculated: 'Đã tính nháp', Approved: 'Đã duyệt', Paid: 'Đã trả', Rejected: 'Từ chối', Pending: 'Chờ duyệt',
+    Disbursed: 'Đã chi', Cancelled: 'Đã hủy', Published: 'Đang đăng', Paused: 'Tạm dừng', Applied: 'Mới nộp', Screening: 'Sàng lọc',
+    Interview: 'Phỏng vấn', Offer: 'Đề nghị', Hired: 'Đã tuyển', SelfSubmitted: 'Đã tự đánh giá', Finalized: 'Đã hoàn tất',
+    NotEnrolled: 'Chưa tham gia', Participating: 'Đang tham gia', Suspended: 'Tạm dừng', Stopped: 'Đã dừng',
+    In: 'Vào ca', Out: 'Tan ca', Submitted: 'Đã gửi', Accepted: 'Đã tiếp nhận',
+  },
+  requestKinds: {
+    Leave: 'Nghỉ phép', Overtime: 'Tăng ca', Trip: 'Công tác', Vehicle: 'Đặt xe', Welfare: 'Phúc lợi',
+    Insurance: 'Chế độ bảo hiểm', Correction: 'Giải trình công',
+  },
+  benefitTypes: { Sickness: 'Ốm đau', Maternity: 'Thai sản sinh con', Recovery: 'Dưỡng sức',
+    RecoverySurgery: 'Dưỡng sức sau phẫu thuật', RecoveryLongTerm: 'Dưỡng sức bệnh dài ngày hoặc sinh nhiều con' },
+  payouts: { Cash: 'Chi trực tiếp', Payroll: 'Gộp kỳ lương', Agency: 'Cơ quan bảo hiểm' },
+  taxMethods: { Progressive: 'Lũy tiến', Flat10: 'Khấu trừ 10%', NonResident: 'Không cư trú · 20%' },
+  contractTypes: { Probation: 'Thử việc', FixedTerm: 'Xác định thời hạn', Indefinite: 'Không xác định thời hạn', Service: 'Dịch vụ' },
+};

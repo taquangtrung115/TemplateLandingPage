@@ -23,6 +23,10 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IRequestActor>(provider => provider.GetRequiredService<RequestActor>());
         services.AddScoped<ITenantStore, OnePortal.Persistence.Repositories.Tenancy.TenantStore>();
         services.AddScoped<IPhotoPrintStore, OnePortal.Persistence.Repositories.PhotoPrint.PhotoPrintStore>();
+        services.AddScoped<IVirtualFitStore, OnePortal.Persistence.Repositories.VirtualFit.VirtualFitStore>();
+        services.AddScoped<IRestaurantStore, OnePortal.Persistence.Repositories.Restaurant.RestaurantStore>();
+        services.AddScoped<IHrmStore, OnePortal.Persistence.Repositories.Hrm.HrmStore>();
+        services.AddScoped<ITravelStore, OnePortal.Persistence.Repositories.Travel.TravelStore>();
         services.AddSingleton<AuditableEntityInterceptor>();
 
         services.AddDbContext<ApplicationDbContext>((sp, options) =>

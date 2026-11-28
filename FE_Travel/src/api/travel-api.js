@@ -1,0 +1,24 @@
+import { request } from './client.js';
+import { withQuery } from '../routes/paths.js';
+
+const post = (path, data) => request(path, { method: 'POST', data });
+const admin = (path, options = {}) => request('/admin' + path, { ...options, authorized: true });
+
+export const travelApi = {
+  search: (filters, signal) => request(withQuery('/tours', filters), { signal }),
+  tour: (slug, signal) => request('/tours/' + encodeURIComponent(slug), { signal }),
+  availability: (id, guests, signal) => request(withQuery('/departures/' + id + '/availability', { guests }), { signal }),
+  hold: input => post('/bookings', input),
+  booking: (input, signal) => request('/bookings/track', { method: 'POST', data: input, signal }),
+  cancel: input => post('/bookings/cancel', input),
+  pay: input => post('/payments', input),
+  settings: signal => request('/settings', { signal }),
+  ticket: input => post('/support', input),
+  trackTicket: input => post('/support/track', input),
+  login: input => post('/auth/login', input),
+  context: signal => request('/context', { authorized: true, signal }),
+  queue: (section, page, signal) => admin(withQuery('/' + section, { page }), { signal }),
+  schedule: (id, from, to, signal) => admin(withQuery('/guides/' + id + '/schedule', { from, to }), { signal }),
+  save: (section, id, data) => admin('/' + section + (id ? '/' + id : ''), { method: id || section === 'settings' ? 'PUT' : 'POST', data }),
+  removeBlock: id => admin('/guide-blocks/' + id, { method: 'DELETE' }),
+};

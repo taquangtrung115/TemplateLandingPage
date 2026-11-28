@@ -2,11 +2,19 @@ namespace OnePortal.Persistence.Data;
 
 using Microsoft.EntityFrameworkCore;
 using System.Text;
+using System.Text.Json;
 using OnePortal.Domain.Entities.Quoting;
 
 public static class QuotingSeeder
 {
     public static async Task SeedAsync(ApplicationDbContext context)
+    {
+        await AddWorkspaceCatalogAsync(context, tenantName: null, backfillLegacyGroups: true, CancellationToken.None);
+        await context.SaveChangesAsync();
+    }
+
+    public static async Task AddWorkspaceCatalogAsync(
+        ApplicationDbContext context, string? tenantName, bool backfillLegacyGroups, CancellationToken cancellationToken)
     {
         #region Catalog definitions
         var sampleProducts = new[]
@@ -31,7 +39,7 @@ public static class QuotingSeeder
 
         #region Product groups
         // Group identities are reused on seed so catalog edits and quotation snapshots survive.
-        var groups = await context.QuotingProductGroups.IgnoreQueryFilters().Where(entity => entity.TenantId == context.CurrentTenantId).ToListAsync();
+        var groups = await context.QuotingProductGroups.IgnoreQueryFilters().Where(entity => entity.TenantId == context.CurrentTenantId).ToListAsync(cancellationToken);
         foreach (var definition in new[] { (Code: "COMBO", Name: "A/ DÒNG COMBO", Order: 1), (Code: "XIEN-QUE", Name: "B/ DÒNG SẢN PHẨM XIÊN QUE", Order: 2) })
         {
             if (groups.Any(group => group.Code == definition.Code)) continue;
@@ -39,54 +47,78 @@ public static class QuotingSeeder
             context.QuotingProductGroups.Add(group);
             groups.Add(group);
         }
-        var ungrouped = await context.QuotingProducts.IgnoreQueryFilters().Where(entity => entity.TenantId == context.CurrentTenantId).Where(product => product.GroupId == null).ToListAsync();
-        var standardByCode = sampleProducts.ToDictionary(product => product.Code, StringComparer.OrdinalIgnoreCase);
-        var standardByName = sampleProducts.ToDictionary(product => NormalizeProductName(product.Name), StringComparer.OrdinalIgnoreCase);
-        var groupedProducts = ungrouped.GroupBy(product =>
+        if (backfillLegacyGroups)
         {
-            if (!string.IsNullOrWhiteSpace(product.Category)) return product.Category.Trim();
-            if (standardByCode.TryGetValue(product.Code.Trim(), out var standard)
-                || standardByName.TryGetValue(NormalizeProductName(product.Name), out standard)) return standard.Cat;
-            return "Chưa phân loại";
-        });
-        foreach (var bucket in groupedProducts)
-        {
-            var standardGroupCode = bucket.Key switch
+            var ungrouped = await context.QuotingProducts.IgnoreQueryFilters().Where(entity => entity.TenantId == context.CurrentTenantId).Where(product => product.GroupId == null).ToListAsync(cancellationToken);
+            var standardByCode = sampleProducts.ToDictionary(product => product.Code, StringComparer.OrdinalIgnoreCase);
+            var standardByName = sampleProducts.ToDictionary(product => NormalizeProductName(product.Name), StringComparer.OrdinalIgnoreCase);
+            var groupedProducts = ungrouped.GroupBy(product =>
             {
-                "A/ DÒNG COMBO" => "COMBO",
-                "B/ DÒNG SẢN PHẨM XIÊN QUE" => "XIEN-QUE",
-                _ => null
-            };
-            var group = standardGroupCode is not null
-                ? groups.Single(group => group.Code == standardGroupCode)
-                : groups.FirstOrDefault(group => group.Name == bucket.Key);
-            if (group is null)
+                if (!string.IsNullOrWhiteSpace(product.Category)) return product.Category.Trim();
+                if (standardByCode.TryGetValue(product.Code.Trim(), out var standard)
+                    || standardByName.TryGetValue(NormalizeProductName(product.Name), out standard)) return standard.Cat;
+                return "Chưa phân loại";
+            });
+            foreach (var bucket in groupedProducts)
             {
-                group = QuotingProductGroup.Create($"LEGACY-{Guid.NewGuid():N}", bucket.Key, null, groups.Count + 1);
-                context.QuotingProductGroups.Add(group);
-                groups.Add(group);
+                var standardGroupCode = bucket.Key switch
+                {
+                    "A/ DÒNG COMBO" => "COMBO",
+                    "B/ DÒNG SẢN PHẨM XIÊN QUE" => "XIEN-QUE",
+                    _ => null
+                };
+                var group = standardGroupCode is not null
+                    ? groups.Single(group => group.Code == standardGroupCode)
+                    : groups.FirstOrDefault(group => group.Name == bucket.Key);
+                if (group is null)
+                {
+                    group = QuotingProductGroup.Create($"LEGACY-{Guid.NewGuid():N}", bucket.Key, null, groups.Count + 1);
+                    context.QuotingProductGroups.Add(group);
+                    groups.Add(group);
+                }
+                foreach (var product in bucket) product.AssignGroup(group, updateLegacyCategory: false);
             }
-            foreach (var product in bucket) product.AssignGroup(group, updateLegacyCategory: false);
         }
-        await context.SaveChangesAsync();
+        #endregion
+
+        #region Standard products
+
+        var existingProducts = await context.QuotingProducts.IgnoreQueryFilters().Where(entity => entity.TenantId == context.CurrentTenantId).AsNoTracking()
+            .Select(product => new { product.Code, product.Name }).ToListAsync(cancellationToken);
+        var existingCodes = existingProducts.Select(product => product.Code.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var existingNames = existingProducts.Select(product => NormalizeProductName(product.Name)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var product in sampleProducts)
+        {
+            // Re-running seed must preserve edited prices, inactive records and deliberate soft deletes.
+            if (existingCodes.Contains(product.Code) || existingNames.Contains(NormalizeProductName(product.Name))) continue;
+            var entity = QuotingProduct.Create(product.Code, product.Name, product.Desc, product.Unit, product.Price, product.Img, product.Cat);
+            var group = groups.Single(group => group.Code == (product.Code.StartsWith("CB-") ? "COMBO" : "XIEN-QUE"));
+            if (group.IsDeleted && !backfillLegacyGroups) continue;
+            entity.AssignGroup(group);
+            context.QuotingProducts.Add(entity);
+            existingCodes.Add(product.Code);
+            existingNames.Add(NormalizeProductName(product.Name));
+        }
 
         #endregion
 
-        #region System template
-        // 1. Seed System Template V1
-        var systemTemplate = await context.QuotationTemplates.IgnoreQueryFilters().Where(entity => entity.TenantId == context.CurrentTenantId)
-            .Include(t => t.Versions)
-            .FirstOrDefaultAsync(t => t.Code == "TPL-CHUOI-AN-VAT-V1");
+        await AddTemplateAsync(context, tenantName, cancellationToken);
+    }
 
-        if (systemTemplate is null)
+    private static async Task AddTemplateAsync(ApplicationDbContext context, string? tenantName, CancellationToken cancellationToken)
+    {
+        #region System template
+        var exists = await context.QuotationTemplates.IgnoreQueryFilters().AnyAsync(
+            template => template.TenantId == context.CurrentTenantId && template.Code == "TPL-CHUOI-AN-VAT-V1", cancellationToken);
+        if (!exists)
         {
-            systemTemplate = QuotationTemplate.Create(
+            var systemTemplate = QuotationTemplate.Create(
                 "TPL-CHUOI-AN-VAT-V1",
                 "Báo giá Chuỗi Ăn Vặt",
                 "Mẫu bảng báo giá chuẩn thương mại phân nhóm A/ Dòng Combo và B/ Dòng Sản Phẩm Xiên Que",
                 true);
 
-            var sellerJson = """
+            var sellerJson = tenantName is null ? """
             {
               "companyName": "CHUỖI ĂN VẶT",
               "address": "19 NGÔ VĂN NĂM PHÚ THẠNH TPHCM",
@@ -96,7 +128,7 @@ public static class QuotingSeeder
               "bankName": "AB BANK",
               "bankHolder": "CTY TNHH MARVISION"
             }
-            """;
+            """ : JsonSerializer.Serialize(new { companyName = tenantName, address = "", taxCode = "", phone = "" });
 
             var salutation = "Lời nói đầu công ty chúng tôi xin cảm ơn Quý khách hàng đã quan tâm và ủng hộ sản phẩm của công ty chúng tôi. Công ty chúng tôi xin gửi bảng giá như sau:";
 
@@ -141,29 +173,10 @@ public static class QuotingSeeder
                 null);
 
             context.QuotationTemplates.Add(systemTemplate);
-            await context.SaveChangesAsync();
         }
 
         #endregion
 
-        #region Standard products
-
-        var existingProducts = await context.QuotingProducts.IgnoreQueryFilters().Where(entity => entity.TenantId == context.CurrentTenantId).AsNoTracking().ToListAsync();
-        var existingCodes = existingProducts.Select(product => product.Code.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var existingNames = existingProducts.Select(product => NormalizeProductName(product.Name)).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        foreach (var product in sampleProducts)
-        {
-            // Re-running seed must preserve edited prices, inactive records and deliberate soft deletes.
-            if (existingCodes.Contains(product.Code) || existingNames.Contains(NormalizeProductName(product.Name))) continue;
-            var entity = QuotingProduct.Create(product.Code, product.Name, product.Desc, product.Unit, product.Price, product.Img, product.Cat);
-            entity.AssignGroup(groups.Single(group => group.Code == (product.Code.StartsWith("CB-") ? "COMBO" : "XIEN-QUE")));
-            context.QuotingProducts.Add(entity);
-            existingCodes.Add(product.Code);
-            existingNames.Add(NormalizeProductName(product.Name));
-        }
-
-        await context.SaveChangesAsync();
-        #endregion
     }
 
     private static string NormalizeProductName(string name) =>

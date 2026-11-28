@@ -19,13 +19,21 @@ const quotingOrigin = readAppOrigin(import.meta.env.VITE_QUOTING_ORIGIN, '5174')
 const landingOrigin = readAppOrigin(import.meta.env.VITE_LANDING_ORIGIN, '5173');
 const tenantOrigin = readAppOrigin(import.meta.env.VITE_TENANT_ORIGIN, '5175');
 const photoPrintOrigin = readAppOrigin(import.meta.env.VITE_PHOTOPRINT_ORIGIN, '5177');
-const origins = [quotingOrigin, landingOrigin, photoPrintOrigin, tenantOrigin];
+const virtualFitOrigin = readAppOrigin(import.meta.env.VITE_VIRTUALFIT_ORIGIN, '5178');
+const travelOrigin = readAppOrigin(import.meta.env.VITE_TRAVEL_ORIGIN, '5179');
+const restaurantOrigin = readAppOrigin(import.meta.env.VITE_RESTAURANT_ORIGIN, '5180');
+const hrmOrigin = readAppOrigin(import.meta.env.VITE_HRM_ORIGIN, '5181');
+const origins = [quotingOrigin, landingOrigin, photoPrintOrigin, virtualFitOrigin, tenantOrigin, travelOrigin, restaurantOrigin, hrmOrigin];
 const uniqueOrigin = origin => origin && origins.filter(value => value === origin).length === 1 ? origin : null;
 
 export const Applications = [
   { key: 'quoting', name: 'Quoting', description: 'Quản lý khách hàng, sản phẩm và báo giá', origin: uniqueOrigin(quotingOrigin) },
   { key: 'landing', name: 'Landing Page', description: 'Tùy chỉnh mẫu, quản lý và xuất bản trang', origin: uniqueOrigin(landingOrigin) },
   { key: 'photoprint', name: 'Photo Print', description: 'Đặt in ảnh trực tuyến, kiểm tra DPI và thử khung 3D', origin: uniqueOrigin(photoPrintOrigin) },
+  { key: 'virtualfit', name: 'VirtualFit Store', description: 'Thử đồ 3D, quản lý tồn kho, đơn hàng và thanh toán', origin: uniqueOrigin(virtualFitOrigin) },
+  { key: 'restaurant', name: 'Nhà hàng', description: 'Đặt bàn, quản lý thực đơn, bán món và kho nguyên liệu', origin: uniqueOrigin(restaurantOrigin) },
+  { key: 'hrm', name: 'HRM & Payroll', description: 'Nhân sự, chấm công, tiền lương và bảo hiểm', origin: uniqueOrigin(hrmOrigin) },
+  { key: 'travel', name: 'Travel', description: 'Quản lý tour, lịch hướng dẫn viên và booking', origin: uniqueOrigin(travelOrigin) },
 ];
 
 export const PlatformApp = {
