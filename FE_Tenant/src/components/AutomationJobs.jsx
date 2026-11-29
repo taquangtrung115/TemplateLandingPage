@@ -8,10 +8,12 @@ const formatDate = new Intl.DateTimeFormat("vi-VN", {
   timeZone: "Asia/Ho_Chi_Minh", dateStyle: "short", timeStyle: "short",
 });
 const statusText = { succeeded: "Thành công", skipped: "Bỏ qua", failed: "Lỗi", running: "Đang chạy" };
+const jobDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh", year: "numeric", month: "2-digit", day: "2-digit" });
 
 function JobForm({ job, onSaved }) {
   const [form, setForm] = useState(job);
   const [busy, setBusy] = useState(false);
+  const [workDay, setWorkDay] = useState(() => jobDate.format(new Date()));
   const [message, setMessage] = useState(null);
   const dirty = ["enabled", "localTime", "intervalDays", "monthDay", "quantity"]
     .some(key => form[key] !== job[key]);
@@ -37,6 +39,20 @@ function JobForm({ job, onSaved }) {
         quantity: Number(form.quantity),
       });
       await onSaved(job.key);
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function queue(event) {
+    event.preventDefault();
+    setBusy(true);
+    setMessage(null);
+    try {
+      await client.post(url + "/" + encodeURIComponent(job.key) + "/runs", null, { params: { workDay } });
+      await onSaved(job.key, "Đã xếp lịch chạy. Cron sẽ nhận job trong lượt kiểm tra kế tiếp.");
     } catch (error) {
       setMessage(error.message);
     } finally {
@@ -81,12 +97,25 @@ function JobForm({ job, onSaved }) {
         </div>
         {message && <p role="alert" className="portal-error">{message}</p>}
       </form>
+      {job.runs[0]?.status === "failed" && <p role="alert" className="portal-error">
+        Lần chạy gần nhất bị lỗi. Mở lịch sử để xem kết quả.
+      </p>}
+      {job.enabled && <form onSubmit={queue}>
+        {job.requestedFor ? <p role="status">Đang chờ chạy ngày {job.requestedFor}</p> : <fieldset disabled={busy} className="automation-fields">
+          <label>Ngày nghiệp vụ
+            <input type="date" required max={jobDate.format(new Date())} value={workDay}
+              onChange={event => setWorkDay(event.target.value)} />
+          </label>
+          <button type="submit" className="portal-secondary">Xếp lịch chạy lại</button>
+        </fieldset>}
+      </form>}
       <details>
         <summary>Lịch sử 5 lần chạy gần nhất</summary>
         {job.runs.length === 0 ? <p>Chưa có lần chạy.</p> : <ul>
           {job.runs.map((run, index) => <li key={run.startedAt + index}>
             <time dateTime={run.startedAt}>{formatDate.format(new Date(run.startedAt))}</time>
             <strong>{statusText[run.status] || run.status}</strong>
+            {run.workDay && <span>Ngày nghiệp vụ {run.workDay} · {run.isManual ? "Chạy thủ công" : "Theo lịch"}</span>}
             {run.affected !== null && <span>{run.affected} bản ghi</span>}
             {run.detail && <span>{run.detail}</span>}
           </li>)}
@@ -110,12 +139,12 @@ export default function AutomationJobs() {
     return () => abort.abort();
   }, []);
 
-  async function reload(savedKey) {
+  async function reload(savedKey, successMessage = "Đã lưu cấu hình job.") {
     setLoading(true);
     setMessage(null);
     try {
       setJobs(await client.get(url));
-      if (savedKey) setMessage({ text: "Đã lưu cấu hình job." });
+      if (savedKey) setMessage({ text: successMessage });
     } catch (error) {
       setMessage({ error: true, text: error.message });
     } finally {

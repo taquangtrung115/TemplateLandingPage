@@ -21,4 +21,9 @@ public sealed class AutomationJobStore(ApplicationDbContext database) : IAutomat
             SELECT automation.update_job({request.Key}, {request.Revision}, {request.Enabled}, {time},
                 {request.IntervalDays}, {request.MonthDay}, {request.Quantity}, {actor}) AS "Value"
             """).SingleAsync(cancellationToken);
+
+    public Task<bool> QueueAsync(RunAutomationJobCommand request, Guid actor, CancellationToken cancellationToken) =>
+        database.Database.SqlQuery<bool>($"""
+            SELECT automation.request_job_run({request.Key}, {request.WorkDay}::date, {actor}) AS "Value"
+            """).SingleAsync(cancellationToken);
 }

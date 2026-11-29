@@ -33,7 +33,7 @@ client.interceptors.response.use(assertCurrentScope, error => {
 
 export const isDemoMode = import.meta.env.DEV && import.meta.env.MODE === 'demo';
 
-export async function request(method, url, { signal, params, data } = {}) {
+export async function request(method, url, { signal, params, data, responseType } = {}) {
   if (isDemoMode) {
     const { demoRequest } = await import('./demoTransport');
     const scope = scopeRequest({ url });
@@ -41,7 +41,7 @@ export async function request(method, url, { signal, params, data } = {}) {
     assertCurrentScope({ config: scope });
     return value;
   }
-  const response = await client.request({ method, url, signal, params, data });
+  const response = await client.request({ method, url, signal, params, data, responseType });
   const payload = response.data;
   if (typeof payload === 'string' && /<(?:!doctype|html)/i.test(payload)) {
     throw new Error('Gateway chưa trả dữ liệu Photo Print. Kiểm tra cấu hình API.');

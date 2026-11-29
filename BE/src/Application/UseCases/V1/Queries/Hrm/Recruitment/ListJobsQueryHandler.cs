@@ -10,5 +10,5 @@ public sealed class ListJobsQueryHandler(IHrmStore store) : IQueryHandler<ListJo
     private readonly IHrmStore _store = store;
 
     public Task<Result<IReadOnlyList<JobView>>> Handle(ListJobsQuery request, CancellationToken cancellationToken) =>
-        _store.ListJobsAsync(request.Slug, request.Public, request.Page, cancellationToken);
+        _store.ListJobsAsync(request.Slug, request.Public, request.Page, request.DemoPreview, cancellationToken);
 }

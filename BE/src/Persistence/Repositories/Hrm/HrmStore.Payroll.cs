@@ -14,7 +14,13 @@ public sealed partial class HrmStore
         if (!CanAccess(Access.Admin)) return Denied<IReadOnlyList<PayrollPeriodView>>();
         return Result.Success<IReadOnlyList<PayrollPeriodView>>(await database.HrmPayrollPeriods.AsNoTracking()
             .OrderByDescending(row => row.PayDate).ThenBy(row => row.Id).Take(120)
-            .Select(row => new PayrollPeriodView(row.Id, row.AttendancePeriodId, row.StatutoryRuleId, row.PayDate, row.Status, row.Revision)).ToListAsync(ct));
+            .Select(row => new PayrollPeriodView(row.Id, row.AttendancePeriodId, row.StatutoryRuleId, row.PayDate, row.Status, row.Revision,
+                (row.Status != "Calculated" && row.Status != "Approved") ? null
+                : !database.HrmAttendancePeriods.Any(a => a.Id == row.AttendancePeriodId && a.Status == "Locked") ? "Kỳ công chưa chốt"
+                : !database.HrmPayslips.Any(s => s.PeriodId == row.Id) ? "Chưa có phiếu lương"
+                : database.HrmPayslips.Any(s => s.PeriodId == row.Id &&
+                    database.HrmEmployees.Any(e => e.Id == s.EmployeeId && e.IsDemo)) ? "Có phiếu lương demo"
+                : null)).ToListAsync(ct));
     }
 
     public async Task<Result<IReadOnlyList<PayslipView>>> ListPayslipsAsync(Guid? periodId, Guid? id, bool self, int? page, CancellationToken ct)
@@ -175,11 +181,23 @@ public sealed partial class HrmStore
         switch (row.Status, input.Action)
         {
             case ("Calculated", "approve"):
+                if (!await database.HrmAttendancePeriods.AnyAsync(period => period.Id == row.AttendancePeriodId && period.Status == "Locked", ct))
+                    return Conflict<bool>("Chỉ duyệt kỳ lương sau khi kỳ công đã chốt.");
+                var slips = database.HrmPayslips.Where(slip => slip.PeriodId == row.Id);
+                if (!await slips.AnyAsync(ct) || await slips.AnyAsync(slip =>
+                    database.HrmEmployees.Any(employee => employee.Id == slip.EmployeeId && employee.IsDemo), ct))
+                    return Conflict<bool>("Kỳ lương cần có phiếu lương nghiệp vụ và không chứa phiếu lương demo.");
                 row.Status = "Approved";
                 row.ApprovedAtUtc = Now;
                 row.ApprovedByUserId = actor.UserId;
                 break;
-            case ("Approved", "mark-paid"): row.Status = "Paid"; break;
+            case ("Approved", "mark-paid"):
+                if (!await database.HrmAttendancePeriods.AnyAsync(period => period.Id == row.AttendancePeriodId && period.Status == "Locked", ct)
+                    || await database.HrmPayslips.AnyAsync(slip => slip.PeriodId == row.Id &&
+                        database.HrmEmployees.Any(employee => employee.Id == slip.EmployeeId && employee.IsDemo), ct))
+                    return Conflict<bool>("Không thể ghi nhận đã chi cho kỳ công chưa chốt hoặc kỳ lương demo.");
+                row.Status = "Paid";
+                break;
             case ("Paid", "lock"): row.Status = "Locked"; break;
             default: return Conflict<bool>("Thao tác không phù hợp với trạng thái kỳ lương.");
         }

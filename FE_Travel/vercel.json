@@ -1,4 +1,7 @@
 {
+  "redirects": [
+    { "source": "/", "has": [{ "type": "host", "value": "oneportal-travel.vercel.app" }], "destination": "/t/personal/", "permanent": false }
+  ],
   "framework": "vite",
   "headers": [{
     "source": "/((?!travel/|assets/|api/|t/[^/]+/api/).*)",

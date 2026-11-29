@@ -16,6 +16,8 @@ public sealed record SubmitRequestCommand(RequestInput Input, Guid? EmployeeId =
 public sealed record SaveLeavePolicyCommand(LeavePolicyInput Input) : ICommand<bool>;
 public sealed record ReviewRequestCommand(Guid Id, ReviewRequestInput Input) : ICommand<bool>;
 public sealed record ReviewManagerRequestCommand(Guid Id, ReviewRequestInput Input) : ICommand<bool>;
+public sealed record ReassignApprovalInput(Guid EmployeeId, string? Reason, int ExpectedRevision);
+public sealed record ReassignApprovalCommand(Guid Id, ReassignApprovalInput Input) : ICommand<bool>;
 public sealed record CancelRequestCommand(Guid Id, ReviewRequestInput Input) : ICommand<bool>;
 public sealed record SaveVehicleCommand(Guid Id, VehicleInput Input) : ICommand<Guid>;
 public sealed record SaveBenefitPolicyCommand(Guid Id, BenefitPolicyInput Input) : ICommand<Guid>;

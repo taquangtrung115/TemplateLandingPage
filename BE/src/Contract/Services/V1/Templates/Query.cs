@@ -8,7 +8,9 @@ public record GetTemplatesQuery(
     string? Badge = null,
     string? Search = null,
     bool? IsActiveOnly = null,
-    bool? IsCommunity = null) : IQuery<List<TemplateSummaryResponse>>;
+    bool? IsCommunity = null,
+    int Offset = 0,
+    int? Limit = null) : IQuery<List<TemplateSummaryResponse>>;
 
 public record GetTemplateByIdQuery(Guid Id, bool IncludeInactive = false) : IQuery<TemplateResponse>;
 

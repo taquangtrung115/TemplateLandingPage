@@ -7,7 +7,7 @@ import './AppLoading.css';
 export default function AppLoading({ label = 'Đang chuẩn bị không gian làm việc' }) {
   return <main className="app-loading" aria-busy="true">
     <div className="app-loading-content" role="status" aria-live="polite">
-      <div className="app-loading-brand"><Icon icon={BuildingStorefrontIcon} size="lg" /><span>CHUỖI ĂN VẶT</span></div>
+      <div className="app-loading-brand"><Icon icon={BuildingStorefrontIcon} size="lg" /><span>ONEPORTAL BÁO GIÁ</span></div>
       <div className="app-loading-document" aria-hidden="true">
         <div className="app-loading-document-title" />
         <div className="app-loading-document-rule" />

@@ -26,6 +26,10 @@ ALTER TABLE automation.jobs DROP CONSTRAINT IF EXISTS jobs_cadence_check;
 ALTER TABLE automation.jobs ADD CONSTRAINT jobs_cadence_check
     CHECK (cadence IN ('daily', 'interval', 'monthly', 'annual'));
 
+ALTER TABLE automation.jobs ADD COLUMN IF NOT EXISTS requested_at timestamptz;
+ALTER TABLE automation.jobs ADD COLUMN IF NOT EXISTS requested_for date;
+ALTER TABLE automation.jobs ADD COLUMN IF NOT EXISTS requested_by uuid;
+
 CREATE TABLE IF NOT EXISTS automation.runs (
     id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     job_key text NOT NULL REFERENCES automation.jobs(key) ON DELETE CASCADE,
@@ -37,6 +41,9 @@ CREATE TABLE IF NOT EXISTS automation.runs (
     detail text,
     UNIQUE (job_key, scheduled_at)
 );
+
+ALTER TABLE automation.runs ADD COLUMN IF NOT EXISTS work_day date;
+ALTER TABLE automation.runs ADD COLUMN IF NOT EXISTS requested_by uuid;
 
 CREATE OR REPLACE FUNCTION automation.next_run(
     cadence text, interval_days integer, month_day integer, local_time time,
@@ -67,12 +74,14 @@ LANGUAGE sql STABLE SET search_path = pg_catalog AS $$
         'localTime', to_char(j.local_time, 'HH24:MI'), 'quantity', j.quantity,
         'adjustableQuantity', j.adjustable_quantity, 'enabled', j.enabled,
         'nextRunAt', CASE WHEN j.enabled THEN j.next_run_at END, 'revision', j.revision,
+        'requestedFor', CASE WHEN j.enabled THEN j.requested_for END,
         'runs', coalesce(history.runs, '[]'::jsonb)
     ) ORDER BY j.app_key,j.title),'[]'::jsonb)
     FROM automation.jobs j
     LEFT JOIN LATERAL (
         SELECT jsonb_agg(jsonb_build_object('status', r.status, 'startedAt', r.started_at,
-            'affected', r.affected, 'detail', r.detail) ORDER BY r.id DESC) runs
+            'affected', r.affected, 'detail', r.detail, 'workDay', r.work_day,
+            'isManual', r.requested_by IS NOT NULL) ORDER BY r.id DESC) runs
         FROM (SELECT * FROM automation.runs WHERE job_key=j.key ORDER BY id DESC LIMIT 5) r
     ) history ON true;
 $$;
@@ -89,6 +98,9 @@ BEGIN
            month_day=CASE WHEN j.cadence IN ('monthly','annual') THEN run_day ELSE j.month_day END,
            quantity=CASE WHEN j.adjustable_quantity THEN amount ELSE j.quantity END,
            revision=j.revision+1, updated_at=now(), updated_by=actor,
+           requested_at=CASE WHEN is_enabled THEN j.requested_at END,
+           requested_for=CASE WHEN is_enabled THEN j.requested_for END,
+           requested_by=CASE WHEN is_enabled THEN j.requested_by END,
            next_run_at=CASE
                WHEN j.enabled AND j.local_time=run_time AND
                    (j.cadence<>'interval' OR j.interval_days=run_interval) AND
@@ -98,6 +110,17 @@ BEGIN
      WHERE j.key=job_key AND j.revision=expected_revision
        AND run_time<time '24:00' AND run_interval BETWEEN 1 AND 30
        AND run_day BETWEEN 1 AND 28 AND amount BETWEEN 1 AND 20;
+    RETURN FOUND;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION automation.request_job_run(job_key text, work_day date, actor uuid)
+RETURNS boolean LANGUAGE plpgsql SET search_path=pg_catalog AS $$
+DECLARE today date:=(clock_timestamp() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date;
+BEGIN
+    UPDATE automation.jobs j SET requested_at=clock_timestamp(), requested_for=coalesce(work_day,today), requested_by=actor
+    WHERE j.key=job_key AND j.enabled AND j.requested_at IS NULL
+      AND coalesce(work_day,today) BETWEEN today-90 AND today;
     RETURN FOUND;
 END;
 $$;

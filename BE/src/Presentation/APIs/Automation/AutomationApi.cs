@@ -29,5 +29,11 @@ public sealed class AutomationApi : IEndpoint
                 _ => 403,
             });
         });
+        group.MapPost("/{key}/runs", async (string key, DateOnly? workDay, ISender sender, CancellationToken cancellationToken) =>
+        {
+            var result = await sender.Send(new RunAutomationJobCommand(key, workDay), cancellationToken);
+            return result.IsSuccess ? Results.Json(result, statusCode: 202) :
+                Results.Json(new { error = result.Error }, statusCode: result.Error.Code == "Automation.Conflict" ? 409 : 403);
+        });
     }
 }

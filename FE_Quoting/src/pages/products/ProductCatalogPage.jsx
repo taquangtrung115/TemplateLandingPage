@@ -414,7 +414,7 @@ export default function ProductCatalogPage() {
         <VStack gap={1}>
           <Heading level={1}>Danh mục sản phẩm</Heading>
           <Text type="body" color="secondary">
-            Khai báo và quản lý mã sản phẩm, giá bán, hình ảnh, đơn vị tính chuẩn mẫu Chuỗi Ăn Vặt
+            Khai báo và quản lý mã sản phẩm, giá bán, hình ảnh, đơn vị tính chuẩn mẫu OnePortal Báo giá
           </Text>
         </VStack>
         <Button

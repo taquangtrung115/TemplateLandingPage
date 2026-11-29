@@ -1,4 +1,7 @@
 {
+  "redirects": [
+    { "source": "/", "has": [{ "type": "host", "value": "oneportal-restaurant.vercel.app" }], "destination": "/t/personal/", "permanent": false }
+  ],
   "framework": "vite",
   "headers": [
     {

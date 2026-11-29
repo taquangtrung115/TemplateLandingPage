@@ -65,7 +65,9 @@ public sealed class TemplateRepository : RepositoryBase<Template, Guid>, ITempla
         string? search = null,
         bool? isActiveOnly = null,
         bool? isCommunity = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        int offset = 0,
+        int? limit = null)
     {
         IQueryable<Template> query = DbSet.AsNoTracking().Where(t => !t.IsDeleted);
 
@@ -75,7 +77,9 @@ public sealed class TemplateRepository : RepositoryBase<Template, Guid>, ITempla
         }
         else if (!string.IsNullOrWhiteSpace(category) && !category.Equals("all", StringComparison.OrdinalIgnoreCase))
         {
-            query = query.Where(t => t.Category.ToLower() == category.ToLower());
+            var key = category.Trim().ToLowerInvariant();
+            query = query.Where(t => t.Category.ToLower() == key
+                || DbContext.Categories.Any(c => c.Id == t.CategoryId && c.Slug == key));
         }
 
         if (!string.IsNullOrWhiteSpace(badge) && !badge.Equals("all", StringComparison.OrdinalIgnoreCase))
@@ -86,7 +90,9 @@ public sealed class TemplateRepository : RepositoryBase<Template, Guid>, ITempla
         if (!string.IsNullOrWhiteSpace(search))
         {
             var searchLower = search.Trim().ToLower();
-            query = query.Where(t => t.Name.ToLower().Contains(searchLower) || (t.Description != null && t.Description.ToLower().Contains(searchLower)));
+            query = query.Where(t => t.Name.ToLower().Contains(searchLower)
+                || (t.Description != null && t.Description.ToLower().Contains(searchLower))
+                || (t.AuthorName != null && t.AuthorName.ToLower().Contains(searchLower)));
         }
 
         if (isActiveOnly.HasValue && isActiveOnly.Value)
@@ -99,8 +105,10 @@ public sealed class TemplateRepository : RepositoryBase<Template, Guid>, ITempla
             query = query.Where(t => t.IsCommunity == isCommunity.Value);
         }
 
-        return await query
-            .OrderByDescending(t => t.CreatedAtUtc)
+        IQueryable<Template> ordered = query.OrderByDescending(t => t.CreatedAtUtc).ThenBy(t => t.Id);
+        if (offset > 0) ordered = ordered.Skip(offset);
+        if (limit.HasValue) ordered = ordered.Take(limit.Value);
+        return await ordered
             .Select(t => new TemplateSummary(
                 t.Id,
                 t.Name,

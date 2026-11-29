@@ -191,6 +191,7 @@ public class QuotationHandlersTests
         // Arrange
         var quotationId = Guid.NewGuid();
         var quotation = CreateSampleQuotation(quotationId);
+        quotation.ChangeStatus("Sent", Guid.NewGuid(), null);
 
         _quotationRepoMock.Setup(r => r.GetByIdWithDetailsAsync(quotationId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(quotation);
@@ -380,6 +381,7 @@ public class QuotationHandlersTests
         // Arrange
         var quotationId = Guid.NewGuid();
         var quotation = CreateSampleQuotation(quotationId);
+        quotation.ChangeStatus("Sent", Guid.NewGuid(), null);
 
         _quotationRepoMock.Setup(r => r.GetByIdAsync(quotationId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(quotation);

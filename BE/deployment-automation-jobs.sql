@@ -1,23 +1,30 @@
 CREATE OR REPLACE FUNCTION automation.tick(run_clock timestamptz DEFAULT clock_timestamp())
 RETURNS integer LANGUAGE plpgsql SET search_path=pg_catalog AS $$
 DECLARE j automation.jobs%ROWTYPE; work_day date; run_id bigint; changed integer; processed integer:=0; failure_state text;
+        manual boolean; due_at timestamptz; retry_at timestamptz;
 BEGIN
     IF NOT pg_try_advisory_xact_lock(hashtextextended('oneportal:demo-automation',0)) THEN RETURN 0; END IF;
-    FOR j IN SELECT * FROM automation.jobs WHERE enabled AND next_run_at<=run_clock ORDER BY next_run_at,key LIMIT 20 FOR UPDATE
+    FOR j IN SELECT * FROM automation.jobs WHERE enabled AND least(next_run_at,requested_at)<=run_clock
+        ORDER BY least(next_run_at,requested_at),key LIMIT 20 FOR UPDATE
     LOOP
-        work_day:=(j.next_run_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date;
-        INSERT INTO automation.runs (job_key,scheduled_at,status) VALUES (j.key,j.next_run_at,'running')
+        manual:=j.requested_at IS NOT NULL AND j.requested_at<=run_clock AND j.requested_at<j.next_run_at;
+        due_at:=CASE WHEN manual THEN j.requested_at ELSE j.next_run_at END;
+        work_day:=CASE WHEN manual THEN j.requested_for ELSE (due_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date END;
+        retry_at:=NULL;
+        INSERT INTO automation.runs (job_key,scheduled_at,status,work_day,requested_by)
+        VALUES (j.key,due_at,'running',work_day,CASE WHEN manual THEN j.requested_by END)
         ON CONFLICT DO NOTHING RETURNING id INTO run_id;
         IF run_id IS NOT NULL THEN
             BEGIN
                 changed:=0;
-                IF (j.key='hrm-year-start' OR (run_clock AT TIME ZONE 'Asia/Ho_Chi_Minh')::date=work_day) AND EXISTS (
+                IF (manual OR j.key='hrm-year-start' OR (run_clock AT TIME ZONE 'Asia/Ho_Chi_Minh')::date=work_day) AND EXISTS (
                     SELECT 1 FROM platform."Tenants" t JOIN platform."TenantApplications" a ON a."TenantId"=t."Id"
                     WHERE t."Id"=j.tenant_id AND t."Key"='personal' AND t."IsActive" AND a."AppKey"=j.app_key
                         AND a."IsEnabled" AND a."ProvisioningStatus"='Ready'
                 ) THEN
                     IF j.key='hrm-year-start' THEN
-                        changed:=automation.run_hrm_year(j.tenant_id,extract(year FROM run_clock AT TIME ZONE 'Asia/Ho_Chi_Minh')::int);
+                        changed:=automation.run_hrm_year(j.tenant_id,extract(year FROM
+                            CASE WHEN manual THEN work_day ELSE (run_clock AT TIME ZONE 'Asia/Ho_Chi_Minh')::date END)::int);
                     ELSIF j.key='hrm-leave-reset' THEN
                         changed:=automation.run_hrm_leave(j.tenant_id,work_day);
                     ELSIF j.app_key='hrm' THEN
@@ -35,10 +42,20 @@ BEGIN
                 UPDATE automation.runs SET finished_at=clock_timestamp(),status='failed',
                     detail='Lỗi database '||failure_state WHERE id=run_id;
                 RAISE LOG 'OnePortal demo job % failed [%]: %',j.key,failure_state,SQLERRM;
+                IF NOT manual AND ((run_clock+interval '15 minutes') AT TIME ZONE 'Asia/Ho_Chi_Minh')::date=work_day
+                    AND (SELECT count(*) FROM automation.runs
+                        WHERE job_key=j.key AND status='failed' AND requested_by IS NULL
+                            AND (scheduled_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date=work_day)<3
+                THEN retry_at:=run_clock+interval '15 minutes'; END IF;
             END;
             processed:=processed+1;
         END IF;
-        UPDATE automation.jobs SET next_run_at=automation.next_run(j.cadence,j.interval_days,j.month_day,j.local_time,run_clock)
+        UPDATE automation.jobs SET
+          next_run_at=CASE WHEN manual THEN j.next_run_at ELSE
+            coalesce(retry_at,automation.next_run(j.cadence,j.interval_days,j.month_day,j.local_time,run_clock)) END,
+          requested_at=CASE WHEN NOT manual THEN j.requested_at END,
+          requested_for=CASE WHEN NOT manual THEN j.requested_for END,
+          requested_by=CASE WHEN NOT manual THEN j.requested_by END
         WHERE key=j.key;
     END LOOP;
     RETURN processed;

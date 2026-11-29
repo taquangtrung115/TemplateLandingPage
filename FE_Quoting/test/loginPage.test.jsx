@@ -39,7 +39,7 @@ describe('LoginPage - Kiểm thử bảo mật & giao diện đăng nhập', () 
         </MemoryRouter>
       );
 
-      expect(screen.getByText('CHUỖI ĂN VẶT')).toBeInTheDocument();
+      expect(screen.getByText('ONEPORTAL BÁO GIÁ')).toBeInTheDocument();
       expect(screen.getByText('Chào mừng trở lại')).toBeInTheDocument();
       expect(screen.getByText('Phân Hệ Báo giá & Quản Lý Thương Mại')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /Đăng nhập/i })).toBeInTheDocument();

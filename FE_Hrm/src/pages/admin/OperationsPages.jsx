@@ -33,6 +33,7 @@ export function RequestQueue({ kinds, assigned = false }) {
   const [status, setStatus] = useState(() => states.some(([key]) => key === params.get('status')) ? params.get('status') : '');
   const [page, setPage] = useState(1);
   const [review, setReview] = useState(null);
+  const [reassign, setReassign] = useState(null);
   const [proxy, setProxy] = useState(false);
   const policy = useResource(hrmApi.leavePolicy, 'proxy-policy', !assigned);
   const requests = useResource(signal => assigned ? hrmApi.assignedApprovals({ page }, signal)
@@ -77,10 +78,25 @@ export function RequestQueue({ kinds, assigned = false }) {
         {review.approvalStage && <><dt>Cấp hiện tại</dt><dd>{review.approvalStage}</dd></>}
         {review.reviewNote && <><dt>Kết quả</dt><dd>{review.reviewNote}</dd></>}</dl>
       {!!review.approvalHistory?.length && <ul>{review.approvalHistory.map((entry, i) =>
-        <li key={i}>{entry.stage} · {vi.statuses[entry.decision]}{entry.note && ' · ' + entry.note}</li>)}</ul>}
+        <li key={i}>{entry.stage} · {entry.decision === 'Reassigned' ? 'Chuyển người duyệt' : vi.statuses[entry.decision]}{entry.note && ' · ' + entry.note}</li>)}</ul>}
+      {!assigned && review.waitingForAssignedApprover && <button className="button" type="button" onClick={() => {
+        setReassign(review);
+        setReview(null);
+      }}>Chuyển người duyệt</button>}
     </Editor>}
+    {reassign && <ReassignApproval row={reassign} onClose={() => setReassign(null)} onDone={requests.refresh} />}
     {proxy && <ProxyRequest kind={kind} onClose={() => setProxy(false)} onDone={requests.refresh} />}
   </Panel>;
+}
+
+function ReassignApproval({ row, onClose, onDone }) {
+  const employees = useResource(signal => hrmApi.employees({ pageSize: 100 }, signal), 'reassign-employees');
+  return <Editor title="Chuyển người duyệt hiện tại" submit="Chuyển người duyệt"
+    fields={[employeePicker('employeeId', 'Người duyệt mới',
+      employees.data?.filter(employee => employee.id !== row.employeeId && employee.userId && employee.status !== 'Terminated')),
+      area('reason', 'Lý do chuyển người duyệt')]}
+    onSave={(values, signal) => hrmApi.reassignApproval(row.id, { ...values, expectedRevision: row.revision }, signal)}
+    onClose={onClose} onDone={onDone} />;
 }
 
 function ProxyRequest({ kind, onClose, onDone }) {

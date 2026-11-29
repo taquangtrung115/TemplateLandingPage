@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Download, Clock3, Eye, Search } from 'lucide-react';
+import { Clock3, Eye, Search } from 'lucide-react';
 import { UiverseBadge, UiverseButton, UiverseInput } from '@oneportal/uiverse-ui';
 import { photoOrderApi } from '../../api/photoOrderApi';
 import { photoAssetUrl } from '../../api/photoUploadApi';
@@ -10,7 +10,7 @@ import useRequest from '../../hooks/useRequest';
 import useDebounce from '../../hooks/useDebounce';
 import useAction from '../../hooks/useAction';
 import PageHeading from '../../components/common/PageHeading';
-import PhotoImage from '../../components/common/PhotoImage';
+import ProtectedPhoto from '../../components/common/ProtectedPhoto';
 import RequestState from '../../components/common/RequestState';
 import Pagination from '../../components/common/Pagination';
 import Modal from '../../components/common/Modal';
@@ -18,14 +18,6 @@ import StateEditor from './StateEditor';
 
 const pageSize = 20;
 const offlinePaymentName = { Cash: 'Thanh toán tiền mặt', Deposit: 'Tất toán đơn đặt cọc' };
-
-function downloadUrl(value) {
-  const safe = photoAssetUrl(value);
-  if (!safe || safe.startsWith('blob:')) return safe;
-  const url = new URL(safe, window.location.origin);
-  if (/\/photoprint\/uploads\//.test(url.pathname)) url.searchParams.set('download', 'true');
-  return url.href;
-}
 
 function OrderItem({ item }) {
   return <section className="panel form-stack"><div><h3>{item.productName}</h3>
@@ -35,9 +27,9 @@ function OrderItem({ item }) {
     {item.sendAlbumLater && <p>Khách gửi album gốc sau khi đặt. {photoAssetUrl(item.albumUrl) && <a className="text-link" href={photoAssetUrl(item.albumUrl)} target="_blank" rel="noreferrer">Mở album</a>}</p>}
   </div>
     {parseArray(item.photoFiles ?? item.photoFilesJson).map((photo, index) => {
-      const source = downloadUrl(photo.fileUrl ?? photo.originalFileUrl);
       return <div className="order-photo" key={index}>
-        <PhotoImage src={photo.thumbnailUrl || photo.fileUrl} className="admin-row-image" />
+        <ProtectedPhoto src={photo.fileUrl ?? photo.originalFileUrl} className="admin-row-image"
+          alt="Ảnh khách tải lên" fileName={photo.originalFileName} />
         <div><strong>{photo.originalFileName || 'Ảnh gốc'}</strong>
           <p>{photo.widthPx} × {photo.heightPx} px · {photo.printQty} bản · {photo.fitMode}</p>
           <p>Lấy nét {Math.round((photo.focalX ?? 0.5) * 100)}% ngang, {Math.round((photo.focalY ?? 0.5) * 100)}% dọc</p>
@@ -45,7 +37,6 @@ function OrderItem({ item }) {
           {photo.note && <p>Retouch: {photo.note}</p>}
           <UiverseBadge tone={photo.computedDpi < 150 ? 'low' : photo.computedDpi < 250 ? 'medium' : 'high'}>{photo.computedDpi} DPI</UiverseBadge>
         </div>
-        {source && <a className="text-link inline-flex gap-2 items-center" href={source} target="_blank" rel="noreferrer" download><Download size={16} />Tải ảnh gốc</a>}
       </div>;
     })}
   </section>;

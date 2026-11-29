@@ -1,4 +1,7 @@
 {
+  "redirects": [
+    { "source": "/", "has": [{ "type": "host", "value": "template-landing-page-pied.vercel.app" }], "destination": "/t/personal/", "permanent": false }
+  ],
   "headers": [
     {
       "source": "/((?!assets/|api/|t/[^/]+/api/).*)",

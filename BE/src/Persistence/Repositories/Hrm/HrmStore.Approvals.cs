@@ -85,6 +85,33 @@ public sealed partial class HrmStore
         return Result.Success(true);
     }, ct, Access.Employee);
 
+    public Task<Result<bool>> ReassignApprovalAsync(Guid id, ReassignApprovalInput input, CancellationToken ct) => WriteAsync(async () =>
+    {
+        if (!Required(input.Reason, 1000)) return Invalid<bool>("Nhập lý do chuyển cấp duyệt.");
+        var row = await database.HrmRequests.SingleOrDefaultAsync(entry => entry.Id == id, ct);
+        if (row is null) return Missing<bool>();
+        if (row.Revision != input.ExpectedRevision) return Stale<bool>();
+        if (row.Status != "Pending" || row.PendingApproverUserId is null
+            || ReadWorkflow(row) is not { } workflow || row.ApprovalStep >= workflow.Stages.Length)
+            return Conflict<bool>("Đơn không có cấp duyệt đang chờ để chuyển người.");
+
+        var approver = await (from employee in database.HrmEmployees.AsNoTracking()
+                              join user in database.Users.AsNoTracking() on employee.UserId equals (Guid?)user.Id
+                              join membership in database.ApplicationRoles("hrm", database.CurrentTenantId) on user.Id equals membership.UserId
+                              where employee.Id == input.EmployeeId && employee.Id != row.EmployeeId &&
+                                  employee.Status != "Terminated" && user.IsActive && membership.IsActive
+                              select new { user.Id, employee.FullName }).SingleOrDefaultAsync(ct);
+        if (approver is null || approver.Id == row.PendingApproverUserId)
+            return Invalid<bool>("Chọn người duyệt khác có tài khoản HRM đang hoạt động.");
+
+        var stage = workflow.Stages[row.ApprovalStep];
+        workflow.Stages[row.ApprovalStep] = stage with { UserId = approver.Id };
+        var note = $"{approver.FullName}: {Clean(input.Reason)}";
+        SetWorkflow(row, workflow with { History = [..workflow.History, new ApprovalDecisionView(stage.Name, "Reassigned", note, Now, actor.UserId)] });
+        row.Revision++;
+        return Result.Success(true);
+    }, ct);
+
     private Task<HrmLeavePolicy?> ReadLeavePolicyAsync(CancellationToken ct) =>
         database.HrmLeavePolicies.AsNoTracking().SingleOrDefaultAsync(ct);
 

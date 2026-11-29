@@ -1,3 +1,4 @@
+vi.mock('../src/contexts/AuthContext', () => ({ useAuth: () => ({ isAdmin: true }) }));
 import React from 'react';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';

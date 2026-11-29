@@ -4,6 +4,8 @@ Mở **Quản trị nền tảng → Lịch chạy tự động**. Mỗi job có
 
 Các kịch bản áp dụng cho workspace `personal` và chỉ chạy khi ứng dụng liên quan đang bật và sẵn sàng. Supabase Cron kiểm tra job đến hạn mỗi năm phút. Job dùng khóa và mã nguồn dữ liệu xác định theo ngày để chạy lại mà tránh sinh trùng. Khi bỏ lỡ cả ngày, job bỏ qua lượt đó và lên lịch tiếp theo.
 
+Để chạy bù, chọn ngày nghiệp vụ trong 90 ngày gần đây rồi bấm **Xếp lịch chạy lại**. Một job bật chỉ nhận một yêu cầu đang chờ và lượt chạy bù giữ nguyên lịch định kỳ. Lượt định kỳ lỗi được thử lại sau 15 phút, tối đa ba lần trong cùng ngày nghiệp vụ. Lịch sử trên màn hình ghi trạng thái lần chạy và số bản ghi đã xử lý.
+
 - HRM ghi nhận giờ vào/ra theo ca HC cho nhân viên có cờ demo. Bảng công ngày và công tháng chỉ tổng hợp dữ liệu demo. Job lương tạo bảng lương kiểm thử ở trạng thái Calculated với kịch bản lương cơ bản dưới mức giảm trừ, không tự chốt công, duyệt lương hay thanh toán.
 - Job đầu năm bổ sung 12 kỳ công và kỳ lương nháp. Job quỹ phép kiểm tra mỗi ngày theo chính sách ở **HRM → Nghỉ phép → Chính sách & duyệt**. HR có thể đặt ngày reset, số ngày mặc định, trần chuyển phép và quyền đăng ký hộ. Phép bù bắt đầu từ 0 và có quỹ riêng. Đơn ốm dùng luồng BHXH hiện có và không trừ quỹ phép.
 - Quoting tạo bốn báo giá nháp mỗi ngày và một khách hàng cùng một sản phẩm mỗi ba ngày.

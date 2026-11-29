@@ -22,11 +22,11 @@ public sealed class HrmRecruitmentApi : IEndpoint
         admin.MapGet("/recruitment/jobs", async (int? page, ISender sender, HttpContext context, CancellationToken ct) =>
             HrmResponse.From(await sender.Send(new ListJobsQuery(null, false, page), ct), context));
 
-        careers.MapGet("/jobs", async (int? page, ISender sender, HttpContext context, CancellationToken ct) =>
-            HrmResponse.From(await sender.Send(new ListJobsQuery(null, true, page), ct), context));
+        careers.MapGet("/jobs", async (int? page, bool? demo, ISender sender, HttpContext context, CancellationToken ct) =>
+            HrmResponse.From(await sender.Send(new ListJobsQuery(null, true, page, demo == true), ct), context));
 
-        careers.MapGet("/jobs/{slug}", async (string slug, int? page, ISender sender, HttpContext context, CancellationToken ct) =>
-            HrmResponse.From(await sender.Send(new ListJobsQuery(slug, true, page), ct), context));
+        careers.MapGet("/jobs/{slug}", async (string slug, int? page, bool? demo, ISender sender, HttpContext context, CancellationToken ct) =>
+            HrmResponse.From(await sender.Send(new ListJobsQuery(slug, true, page, demo == true), ct), context));
 
         admin.MapGet("/recruitment/applications", async (Guid? jobId, int? page, ISender sender, HttpContext context, CancellationToken ct) =>
             HrmResponse.From(await sender.Send(new ListCandidatesQuery(jobId, page), ct), context));

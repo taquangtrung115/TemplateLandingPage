@@ -1,6 +1,7 @@
 namespace OnePortal.Application.UseCases.V1.Commands.Quoting.Quotations;
 
 using Microsoft.Extensions.Logging;
+using System.Text.Json;
 using OnePortal.Application.Abstractions;
 using OnePortal.Contract.Abstractions.Shared;
 using OnePortal.Contract.Services.V1.Quoting.Quotations;
@@ -31,11 +32,23 @@ public sealed class ChangeQuotationStatusCommandHandler : ICommandHandler<Change
             return Result.Failure(QuotationErrors.NotFound);
         }
 
-        if (string.IsNullOrWhiteSpace(request.Status) || !new[] { "Draft", "Sent", "Approved", "Rejected", "Cancelled" }
-            .Contains(request.Status.Trim(), StringComparer.OrdinalIgnoreCase))
+        var target = new[] { "Draft", "Sent", "Approved", "Rejected", "Cancelled" }
+            .FirstOrDefault(status => string.Equals(status, request.Status?.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (target is null)
             return Result.Failure(QuotationErrors.InvalidStatus);
+        if (quotation.Status == target) return Result.Success();
+        if ((quotation.Status, target) is not (("Draft", "Sent" or "Cancelled") or ("Sent", "Approved" or "Rejected" or "Cancelled")))
+            return Result.Failure(QuotationErrors.InvalidTransition);
 
-        quotation.ChangeStatus(request.Status, request.UserId, request.Reason);
+        var snapshot = target == "Sent" ? JsonSerializer.Serialize(new
+        {
+            quotation.QuotationNumber, quotation.CustomerName, quotation.CustomerContactPerson, quotation.CustomerEmail,
+            quotation.TemplateId, quotation.TemplateVersion, quotation.IssueDate, quotation.ValidUntil,
+            quotation.SubTotal, quotation.DiscountPercent, quotation.DiscountAmount, quotation.TaxPercent,
+            quotation.TaxAmount, quotation.TotalAmount, quotation.Notes, quotation.ShowDiscount,
+            quotation.ShowQuantity, quotation.ShowSubTotal, quotation.ShowGrandTotal, quotation.Items
+        }) : null;
+        quotation.ChangeStatus(target, request.UserId, request.Reason, snapshot);
         _quotationRepository.Update(quotation);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 

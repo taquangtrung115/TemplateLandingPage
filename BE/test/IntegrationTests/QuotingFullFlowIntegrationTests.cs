@@ -128,11 +128,17 @@ public sealed class QuotingFullFlowIntegrationTests(PostgresApiFixture fixture)
         exportRes.StatusCode.Should().Be(HttpStatusCode.OK);
 
         // 8. Đổi Trạng Thái Báo Giá (Draft -> Sent -> Approved)
+        using var skippedSend = await ApiTestJson.SendJsonAsync(client, HttpMethod.Put,
+            $"/api/v1/quoting/quotations/{quotationId}/status", new { status = "Approved", reason = "Không được bỏ qua bước gửi" });
+        skippedSend.StatusCode.Should().Be(HttpStatusCode.Conflict);
         using var sendRes = await ApiTestJson.SendJsonAsync(client, HttpMethod.Put, $"/api/v1/quoting/quotations/{quotationId}/status", new { status = "Sent", reason = "Đã gửi email đối tác" });
         sendRes.StatusCode.Should().Be(HttpStatusCode.OK);
 
         using var approveRes = await ApiTestJson.SendJsonAsync(client, HttpMethod.Put, $"/api/v1/quoting/quotations/{quotationId}/status", new { status = "Approved", reason = "Đại lý đồng ý hợp đồng" });
         approveRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var reopened = await ApiTestJson.SendJsonAsync(client, HttpMethod.Put,
+            $"/api/v1/quoting/quotations/{quotationId}/status", new { status = "Draft" });
+        reopened.StatusCode.Should().Be(HttpStatusCode.Conflict);
 
         // 9. Xóa Báo Giá
         using var deleteRes = await client.DeleteAsync($"/api/v1/quoting/quotations/{quotationId}");

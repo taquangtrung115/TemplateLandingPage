@@ -8,6 +8,7 @@ public static class QuotationErrors
     public static readonly Error NotFound = new("Quotation.NotFound", "Báo giá không tồn tại trong hệ thống.");
     public static readonly Error FileNotFound = new("Quotation.FileNotFound", "Không tìm thấy tệp đã xuất của báo giá này.");
     public static readonly Error InvalidStatus = new("Quotation.InvalidStatus", "Trạng thái báo giá không hợp lệ.");
+    public static readonly Error InvalidTransition = new("Quotation.InvalidTransition", "Không thể chuyển báo giá sang trạng thái này từ trạng thái hiện tại.");
     public static readonly Error CannotEditNonDraft = new("Quotation.CannotEditNonDraft", "Không thể chỉnh sửa báo giá khi trạng thái không còn là Bản nháp (Draft).");
     public static readonly Error EmptyItems = new("Quotation.EmptyItems", "Báo giá phải có ít nhất một dòng sản phẩm.");
     public static readonly Error InvalidDiscount = new("Quotation.InvalidDiscount", "Tỷ lệ chiết khấu phải từ 0% đến 100%.");

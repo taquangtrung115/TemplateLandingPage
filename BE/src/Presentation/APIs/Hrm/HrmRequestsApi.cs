@@ -55,6 +55,8 @@ public sealed class HrmRequestsApi : IEndpoint
 
         admin.MapPut("/requests/{id:guid}/review", async (Guid id, ReviewRequestInput input, ISender sender, HttpContext context, CancellationToken ct) =>
             HrmResponse.From(await sender.Send(new ReviewRequestCommand(id, input), ct), context));
+        admin.MapPut("/requests/{id:guid}/approver", async (Guid id, ReassignApprovalInput input, ISender sender, HttpContext context, CancellationToken ct) =>
+            HrmResponse.From(await sender.Send(new ReassignApprovalCommand(id, input), ct), context));
 
         me.MapPut("/requests/{id:guid}/cancel", async (Guid id, ReviewRequestInput input, ISender sender, HttpContext context, CancellationToken ct) =>
             HrmResponse.From(await sender.Send(new CancelRequestCommand(id, input), ct), context));

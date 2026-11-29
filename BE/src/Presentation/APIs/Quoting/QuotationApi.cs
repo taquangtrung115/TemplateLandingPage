@@ -86,7 +86,10 @@ public sealed class QuotationApi : IEndpoint
 
         group.MapPut("{id:guid}/status", async (Guid id, ChangeQuotationStatusRequest request, ClaimsPrincipal user, ISender sender, CancellationToken ct) =>
         {
-            var command = new ChangeQuotationStatusCommand(id, request.Status, request.Reason, UserId(user));
+            if ((string.Equals(request.Status?.Trim(), "Approved", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(request.Status?.Trim(), "Rejected", StringComparison.OrdinalIgnoreCase)) && !user.IsInRole("Admin"))
+                return Results.Forbid();
+            var command = new ChangeQuotationStatusCommand(id, request.Status ?? string.Empty, request.Reason, UserId(user));
             var result = await sender.Send(command, ct);
             return Respond(result);
         });
@@ -139,6 +142,7 @@ public sealed class QuotationApi : IEndpoint
         if (result is IValidationResult validation)
             return Results.BadRequest(new { title = "Validation Error", status = StatusCodes.Status400BadRequest, errors = validation.Errors });
         var status = result.Error == QuotationErrors.NotFound || result.Error == QuotationErrors.FileNotFound ? StatusCodes.Status404NotFound :
+                     result.Error == QuotationErrors.InvalidTransition ? StatusCodes.Status409Conflict :
                      result.Error == QuotationErrors.CannotEditNonDraft ? StatusCodes.Status400BadRequest :
                      StatusCodes.Status400BadRequest;
         return Results.Json(new { title = "Request failed", status, error = result.Error }, statusCode: status);

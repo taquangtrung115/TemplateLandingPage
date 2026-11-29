@@ -50,7 +50,10 @@ public sealed class PhotoPrintFlowIntegrationTests(PostgresApiFixture fixture)
         Assert.Equal(HttpStatusCode.Created, upload.StatusCode);
         using var uploaded = await ApiTestJson.ReadAsync(upload);
         var fileUrl = ApiTestJson.StringValue(uploaded.RootElement, "value", "fileUrl");
-        using var download = await guest.GetAsync(Root + fileUrl["/api/v1/photoprint".Length..] + "?download=true");
+        using var blockedOriginal = await guest.GetAsync(Root + fileUrl["/api/v1/photoprint".Length..] + "?download=true");
+        Assert.Equal(HttpStatusCode.NotFound, blockedOriginal.StatusCode);
+        var previewUrl = ApiTestJson.StringValue(uploaded.RootElement, "value", "thumbnailUrl");
+        using var download = await guest.GetAsync(previewUrl);
         Assert.Equal(HttpStatusCode.OK, download.StatusCode);
         Assert.Equal("image/png", download.Content.Headers.ContentType!.MediaType);
         Assert.Equal(image, await download.Content.ReadAsByteArrayAsync());

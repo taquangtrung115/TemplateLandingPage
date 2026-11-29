@@ -1,4 +1,7 @@
 {
+  "redirects": [
+    { "source": "/", "has": [{ "type": "host", "value": "quoting-beta.vercel.app" }], "destination": "/t/personal/", "permanent": false }
+  ],
   "headers": [
     {
       "source": "/((?!assets/|api/|t/[^/]+/api/).*)",

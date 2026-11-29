@@ -99,7 +99,7 @@ export default function LoginPage() {
                     <Icon icon={BuildingStorefrontIcon} size="md" color="accent" />
                   </div>
                   <VStack gap={0}>
-                    <Heading level={1}>CHUỖI ĂN VẶT</Heading>
+                    <Heading level={1}>ONEPORTAL BÁO GIÁ</Heading>
                     <Text type="supporting" color="secondary">
                       Phân Hệ Báo giá &amp; Quản Lý Thương Mại
                     </Text>
@@ -218,7 +218,7 @@ export default function LoginPage() {
 
         <VStack hAlign="center">
           <Text type="supporting" color="secondary">
-            © 2026 Chuỗi Ăn Vặt. Bảo lưu mọi quyền.
+            © 2026 OnePortal Báo giá. Bảo lưu mọi quyền.
           </Text>
         </VStack>
       </VStack>

@@ -22,3 +22,16 @@ export async function uploadPhoto(file, kind, signal) {
   if (!fileUrl) throw new Error('Máy chủ chưa trả về địa chỉ ảnh đã tải lên.');
   return { fileUrl, thumbnailUrl: photoAssetUrl(payload?.thumbnailUrl) || fileUrl };
 }
+
+export async function loadProtectedPhoto(value, signal) {
+  const safe = photoAssetUrl(value);
+  if (!safe || isDemoMode) return safe;
+  const expected = new URL(workspaceApiBase(), window.location.origin);
+  const url = new URL(safe, window.location.origin);
+  const prefix = expected.pathname + '/uploads/';
+  if (url.origin !== expected.origin || !url.pathname.startsWith(prefix)) return null;
+  const name = url.pathname.slice(prefix.length);
+  if (!/^(?:public-)?[a-f0-9]{32}\.(?:jpg|png|webp)$/.test(name)) return null;
+  const blob = await request('get', '/uploads/' + name, { signal, responseType: 'blob' });
+  return URL.createObjectURL(blob);
+}

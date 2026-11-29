@@ -1,8 +1,8 @@
 import axiosInstance from './axios';
 
 export const templateApi = {
-  getTemplates: async (params = {}) => {
-    const response = await axiosInstance.get('/templates', { params });
+  getTemplates: async (params = {}, { signal } = {}) => {
+    const response = await axiosInstance.get('/templates', { params, signal });
     return response.data?.value ?? response.data;
   },
 

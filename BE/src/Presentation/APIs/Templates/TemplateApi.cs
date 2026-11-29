@@ -17,11 +17,18 @@ public sealed class TemplateApi : IEndpoint
         var group = app.MapGroup("/api/v1/templates")
             .WithTags("Templates");
 
-        group.MapGet(string.Empty, async (string? category, Guid? categoryId, string? badge, string? search, bool? isActiveOnly, bool? isCommunity, ClaimsPrincipal user, ISender sender) =>
+        group.MapGet(string.Empty, async (string? category, Guid? categoryId, string? badge, string? search, bool? isActiveOnly,
+            bool? isCommunity, int? page, int? pageSize, bool? paged, ClaimsPrincipal user, ISender sender, CancellationToken ct) =>
         {
             var includeInactive = isActiveOnly == false && user.IsInRole("Admin");
-            var result = await sender.Send(new GetTemplatesQuery(category, categoryId, badge, search, !includeInactive, isCommunity));
-            return HandleResult(result, () => Results.Ok(result));
+            var pageNumber = Math.Clamp(page ?? 1, 1, 10000);
+            var size = Math.Clamp(pageSize ?? 24, 1, 100);
+            var usePaging = paged == true || page.HasValue || pageSize.HasValue;
+            var result = await sender.Send(new GetTemplatesQuery(category, categoryId, badge, search, !includeInactive, isCommunity,
+                usePaging ? (pageNumber - 1) * size : 0, usePaging ? size + (paged == true ? 1 : 0) : null), ct);
+            return HandleResult(result, () => paged == true
+                ? Results.Ok(Result.Success(new { Items = result.Value.Take(size), Page = pageNumber, HasMore = result.Value.Count > size }))
+                : Results.Ok(result));
         })
         .WithName("GetTemplates")
         .Produces<Result<List<TemplateSummaryResponse>>>(StatusCodes.Status200OK);

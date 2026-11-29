@@ -35,7 +35,9 @@ export default function PayrollPage() {
         <Panel title="Các kỳ lương"><Resource resource={periods}>{rows => <DataTable title="Các kỳ lương" rows={rows} columns={[
           { key: 'payDate', label: 'Ngày trả lương', render: row => <button className="text-link" onClick={() => { setCurrent(row.id); setPage(1); }}>{displayDate(row.payDate)}</button> },
           { key: 'status', label: 'Trạng thái', render: row => <Badge value={row.status} /> },
-          { key: 'actions', label: 'Thao tác', sort: false, render: row => actions[row.status] && <button className="button small" onClick={() => setEdit({ type: 'transition', row })}>{actions[row.status][1]}</button> },
+          { key: 'actions', label: 'Thao tác', sort: false, render: row => row.releaseBlockedReason
+            ? <span className="muted">{row.releaseBlockedReason}</span>
+            : actions[row.status] && <button className="button small" onClick={() => setEdit({ type: 'transition', row })}>{actions[row.status][1]}</button> },
         ]} />}</Resource></Panel>
         {current && <Panel title={'Bảng lương · ' + displayDate(current.payDate)} action={<button className="button small" disabled={exportAction.pending || !records.data?.length}
           onClick={() => void exportAction.run(signal => allPayslips(current.id, signal))}><Download />{exportAction.pending ? 'Đang xuất…' : 'Xuất CSV'}</button>}>

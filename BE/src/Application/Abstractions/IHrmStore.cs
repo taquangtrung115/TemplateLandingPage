@@ -50,6 +50,7 @@ public interface IHrmStore
     Task<Result<bool>> SaveLeavePolicyAsync(LeavePolicyInput Input, CancellationToken cancellationToken);
     Task<Result<IReadOnlyList<RequestView>>> ListManagerRequestsAsync(int? Page, CancellationToken cancellationToken);
     Task<Result<bool>> ReviewManagerRequestAsync(Guid Id, ReviewRequestInput Input, CancellationToken cancellationToken);
+    Task<Result<bool>> ReassignApprovalAsync(Guid Id, ReassignApprovalInput Input, CancellationToken cancellationToken);
     Task<Result<bool>> ReviewRequestAsync(Guid Id, ReviewRequestInput Input, CancellationToken cancellationToken);
     Task<Result<bool>> CancelRequestAsync(Guid Id, ReviewRequestInput Input, CancellationToken cancellationToken);
     Task<Result<Guid>> SaveVehicleAsync(Guid Id, VehicleInput Input, CancellationToken cancellationToken);
@@ -68,7 +69,7 @@ public interface IHrmStore
     Task<Result<Guid>> ApplyForJobAsync(CandidateInput Input, CancellationToken cancellationToken);
     Task<Result<bool>> SetCandidateStageAsync(Guid Id, CandidateStageInput Input, CancellationToken cancellationToken);
     Task<Result<Guid>> HireCandidateAsync(Guid Id, HireInput Input, CancellationToken cancellationToken);
-    Task<Result<IReadOnlyList<JobView>>> ListJobsAsync(string? Slug, bool Public, int? Page, CancellationToken cancellationToken);
+    Task<Result<IReadOnlyList<JobView>>> ListJobsAsync(string? slug, bool @public, int? page, bool demoPreview, CancellationToken cancellationToken);
     Task<Result<IReadOnlyList<CandidateView>>> ListCandidatesAsync(Guid? JobId, int? Page, CancellationToken cancellationToken);
     Task<Result<Guid>> SaveCycleAsync(Guid Id, CycleInput Input, CancellationToken cancellationToken);
     Task<Result<Guid>> SavePerformanceReviewAsync(Guid Id, PerformanceInput Input, bool Self, CancellationToken cancellationToken);

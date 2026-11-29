@@ -30,13 +30,14 @@ public sealed class PhotoUploadApi : IEndpoint
         return PhotoPrintResponse.From(result, context, StatusCodes.Status201Created);
     }
 
-    private static async Task<IResult> DownloadAsync(string fileName, bool? download, ISender sender, HttpContext context, CancellationToken cancellationToken)
+    private static async Task<IResult> DownloadAsync(string fileName, bool? download, string? preview, ISender sender, HttpContext context, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetPhotoFileQuery(fileName), cancellationToken);
+        var result = await sender.Send(new GetPhotoFileQuery(fileName, download == true ? null : preview), cancellationToken);
         if (result.IsFailure) return PhotoPrintResponse.From(result, context);
         var file = result.Value;
         context.Response.Headers["X-Content-Type-Options"] = "nosniff";
         context.Response.Headers.CacheControl = "private, no-store";
+        context.Response.Headers["Referrer-Policy"] = "no-referrer";
         if (file.Owner is not null) context.Response.RegisterForDispose(file.Owner);
         return Results.Stream(file.Content, file.ContentType, download == true ? fileName : null);
     }

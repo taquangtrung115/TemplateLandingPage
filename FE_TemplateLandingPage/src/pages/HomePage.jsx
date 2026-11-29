@@ -63,7 +63,7 @@ export default function HomePage() {
       setLoading(true);
       setTemplateLoadError(false);
       try {
-        const data = await templateApi.getTemplates({ isActiveOnly: true });
+        const data = await templateApi.getTemplates({ isActiveOnly: true, pageSize: 4 });
         if (isMounted) {
           setTemplates(Array.isArray(data) ? data.slice(0, 4) : []);
         }

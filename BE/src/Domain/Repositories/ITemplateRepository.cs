@@ -18,5 +18,7 @@ public interface ITemplateRepository : IRepositoryBase<Template, Guid>
         string? search = null,
         bool? isActiveOnly = null,
         bool? isCommunity = null,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        int offset = 0,
+        int? limit = null);
 }

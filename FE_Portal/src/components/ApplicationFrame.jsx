@@ -1,9 +1,18 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { readEmbeddedLocation } from '../routes/portal-routes';
 
 export default function ApplicationFrame({ app, src, onRouteChange }) {
   // #region Embedded document
   const frame = useRef(null);
+  const [loadedSrc, setLoadedSrc] = useState(null);
+  const [failedSrc, setFailedSrc] = useState(null);
+  const [retry, setRetry] = useState(0);
+
+  useEffect(() => {
+    if (!src || loadedSrc === src) return undefined;
+    const timer = window.setTimeout(() => setFailedSrc(src), 10000);
+    return () => window.clearTimeout(timer);
+  }, [src, loadedSrc, retry]);
 
   useEffect(() => {
     if (!onRouteChange || !app.origin) return;
@@ -26,10 +35,18 @@ export default function ApplicationFrame({ app, src, onRouteChange }) {
 
   return (
     <section className="portal-frame" aria-label={app.name}>
+      {failedSrc === src && <div className="portal-state" role="alert">
+        <p>Trang nhúng phản hồi chậm.</p>
+        <button type="button" onClick={() => { setFailedSrc(null); setLoadedSrc(null); setRetry(value => value + 1); }}>Thử tải lại</button>
+        {' '}<a href={src} target="_blank" rel="noopener noreferrer">Mở trực tiếp</a>
+      </div>}
       <iframe
+        key={retry}
         ref={frame}
         title={app.name}
         src={src}
+        onLoad={() => { setLoadedSrc(src); setFailedSrc(null); }}
+        onError={() => setFailedSrc(src)}
         sandbox={onRouteChange
           ? 'allow-scripts allow-forms allow-same-origin allow-downloads allow-popups allow-popups-to-escape-sandbox'
           : 'allow-scripts allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox'}

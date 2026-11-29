@@ -35,7 +35,7 @@ public class GetTemplatesQueryHandlerTests
             It.IsAny<string?>(),
             It.IsAny<bool?>(),
             It.IsAny<bool?>(),
-            It.IsAny<CancellationToken>()))
+            It.IsAny<CancellationToken>(), It.IsAny<int>(), It.IsAny<int?>()))
             .ReturnsAsync(ToSummaries(t1, t2));
 
         var query = new GetTemplatesQuery();
@@ -61,7 +61,7 @@ public class GetTemplatesQueryHandlerTests
             It.IsAny<string?>(),
             It.IsAny<bool?>(),
             It.IsAny<bool?>(),
-            It.IsAny<CancellationToken>()))
+            It.IsAny<CancellationToken>(), It.IsAny<int>(), It.IsAny<int?>()))
             .ReturnsAsync(ToSummaries(t1));
 
         var query = new GetTemplatesQuery(Category: "Wedding");
@@ -86,7 +86,7 @@ public class GetTemplatesQueryHandlerTests
             It.IsAny<string?>(),
             It.IsAny<bool?>(),
             It.IsAny<bool?>(),
-            It.IsAny<CancellationToken>()))
+            It.IsAny<CancellationToken>(), It.IsAny<int>(), It.IsAny<int?>()))
             .ReturnsAsync(new List<TemplateSummary>());
 
         var query = new GetTemplatesQuery();
@@ -113,7 +113,7 @@ public class GetTemplatesQueryHandlerTests
             null,
             null,
             null,
-            It.IsAny<CancellationToken>()))
+            It.IsAny<CancellationToken>(), It.IsAny<int>(), It.IsAny<int?>()))
             .ReturnsAsync(ToSummaries(t1));
 
         var query = new GetTemplatesQuery(CategoryId: catId);
@@ -140,7 +140,7 @@ public class GetTemplatesQueryHandlerTests
             null,
             null,
             null,
-            It.IsAny<CancellationToken>()))
+            It.IsAny<CancellationToken>(), It.IsAny<int>(), It.IsAny<int?>()))
             .ReturnsAsync(ToSummaries(t1));
 
         var query = new GetTemplatesQuery(Badge: "PREMIUM");
@@ -167,7 +167,7 @@ public class GetTemplatesQueryHandlerTests
             "Luxury",
             null,
             null,
-            It.IsAny<CancellationToken>()))
+            It.IsAny<CancellationToken>(), It.IsAny<int>(), It.IsAny<int?>()))
             .ReturnsAsync(ToSummaries(t1));
 
         var query = new GetTemplatesQuery(Search: "Luxury");
@@ -194,7 +194,7 @@ public class GetTemplatesQueryHandlerTests
             null,
             null,
             true,
-            It.IsAny<CancellationToken>()))
+            It.IsAny<CancellationToken>(), It.IsAny<int>(), It.IsAny<int?>()))
             .ReturnsAsync(ToSummaries(t1));
 
         var query = new GetTemplatesQuery(IsCommunity: true);
@@ -222,7 +222,7 @@ public class GetTemplatesQueryHandlerTests
             null,
             null,
             false,
-            It.IsAny<CancellationToken>()))
+            It.IsAny<CancellationToken>(), It.IsAny<int>(), It.IsAny<int?>()))
             .ReturnsAsync(ToSummaries(t1));
 
         var query = new GetTemplatesQuery(IsCommunity: false);
@@ -250,7 +250,7 @@ public class GetTemplatesQueryHandlerTests
             null,
             null,
             null,
-            It.IsAny<CancellationToken>()))
+            It.IsAny<CancellationToken>(), It.IsAny<int>(), It.IsAny<int?>()))
             .ReturnsAsync(ToSummaries(tOfficial, tCommunity));
 
         var query = new GetTemplatesQuery(IsCommunity: null);

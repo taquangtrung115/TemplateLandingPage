@@ -1,4 +1,7 @@
 {
+  "redirects": [
+    { "source": "/", "has": [{ "type": "host", "value": "virtual-fit-rosy.vercel.app" }], "destination": "/t/personal/", "permanent": false }
+  ],
   "framework": "vite",
   "headers": [{
     "source": "/((?!assets/|api/|t/[^/]+/api/).*)",

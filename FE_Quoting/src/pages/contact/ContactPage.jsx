@@ -96,7 +96,7 @@ export default function ContactPage() {
         <VStack gap={2} hAlign="center" style={{ textAlign: 'center' }}>
           <Heading level={1}>Hỗ trợ</Heading>
           <Text type="body" color="secondary">
-            Gửi yêu cầu hỗ trợ, phản hồi hoặc đóng góp ý kiến về hệ thống báo giá Chuỗi Ăn Vặt
+            Gửi yêu cầu hỗ trợ, phản hồi hoặc đóng góp ý kiến về hệ thống báo giá OnePortal Báo giá
           </Text>
         </VStack>
 

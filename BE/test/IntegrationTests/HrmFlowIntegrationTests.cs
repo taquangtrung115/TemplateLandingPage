@@ -16,13 +16,16 @@ public sealed class HrmFlowIntegrationTests(PostgresApiFixture fixture)
         var owner = await fixture.AddUserAsync(isPlatformAdmin: true);
         var lead = await fixture.AddUserAsync();
         var worker = await fixture.AddUserAsync();
+        var replacement = await fixture.AddUserAsync();
         using var admin = fixture.CreateClientFor(owner.Id, "User");
         using var manager = fixture.CreateClientFor(lead.Id, "User");
         using var staff = fixture.CreateClientFor(worker.Id, "User");
+        using var newApprover = fixture.CreateClientFor(replacement.Id, "User");
         var key = NewKey();
         var tenant = await CreateTenantAsync(admin, key, owner.Email);
         await AddMemberAsync(tenant, lead.Id);
         await AddMemberAsync(tenant, worker.Id);
+        await AddMemberAsync(tenant, replacement.Id);
         var root = Root(key);
         var org = await GetAsync(admin, root + "/admin/org");
         var branchId = org.GetProperty("branches")[0].GetProperty("id").GetGuid();
@@ -31,6 +34,8 @@ public sealed class HrmFlowIntegrationTests(PostgresApiFixture fixture)
         var day = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(5));
         var employeeId = await SaveEmployeeAsync(admin, root, branchId, departmentId, positionId, worker.Id, worker.Email, "H-STAFF", day.AddDays(-20));
         var managerId = await SaveEmployeeAsync(admin, root, branchId, departmentId, positionId, lead.Id, lead.Email, "H-LEAD", day.AddDays(-20));
+        var replacementId = await SaveEmployeeAsync(admin, root, branchId, departmentId, positionId,
+            replacement.Id, replacement.Email, "H-REPLACEMENT", day.AddDays(-20));
         await fixture.WithTenantDatabaseAsync(tenant, "hrm", async db =>
         {
             var employee = await db.HrmEmployees.SingleAsync(row => row.Id == employeeId);
@@ -64,10 +69,13 @@ public sealed class HrmFlowIntegrationTests(PostgresApiFixture fixture)
         Assert.Equal(HttpStatusCode.Forbidden, (await admin.PostAsJsonAsync(proxyPath, input)).StatusCode);
         var managerReview = root + $"/me/approvals/{requestId}";
         Assert.Equal(HttpStatusCode.NotFound, (await staff.PutAsJsonAsync(managerReview, new { decision = "Approved", expectedRevision = 1 })).StatusCode);
-        await ValueAsync(await manager.PutAsJsonAsync(managerReview, new { decision = "Approved", expectedRevision = 1 }));
+        await ValueAsync(await admin.PutAsJsonAsync(root + $"/admin/requests/{requestId}/approver",
+            new { employeeId = replacementId, reason = "Quản lý cũ nghỉ phép", expectedRevision = 1 }));
+        Assert.Equal(HttpStatusCode.NotFound, (await manager.PutAsJsonAsync(managerReview, new { decision = "Approved", expectedRevision = 2 })).StatusCode);
+        await ValueAsync(await newApprover.PutAsJsonAsync(managerReview, new { decision = "Approved", expectedRevision = 2 }));
         var balance = root + $"/admin/leaves/balances?year={day.Year}";
         Assert.Equal(0, Assert.Single((await GetAsync(admin, balance)).EnumerateArray()).GetProperty("compensatoryUsedDays").GetDecimal());
-        await ValueAsync(await admin.PutAsJsonAsync(review, new { decision = "Approved", expectedRevision = 2 }));
+        await ValueAsync(await admin.PutAsJsonAsync(review, new { decision = "Approved", expectedRevision = 3 }));
         var final = Assert.Single((await GetAsync(admin, balance)).EnumerateArray());
         Assert.Equal(1, final.GetProperty("compensatoryUsedDays").GetDecimal());
         Assert.Equal(0, final.GetProperty("usedDays").GetDecimal());
@@ -264,6 +272,7 @@ public sealed class HrmFlowIntegrationTests(PostgresApiFixture fixture)
         await ValueAsync(await admin.PostAsJsonAsync(root + "/admin/recruitment/jobs", new { slug = "hr-specialist", title = "HR specialist",
             description = "Run people operations", branchId, departmentId, status = "Published", deadline = today.AddDays(20) }));
         Assert.Equal("hr-specialist", Assert.Single((await GetAsync(guest, root + "/careers/jobs")).EnumerateArray()).GetProperty("slug").GetString());
+        Assert.Equal(HttpStatusCode.NotFound, (await guest.GetAsync(root + "/careers/jobs?demo=true")).StatusCode);
         var candidate = (await ValueAsync(await guest.PostAsJsonAsync(root + "/careers/apply", new { slug = "hr-specialist", fullName = "Candidate Test",
             email = "candidate@example.test", phone = "0900000000", resumeUrl = "https://example.test/cv" }))).GetGuid();
         var expectedRevision = 1;

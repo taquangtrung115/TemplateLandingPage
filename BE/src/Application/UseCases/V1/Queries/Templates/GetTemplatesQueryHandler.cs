@@ -24,7 +24,9 @@ public sealed class GetTemplatesQueryHandler : IQueryHandler<GetTemplatesQuery, 
             request.Search,
             request.IsActiveOnly,
             request.IsCommunity,
-            cancellationToken);
+            cancellationToken,
+            request.Offset,
+            request.Limit);
 
         var response = (templates ?? new List<TemplateSummary>()).Select(t => new TemplateSummaryResponse(
             t.Id,

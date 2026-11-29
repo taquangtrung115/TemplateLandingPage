@@ -30,6 +30,7 @@ import {
   DocumentDuplicateIcon, ArrowPathIcon, PencilSquareIcon, TrashIcon,
 } from '@heroicons/react/24/outline';
 import { quotationApi } from '../../api/quotationApi';
+import { useAuth } from '../../contexts/AuthContext';
 import {
   QuotationStatusBadge,
   ProductCategoryBadge,
@@ -41,6 +42,7 @@ export default function QuotationDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const toast = useToast();
+  const { isAdmin } = useAuth();
 
   const [quotation, setQuotation] = useState(null);
   const [previewHtml, setPreviewHtml] = useState('');
@@ -206,7 +208,7 @@ export default function QuotationDetailPage() {
               )}
               <Text type="label" weight="bold">{row.productName}</Text>
               <div style={{ fontSize: 11, color: 'var(--color-text-secondary)', marginTop: 4 }}>
-                {row.description || 'Sản phẩm chuẩn Chuỗi Ăn Vặt'}
+                {row.description || 'Sản phẩm chuẩn OnePortal Báo giá'}
               </div>
             </div>
           }
@@ -368,7 +370,7 @@ export default function QuotationDetailPage() {
               onClick={() => handleOpenStatusConfirm('Sent')}
             />
           )}
-          {quotation.status === 'Sent' && (
+          {quotation.status === 'Sent' && isAdmin && (
             <>
               <ActionButton
                 actionType="success"

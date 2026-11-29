@@ -9,15 +9,19 @@ using OnePortal.Domain.Entities.Hrm;
 public sealed partial class HrmStore
 {
     #region Queries
-    public async Task<Result<IReadOnlyList<JobView>>> ListJobsAsync(string? slug, bool @public, int? page, CancellationToken ct)
+    public async Task<Result<IReadOnlyList<JobView>>> ListJobsAsync(string? slug, bool @public, int? page, bool demoPreview, CancellationToken ct)
     {
         if (!CanAccess(@public ? Access.Public : Access.Admin)) return Denied<IReadOnlyList<JobView>>();
         var today = Today;
+        var preview = @public && demoPreview;
+        if (preview && !await database.Tenants.AsNoTracking().AnyAsync(row => row.Id == database.CurrentTenantId && row.Key == "personal", ct))
+            return Missing<IReadOnlyList<JobView>>();
         var jobs = from row in database.HrmJobPostings.AsNoTracking()
                    join department in database.HrmDepartments.AsNoTracking() on row.DepartmentId equals department.Id
                    join branch in database.HrmBranches.AsNoTracking() on row.BranchId equals branch.Id
-                   where (slug == null || row.Slug == slug) && (!@public || !row.IsDemo && row.Status == "Published"
-                        && (row.Deadline == null || row.Deadline >= today) && branch.IsActive && department.IsActive)
+                   where (slug == null || row.Slug == slug) && (!@public || branch.IsActive && department.IsActive
+                        && (preview ? row.IsDemo && row.Slug.StartsWith("demo-job-")
+                            : !row.IsDemo && row.Status == "Published" && (row.Deadline == null || row.Deadline >= today)))
                    orderby row.Deadline, row.Id
                    select new JobView(row.Id, row.Slug, row.Title, row.Description, row.DepartmentId, department.Name,
                        row.BranchId, branch.Name, row.Deadline, row.Status, row.Revision);

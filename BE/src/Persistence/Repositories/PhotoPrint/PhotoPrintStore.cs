@@ -39,6 +39,27 @@ public sealed partial class PhotoPrintStore(ApplicationDbContext database, IRequ
         (IsHttps(value) || Regex.IsMatch(value, "^/(?:assets/|api/v1/photoprint/uploads/|t/[a-z0-9-]+/api/v1/photoprint/uploads/)[a-zA-Z0-9_.-]+$")));
     private static (int Page, int Size) Paging(int page, int size) => (Math.Clamp(page, 1, 100_000), Math.Clamp(size, 1, 100));
 
+    public Task<bool> IsPublishedUploadAsync(string fileName, CancellationToken cancellationToken)
+    {
+        if (_scope.TenantId is not Guid tenantId || _scope.AppKey != "photoprint") return Task.FromResult(false);
+        var path = "%/api/v1/photoprint/uploads/" + fileName;
+        return _database.Database.SqlQuery<bool>($"""
+            SELECT EXISTS (
+                SELECT 1 FROM photo."Categories" WHERE "TenantId"={tenantId} AND "IsActive" AND NOT "IsDeleted" AND "ImageUrl" LIKE {path}
+                UNION ALL
+                SELECT 1 FROM photo."Products" p WHERE p."TenantId"={tenantId} AND p."IsActive" AND NOT p."IsDeleted"
+                    AND (p."ThumbnailUrl" LIKE {path} OR EXISTS (
+                        SELECT 1 FROM jsonb_array_elements_text(p."GalleryJson") AS image(url) WHERE image.url LIKE {path}))
+                UNION ALL
+                SELECT 1 FROM photo."Demos" WHERE "TenantId"={tenantId} AND "IsActive" AND NOT "IsDeleted"
+                    AND ("PreviewImageUrl" LIKE {path} OR "TextureImageUrl" LIKE {path})
+                UNION ALL
+                SELECT 1 FROM photo."ContactConfigs" WHERE "TenantId"={tenantId}
+                    AND (("MessengerEnabled" AND "MessengerQrImageUrl" LIKE {path}) OR ("ZaloEnabled" AND "ZaloQrImageUrl" LIKE {path}))
+            ) AS "Value"
+            """).SingleAsync(cancellationToken);
+    }
+
     private async Task<Result<object>> SaveAsync(Func<object> response, CancellationToken cancellationToken)
     {
         try { await _database.SaveChangesAsync(cancellationToken); }

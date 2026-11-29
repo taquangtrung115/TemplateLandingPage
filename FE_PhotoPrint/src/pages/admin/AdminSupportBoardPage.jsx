@@ -3,12 +3,11 @@ import { useCallback, useState } from 'react';
 import { UiverseBadge, UiverseButton, UiverseCard, UiverseInput } from '@oneportal/uiverse-ui';
 import { photoSupportApi } from '../../api/photoSupportApi';
 import { Priorities, TicketStates } from '../../models/photoPrint';
-import { photoAssetUrl } from '../../api/photoUploadApi';
 import useRequest from '../../hooks/useRequest';
 import useDebounce from '../../hooks/useDebounce';
 import PageHeading from '../../components/common/PageHeading';
 import RequestState from '../../components/common/RequestState';
-import PhotoImage from '../../components/common/PhotoImage';
+import ProtectedPhoto from '../../components/common/ProtectedPhoto';
 import Pagination from '../../components/common/Pagination';
 import StateEditor from './StateEditor';
 
@@ -48,9 +47,7 @@ export default function AdminSupportBoardPage() {
       onClose={() => setSelected(null)} onChanged={() => { setSelected(null); tickets.reload(); }} onConflict={tickets.reload}>
       <div><h3>{selected.topic}</h3><p>{selected.fullName} · {selected.phone}{selected.email && ' · ' + selected.email}</p>
         {selected.orderCode && <p>Đơn in: {selected.orderCode}</p>}<p className="whitespace-pre-wrap">{selected.message}</p></div>
-      {photoAssetUrl(selected.attachmentUrl) && <a href={photoAssetUrl(selected.attachmentUrl)} target="_blank" rel="noreferrer">
-        <PhotoImage src={selected.attachmentUrl} className="admin-preview" alt="Ảnh khách đính kèm" />
-      </a>}
+      <ProtectedPhoto src={selected.attachmentUrl} className="admin-preview" alt="Ảnh khách đính kèm" />
     </StateEditor>}
   </>;
 }

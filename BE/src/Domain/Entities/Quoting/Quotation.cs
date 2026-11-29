@@ -248,7 +248,7 @@ public sealed class Quotation : AggregateRoot<Guid>, IAuditableEntity, ISoftDele
         TotalAmount = Math.Max(0, taxable + TaxAmount);
     }
 
-    public void ChangeStatus(string newStatus, Guid userId, string? reason)
+    public void ChangeStatus(string newStatus, Guid userId, string? reason, string? snapshotJson = null)
     {
         if (string.IsNullOrWhiteSpace(newStatus))
         {
@@ -269,7 +269,7 @@ public sealed class Quotation : AggregateRoot<Guid>, IAuditableEntity, ISoftDele
 
         var desc = $"Chuyển trạng thái từ {oldStatus} sang {normalizedStatus}" +
                    (!string.IsNullOrWhiteSpace(reason) ? $". Lý do: {reason.Trim()}" : "");
-        AddHistory("StatusChanged", desc, null, userId);
+        AddHistory("StatusChanged", desc, snapshotJson, userId);
     }
 
     public void AddHistory(string action, string description, string? snapshotJson, Guid userId)
