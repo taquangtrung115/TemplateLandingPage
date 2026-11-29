@@ -5,7 +5,7 @@ using OnePortal.Application.Abstractions;
 using OnePortal.Contract.Abstractions.Shared;
 using OnePortal.Domain.Entities.Restaurant;
 
-public sealed partial class RestaurantStore(ApplicationDbContext database, IRequestActor actor) : IRestaurantStore
+public sealed partial class RestaurantStore(ApplicationDbContext database, IRequestActor actor, TimeProvider time) : IRestaurantStore
 {
     #region Write transaction
     private Task<Result<T>> WriteAsync<T>(Func<Task<Result<T>>> change, CancellationToken ct) =>
@@ -45,6 +45,6 @@ public sealed partial class RestaurantStore(ApplicationDbContext database, IRequ
     private static bool TryEnum<T>(string? value, out T result) where T : struct, Enum =>
         Enum.TryParse(value, true, out result) && string.Equals(value, result.ToString(), StringComparison.OrdinalIgnoreCase);
     private static DateTime LocalMidnightUtc(DateOnly date) => new DateTimeOffset(date.ToDateTime(TimeOnly.MinValue), LocalOffset).UtcDateTime;
-    private static DateOnly LocalToday() => DateOnly.FromDateTime(DateTime.UtcNow.Add(LocalOffset));
+    private DateTime UtcNow => time.GetUtcNow().UtcDateTime;
     #endregion
 }

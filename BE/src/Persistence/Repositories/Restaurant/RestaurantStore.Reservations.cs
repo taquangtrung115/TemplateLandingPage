@@ -88,8 +88,8 @@ public sealed partial class RestaurantStore
                     existing.Phone == phone && existing.Guests == input.Guests && existing.Note == note
                     ? Result.Success(GuestView(existing)) : Conflict<GuestReservationView>("Mã yêu cầu đã được sử dụng.");
 
-            var now = DateTime.UtcNow;
-            if (start <= now || input.Date > LocalToday().AddDays(60))
+            var now = UtcNow;
+            if (start <= now || input.Date > DateOnly.FromDateTime(now.Add(LocalOffset)).AddDays(60))
                 return Invalid<GuestReservationView>("Chọn một khung giờ trong 60 ngày tới.");
 
             var profile = await LoadProfileAsync(ct);
@@ -136,7 +136,7 @@ public sealed partial class RestaurantStore
             if (row.Status != expected || row.DiningTableId != input.ExpectedDiningTableId || !CanChange(expected, next))
                 return Conflict<ReservationView>("Lượt đặt đã thay đổi hoặc không thể chuyển trạng thái này.");
 
-            var now = DateTime.UtcNow;
+            var now = UtcNow;
             if (next == ReservationStatus.Confirmed)
             {
                 if (row.EndsAtUtc <= now) return Conflict<ReservationView>("Khung giờ này đã kết thúc.");
@@ -186,6 +186,6 @@ public sealed partial class RestaurantStore
 
     private static ReservationView ReservationView(TableReservation row, string? tableCode) =>
         new(row.Id, row.Code, row.Name, row.Phone, row.Note, row.Guests, row.StartsAtUtc, row.EndsAtUtc,
-            row.Status.ToString(), row.DiningTableId, tableCode);
+            row.Status.ToString(), row.DiningTableId, tableCode, row.IsWalkIn);
     #endregion
 }

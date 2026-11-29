@@ -2,6 +2,7 @@ import { client } from "./client";
 export const tenantApi = {
   login: (email, password) => client.post("/auth/login", { email, password }),
   me: (signal) => client.get("/auth/me", { signal }),
+  audit: (filters, signal) => client.get("/platform/tenants/audit", { params: filters, signal }),
   list: (page = 1, signal, search = "") =>
     client.get("/platform/tenants", {
       params: { page, pageSize: 20, search },

@@ -54,6 +54,14 @@ public sealed class TenantWorkflowIntegrationTests(PostgresApiFixture fixture)
         removeOverride.EnsureSuccessStatusCode();
         using var restored = await user.GetAsync(Root(tenant, "quoting") + "/context");
         (await ValueAsync(restored)).GetProperty("role").GetString().Should().Be("Admin");
+        var auditEndpoint = "/api/v1/platform/tenants/audit?tenantKey=" + tenant.Key;
+        using var hiddenAudit = await user.GetAsync(auditEndpoint);
+        hiddenAudit.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        using var audit = await admin.GetAsync(auditEndpoint + "&action=ApplicationRoleChanged");
+        var entry = Assert.Single((await ValueAsync(audit)).GetProperty("items").EnumerateArray());
+        entry.GetProperty("actorUserId").GetGuid().Should().Be(owner.Id);
+        entry.GetProperty("subjectUserId").GetGuid().Should().Be(person.Id);
+        entry.GetProperty("newValue").GetString().Should().Contain("User");
     }
 
     [Fact]
@@ -90,6 +98,9 @@ public sealed class TenantWorkflowIntegrationTests(PostgresApiFixture fixture)
         delete.EnsureSuccessStatusCode();
         using var missing = await admin.GetAsync(platform);
         missing.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var audit = await admin.GetAsync("/api/v1/platform/tenants/audit?tenantKey=" + tenant.Key);
+        var actions = (await ValueAsync(audit)).GetProperty("items").EnumerateArray().Select(item => item.GetProperty("action").GetString());
+        actions.Should().Contain(["WorkspaceCreated", "ApplicationDisabled", "ApplicationPurged", "WorkspaceDeleted"]);
         using var account = await admin.GetAsync("/api/v1/auth/me");
         account.EnsureSuccessStatusCode();
     }

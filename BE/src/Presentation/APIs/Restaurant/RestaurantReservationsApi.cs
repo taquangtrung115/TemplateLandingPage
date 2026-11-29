@@ -14,6 +14,13 @@ public sealed class RestaurantReservationsApi : IEndpoint
     {
         var group = app.MapGroup("/api/v1/restaurant/admin").WithTags("Restaurant reservations")
             .RequireAuthorization(AuthorizationPolicies.AdminOnly);
+        group.MapGet("/floor", async (ISender sender, HttpContext context, CancellationToken ct) =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            return RestaurantResponse.From(await sender.Send(new GetRestaurantFloorQuery(), ct), context);
+        });
+        group.MapPost("/floor/walk-ins", async (SeatWalkInInput input, ISender sender, HttpContext context, CancellationToken ct) =>
+            RestaurantResponse.From(await sender.Send(new SeatWalkInCommand(input), ct), context));
         group.MapGet("/reservations", async (DateOnly? date, string? status, int? page, ISender sender, HttpContext context, CancellationToken ct) =>
             RestaurantResponse.From(await sender.Send(new GetReservationsQuery(date, status, page ?? 1), ct), context));
 

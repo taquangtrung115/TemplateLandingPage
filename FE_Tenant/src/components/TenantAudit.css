@@ -1,0 +1,10 @@
+.tenant-audit { display: grid; gap: 16px; min-width: 0; }
+.tenant-audit-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.tenant-audit-select { display: grid; gap: 5px; font-weight: 600; }
+.tenant-audit-select select { min-height: 38px; max-width: 100%; font: inherit; border: 1px solid #bbc6bf; border-radius: 8px; background: white; padding: 0 8px; }
+.tenant-audit-list { list-style: none; padding: 0; margin: 0; }
+.tenant-audit-list li { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; padding-block: 14px; border-top: 1px solid #d8ddd9; overflow-wrap: anywhere; }
+.tenant-audit-list p, .tenant-audit-list dl, .tenant-audit-list dd { margin: 4px 0 0; }
+.tenant-audit-list dl div { display: flex; gap: 8px; }
+.tenant-audit-list dt { font-weight: 600; }
+.tenant-audit-list dd { margin: 0; }

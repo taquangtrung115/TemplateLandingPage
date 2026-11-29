@@ -4,3 +4,7 @@ public sealed record TravelGuideInput(string Name, string Bio, string Languages,
 public sealed record TravelDepartureInput(Guid TourId, Guid? GuideId, DateTimeOffset StartsAt, DateTimeOffset EndsAt, int Capacity, bool IsOpen);
 public sealed record TravelGuideBlockInput(Guid GuideId, DateTimeOffset StartsAt, DateTimeOffset EndsAt, string Reason);
 public sealed record TravelPaymentReview(string Note, bool IsRefunded);
+public sealed record DepartureReadinessView(Guid Id, string Title, string Mode, string TimeZone, DateTime StartsAtUtc,
+    int Capacity, int ConfirmedGuests, int HeldGuests, string? GuideName, IReadOnlyList<string> Attention);
+public sealed record TravelManifestGuest(string Code, string Name, string Phone, int Guests, string? GuideName);
+public sealed record TravelManifestView(string Title, string MeetingPoint, DateTime StartsAtUtc, string TimeZone, IReadOnlyList<TravelManifestGuest> Groups);

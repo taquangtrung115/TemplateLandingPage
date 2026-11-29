@@ -23,6 +23,17 @@ public sealed class TravelOperationsApi : IEndpoint
         group.MapGet("/guides/{guideId:guid}/schedule", async (Guid guideId, DateTimeOffset from, DateTimeOffset to, ISender sender, HttpContext context, CancellationToken ct) =>
             TravelResponse.From(await sender.Send(new GetGuideScheduleQuery(guideId, from, to), ct), context));
 
+        group.MapGet("/departure-readiness", async (int? days, int? page, ISender sender, HttpContext context, CancellationToken ct) =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            return TravelResponse.From(await sender.Send(new GetDepartureReadinessQuery(days ?? 7, page ?? 1), ct), context);
+        });
+        group.MapGet("/departures/{id:guid}/manifest", async (Guid id, ISender sender, HttpContext context, CancellationToken ct) =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            return TravelResponse.From(await sender.Send(new GetTravelManifestQuery(id), ct), context);
+        });
+
         group.MapPost("/tours", async (TourInput input, ISender sender, HttpContext context, CancellationToken ct) =>
             TravelResponse.From(await sender.Send(new SaveTravelTourCommand(null, input), ct), context));
 

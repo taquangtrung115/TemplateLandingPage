@@ -23,7 +23,8 @@ public sealed class TenantArchitectureTests
     [Fact]
     public void EveryDomainEntity_IsTenantOwned_OrAnExplicitGlobalIdentity()
     {
-        var globals = new[] { typeof(User), typeof(Tenant), typeof(PlatformApplication), typeof(SystemSeedHistory) };
+        // Platform audit entries are readable only through PlatformAdmin and survive workspace deletion.
+        var globals = new[] { typeof(User), typeof(Tenant), typeof(PlatformApplication), typeof(SystemSeedHistory), typeof(TenantAuditEvent) };
         var entities = typeof(User).Assembly.GetTypes().Where(type => type.IsClass && !type.IsAbstract && type.Namespace?.StartsWith("OnePortal.Domain.Entities", StringComparison.Ordinal) == true
             && type.GetProperty("Id") is not null);
         foreach (var entity in entities)

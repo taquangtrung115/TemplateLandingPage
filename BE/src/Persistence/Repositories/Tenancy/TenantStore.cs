@@ -11,7 +11,7 @@ using OnePortal.Contract.Abstractions.Shared;
 using OnePortal.Domain.Entities.Tenancy;
 using OnePortal.Persistence.Initialization;
 
-public sealed partial class TenantStore(ApplicationDbContext database) : ITenantStore
+public sealed partial class TenantStore(ApplicationDbContext database, IRequestActor? actor = null) : ITenantStore
 {
     #region Queries
     public async Task<IReadOnlyList<TenantDto>> SearchAsync(int page, int pageSize, CancellationToken cancellationToken, string? search = null)
@@ -94,6 +94,7 @@ public sealed partial class TenantStore(ApplicationDbContext database) : ITenant
         }
         var tenant = Tenant.Create(key, name);
         database.Tenants.Add(tenant);
+        Audit(database, tenant.Id, tenant.Key, "WorkspaceCreated", after: tenant.Name);
         try { await database.SaveChangesAsync(cancellationToken); }
         catch (DbUpdateException error) when (error.InnerException is PostgresException { SqlState: "23505" })
         { return Result.Failure<TenantDto>(TenancyErrors.Conflict); }
@@ -102,19 +103,33 @@ public sealed partial class TenantStore(ApplicationDbContext database) : ITenant
             await using var scoped = NewScope(tenant.Id, appKey);
             scoped.TenantApplications.Add(TenantApplication.Create(tenant.Id, appKey));
             if (adminId.HasValue) scoped.TenantMemberships.Add(TenantMembership.Create(tenant.Id, adminId.Value, appKey, "Admin"));
+            Audit(scoped, tenant.Id, tenant.Key, "ApplicationConfigured", appKey, adminId, after: AppAccess(true, false));
             await scoped.SaveChangesAsync(cancellationToken);
             await DatabaseInitializer.ProvisionAsync(scoped, cancellationToken);
         }
         return Result.Success(await DescribeAsync(tenant.Id, cancellationToken));
     }
 
-    public async Task<Result<TenantDto>> UpdateAsync(Guid tenantId, string name, bool isActive, CancellationToken cancellationToken)
-    {
-        var tenant = await database.Tenants.SingleOrDefaultAsync(tenant => tenant.Id == tenantId, cancellationToken);
-        if (tenant is null) return Result.Failure<TenantDto>(TenancyErrors.NotFound);
-        tenant.Update(name, isActive); await database.SaveChangesAsync(cancellationToken);
-        return Result.Success(await DescribeAsync(tenantId, cancellationToken));
-    }
+    public Task<Result<TenantDto>> UpdateAsync(Guid tenantId, string name, bool isActive, CancellationToken cancellationToken) =>
+        database.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            database.ChangeTracker.Clear();
+            await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+            var rows = await database.Tenants.FromSqlInterpolated($"SELECT * FROM platform.\"Tenants\" WHERE \"Id\" = {tenantId} FOR UPDATE")
+                .ToListAsync(cancellationToken);
+            var tenant = rows.SingleOrDefault();
+            if (tenant is null) return Result.Failure<TenantDto>(TenancyErrors.NotFound);
+            var previousName = tenant.Name;
+            var wasActive = tenant.IsActive;
+            tenant.Update(name, isActive);
+            if (wasActive != tenant.IsActive)
+                Audit(database, tenantId, tenant.Key, isActive ? "WorkspaceUnlocked" : "WorkspaceLocked");
+            if (previousName != tenant.Name)
+                Audit(database, tenantId, tenant.Key, "WorkspaceRenamed", before: previousName, after: tenant.Name);
+            await database.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return Result.Success(await DescribeAsync(tenantId, cancellationToken));
+        });
 
     public async Task<Result<TenantDto>> ConfigureApplicationAsync(Guid tenantId, string appKey, bool isEnabled, bool allowSelfRegistration, CancellationToken cancellationToken)
     {
@@ -124,8 +139,13 @@ public sealed partial class TenantStore(ApplicationDbContext database) : ITenant
             scoped.ChangeTracker.Clear();
             await using var transaction = await scoped.Database.BeginTransactionAsync(cancellationToken);
             await LockApplicationAsync(scoped, tenantId, appKey, cancellationToken);
-            if (!await scoped.Tenants.AnyAsync(tenant => tenant.Id == tenantId, cancellationToken)) return false;
+            var key = await scoped.Tenants.AsNoTracking().Where(tenant => tenant.Id == tenantId).Select(tenant => tenant.Key).SingleOrDefaultAsync(cancellationToken);
+            if (key is null) return false;
             var application = await scoped.TenantApplications.SingleOrDefaultAsync(application => application.AppKey == appKey, cancellationToken);
+            if (application is null || application.IsEnabled != isEnabled || application.AllowSelfRegistration != allowSelfRegistration)
+                Audit(scoped, tenantId, key, "ApplicationConfigured", appKey,
+                    before: application is null ? null : AppAccess(application.IsEnabled, application.AllowSelfRegistration),
+                    after: AppAccess(isEnabled, allowSelfRegistration));
             if (application is null) { application = TenantApplication.Create(tenantId, appKey); scoped.TenantApplications.Add(application); }
             application.Configure(isEnabled, allowSelfRegistration);
             await scoped.SaveChangesAsync(cancellationToken);
@@ -152,12 +172,16 @@ public sealed partial class TenantStore(ApplicationDbContext database) : ITenant
             if (!await scoped.TenantApplications.AnyAsync(application => application.AppKey == appKey && application.IsEnabled, cancellationToken))
                 return Result.Failure<TenantMemberDto>(TenancyErrors.NotFound);
             var membership = await scoped.TenantMemberships.SingleOrDefaultAsync(membership => membership.AppKey == appKey && membership.UserId == user.Id, cancellationToken);
-            var wasAdmin = membership is null
-                ? await scoped.TenantWorkspaceMemberships.AnyAsync(entry => entry.UserId == user.Id && entry.Role == "Admin", cancellationToken)
-                : membership is { IsActive: true, Role: "Admin" };
+            var inheritedRole = membership is null ? await scoped.TenantWorkspaceMemberships.AsNoTracking()
+                .Where(entry => entry.UserId == user.Id).Select(entry => entry.Role).SingleOrDefaultAsync(cancellationToken) : null;
+            var wasAdmin = inheritedRole == "Admin" || membership is { IsActive: true, Role: "Admin" };
             if (user.IsActive && wasAdmin && (!isActive || role != "Admin")
                 && !await HasOtherAdminAsync(scoped, tenantId, appKey, user.Id, cancellationToken))
                 return Result.Failure<TenantMemberDto>(TenancyErrors.LastAdmin);
+            if (membership is null || membership.Role != role || membership.IsActive != isActive)
+                await AuditAsync(scoped, tenantId, "ApplicationRoleChanged", cancellationToken, appKey, user.Id,
+                    membership is null ? InheritedAccess(inheritedRole) : MemberAccess(membership.Role, membership.IsActive),
+                    MemberAccess(role, isActive));
             if (membership is null) { membership = TenantMembership.Create(tenantId, user.Id, appKey, role); scoped.TenantMemberships.Add(membership); }
             membership.Update(role, isActive);
             await scoped.SaveChangesAsync(cancellationToken); await transaction.CommitAsync(cancellationToken);
@@ -168,12 +192,22 @@ public sealed partial class TenantStore(ApplicationDbContext database) : ITenant
     public async Task<Result<RegistrationSettingsDto>> ConfigureRegistrationAsync(Guid tenantId, string appKey, bool allowSelfRegistration, CancellationToken cancellationToken)
     {
         await using var scoped = NewScope(tenantId, appKey);
-        var application = await scoped.TenantApplications.SingleOrDefaultAsync(application => application.AppKey == appKey && application.IsEnabled && application.ProvisioningStatus == "Ready", cancellationToken);
-        var tenantName = await scoped.Tenants.AsNoTracking().Where(tenant => tenant.Id == tenantId && tenant.IsActive).Select(tenant => tenant.Name).SingleOrDefaultAsync(cancellationToken);
-        if (application is null || tenantName is null) return Result.Failure<RegistrationSettingsDto>(TenancyErrors.NotFound);
-        application.Configure(application.IsEnabled, allowSelfRegistration);
-        await scoped.SaveChangesAsync(cancellationToken);
-        return Result.Success(new RegistrationSettingsDto(tenantName, appKey, allowSelfRegistration));
+        return await scoped.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            scoped.ChangeTracker.Clear();
+            await using var transaction = await scoped.Database.BeginTransactionAsync(cancellationToken);
+            await LockApplicationAsync(scoped, tenantId, appKey, cancellationToken);
+            var application = await scoped.TenantApplications.SingleOrDefaultAsync(application => application.AppKey == appKey && application.IsEnabled && application.ProvisioningStatus == "Ready", cancellationToken);
+            var tenant = await scoped.Tenants.AsNoTracking().Where(row => row.Id == tenantId && row.IsActive).SingleOrDefaultAsync(cancellationToken);
+            if (application is null || tenant is null) return Result.Failure<RegistrationSettingsDto>(TenancyErrors.NotFound);
+            if (application.AllowSelfRegistration != allowSelfRegistration)
+                Audit(scoped, tenantId, tenant.Key, "ApplicationConfigured", appKey,
+                    before: AppAccess(true, application.AllowSelfRegistration), after: AppAccess(true, allowSelfRegistration));
+            application.Configure(application.IsEnabled, allowSelfRegistration);
+            await scoped.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return Result.Success(new RegistrationSettingsDto(tenant.Name, appKey, allowSelfRegistration));
+        });
     }
 
     public async Task<Result<TenantMemberDto>> CreateMemberAsync(Guid tenantId, string appKey, string email, string fullName, string passwordHash, string role, CancellationToken cancellationToken)
@@ -187,6 +221,7 @@ public sealed partial class TenantStore(ApplicationDbContext database) : ITenant
         var user = User.Create(email, passwordHash, fullName, "User");
         scoped.Users.Add(user);
         scoped.TenantMemberships.Add(TenantMembership.Create(tenantId, user.Id, appKey, role));
+        await AuditAsync(scoped, tenantId, "ApplicationRoleChanged", cancellationToken, appKey, user.Id, after: role);
         try { await scoped.SaveChangesAsync(cancellationToken); }
         catch (DbUpdateException error) when (error.InnerException is PostgresException { SqlState: "23505" })
         { return Result.Failure<TenantMemberDto>(new Error("Tenancy.AccountConflict", "Email đã có tài khoản. Hãy chọn Tài khoản đã có để cấp quyền.")); }

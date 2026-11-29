@@ -1,4 +1,4 @@
-export const paths = { overview: "/overview", tenants: "/tenants", automation: "/automation" };
+export const paths = { overview: "/overview", tenants: "/tenants", automation: "/automation", audit: "/audit" };
 
 export function tenantPath(key, section, appKey) {
   const suffix = { members: "members", settings: "settings", store: "apps" }[section];

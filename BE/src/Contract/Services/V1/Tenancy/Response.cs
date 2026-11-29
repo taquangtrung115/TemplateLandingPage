@@ -1,5 +1,9 @@
 namespace OnePortal.Contract.Services.V1.Tenancy;
 
+public sealed record TenantAuditItem(Guid Id, string TenantKey, string Action, string? AppKey, Guid? ActorUserId,
+    string? ActorName, Guid? SubjectUserId, string? SubjectName, string? PreviousValue, string? NewValue, DateTime OccurredAtUtc);
+public sealed record TenantAuditPage(IReadOnlyList<TenantAuditItem> Items, bool HasMore);
+
 public sealed record RegistrationSettingsDto(string TenantName, string AppKey, bool AllowSelfRegistration);
 
 public sealed record TenantApplicationDto(string AppKey, bool IsEnabled, bool AllowSelfRegistration, string ProvisioningStatus, int SeedVersion, string? LastInitializationError);

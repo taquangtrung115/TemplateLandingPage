@@ -2,6 +2,8 @@ namespace OnePortal.Contract.Services.V1.Restaurant.Reservations;
 
 using OnePortal.Contract.Abstractions.Message;
 
+public sealed record GetRestaurantFloorQuery : IQuery<FloorView>;
+
 public sealed record TrackReservationInput(string? Code, string? TrackingKey);
 
 public sealed record TrackReservationQuery(TrackReservationInput Input) : IQuery<GuestReservationView>;

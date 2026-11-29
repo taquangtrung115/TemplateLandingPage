@@ -50,6 +50,14 @@ public sealed class TravelFlowIntegrationTests(PostgresApiFixture fixture)
         var winner = winnerIndex == 0 ? first : second;
         var booked = await ValueAsync(bids[winnerIndex]);
         var code = booked.GetProperty("code").GetString()!;
+        var board = await GetAsync(admin, Root + "/admin/departure-readiness?days=30");
+        var departure = board.GetProperty("items").EnumerateArray().Single(row => row.GetProperty("id").GetGuid() == open);
+        Assert.Equal(8, departure.GetProperty("heldGuests").GetInt32());
+        Assert.Equal(0, departure.GetProperty("confirmedGuests").GetInt32());
+        var manifestPath = "/admin/departures/" + open + "/manifest";
+        Assert.Equal(HttpStatusCode.Unauthorized, (await guest.GetAsync(Root + manifestPath)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"/t/{anotherKey}/api/v1/travel" + manifestPath)).StatusCode);
+        Assert.Empty((await GetAsync(admin, Root + manifestPath)).GetProperty("groups").EnumerateArray());
         Assert.Equal(code, (await ValueAsync(await guest.PostAsJsonAsync(Root + "/bookings", winner))).GetProperty("code").GetString());
         Assert.Equal(HttpStatusCode.NotFound, (await guest.PostAsJsonAsync(Root + "/bookings/track", new { code, token = Token() })).StatusCode);
 
@@ -117,6 +125,10 @@ public sealed class TravelFlowIntegrationTests(PostgresApiFixture fixture)
         (await guest.PostAsJsonAsync(callback, new { data = fields, signature = balanceSignature })).EnsureSuccessStatusCode();
         var tracked = await ValueAsync(await guest.PostAsJsonAsync(Root + "/bookings/track", new { code, token = winner.Token }));
         Assert.Equal(TravelStates.Confirmed, tracked.GetProperty("booking").GetProperty("status").GetString());
+        var group = Assert.Single((await GetAsync(admin, Root + manifestPath)).GetProperty("groups").EnumerateArray());
+        Assert.Equal(code, group.GetProperty("code").GetString());
+        Assert.False(group.TryGetProperty("email", out _));
+        Assert.False(group.TryGetProperty("accessHash", out _));
         Assert.Equal(TravelStates.Paid, tracked.GetProperty("payment").GetProperty("status").GetString());
         Assert.Equal(2, await fixture.WithTenantDatabaseAsync(tenant, "travel", db => db.TravelPaymentReceipts.CountAsync()));
 

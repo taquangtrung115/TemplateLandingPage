@@ -7,3 +7,5 @@ public sealed record ChangeReservationInput(string? Status, Guid? DiningTableId,
 
 public sealed record CreateReservationCommand(CreateReservationInput Input) : ICommand<GuestReservationView>;
 public sealed record ChangeReservationCommand(Guid Id, ChangeReservationInput Input) : ICommand<ReservationView>;
+public sealed record SeatWalkInInput(Guid RequestId, Guid TableId, string? Name, int Guests, int Minutes);
+public sealed record SeatWalkInCommand(SeatWalkInInput Input) : ICommand<ReservationView>;

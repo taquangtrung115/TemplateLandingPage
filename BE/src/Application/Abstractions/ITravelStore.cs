@@ -31,4 +31,6 @@ public interface ITravelStore
     Task<Result<object>> ReviewPaymentAsync(Guid id, TravelPaymentReview input, CancellationToken cancellationToken);
     Task<Result<object>> GetOperationsAsync(string section, int page, bool includePageInfo, CancellationToken cancellationToken);
     Task<Result<object>> GetScheduleAsync(Guid guideId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
+    Task<Result<object>> GetDepartureReadinessAsync(int days, int page, CancellationToken cancellationToken);
+    Task<Result<object>> GetManifestAsync(Guid departureId, CancellationToken cancellationToken);
 }

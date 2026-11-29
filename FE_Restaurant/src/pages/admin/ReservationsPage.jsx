@@ -44,7 +44,9 @@ function ReservationEditor({ reservation, onClose, onSaved }) {
     </div>
     <div className="reservation-meta">
       <span>{dateTime(reservation.startsAtUtc)} – {clockTime(reservation.endsAtUtc)}</span>
-      <span>{reservation.guests} {vi.public.seats}</span><a href={'tel:' + reservation.phone.replace(/[^+\d]/g, '')}>{reservation.phone}</a>
+      <span>{reservation.guests} {vi.public.seats}</span>
+      {reservation.phone && <a href={'tel:' + reservation.phone.replace(/[^+\d]/g, '')}>{reservation.phone}</a>}
+      {reservation.isWalkIn && <span>Khách vãng lai</span>}
       <span className="status-tag" data-status={reservation.status}>{vi.status[reservation.status]}</span>
     </div>
     {reservation.note && <p>{reservation.note}</p>}
@@ -105,7 +107,7 @@ export default function ReservationsPage() {
       {resource.data.items.length ? <div className="table-scroll"><table><thead><tr>
         <th>{vi.admin.guest}</th><th>{vi.admin.time}</th><th>{vi.booking.guests}</th><th>{vi.admin.table}</th><th>{vi.admin.status}</th><th>{vi.admin.action}</th>
       </tr></thead><tbody>{resource.data.items.map(reservation => <tr key={reservation.id}>
-        <td><strong>{reservation.name}</strong><small>{reservation.code}</small></td>
+        <td><strong>{reservation.name}</strong><small>{reservation.code}{reservation.isWalkIn ? ' · Khách vãng lai' : ''}</small></td>
         <td>{dateTime(reservation.startsAtUtc)}</td><td>{reservation.guests}</td>
         <td>{reservation.tableCode || '—'}</td>
         <td><span className="status-tag" data-status={reservation.status}>{vi.status[reservation.status]}</span></td>

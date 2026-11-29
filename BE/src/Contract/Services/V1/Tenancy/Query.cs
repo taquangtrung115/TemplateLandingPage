@@ -2,6 +2,8 @@ namespace OnePortal.Contract.Services.V1.Tenancy;
 
 using OnePortal.Contract.Abstractions.Message;
 
+public sealed record GetTenantAuditQuery(string? TenantKey, string? Action, int Page) : IQuery<TenantAuditPage>;
+
 public sealed record GetTenantContextsQuery(string AppKey, int Page = 1, int PageSize = 100) : IQuery<GetTenantContextsResult>;
 
 public sealed record GetTenantMembersQuery(Guid TenantId, string AppKey, int Page = 1, int PageSize = 20) : IQuery<GetTenantMembersResult>;

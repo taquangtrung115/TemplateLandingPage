@@ -5,6 +5,7 @@ using OnePortal.Contract.Abstractions.Shared;
 
 public interface ITenantStore
 {
+    Task<TenantAuditPage> GetAuditAsync(string? tenantKey, string? action, int page, CancellationToken cancellationToken);
     Task<IReadOnlyList<TenantDto>> SearchAsync(int page, int pageSize, CancellationToken cancellationToken, string? search = null);
     Task<WorkspaceApplicationsDto?> GetWorkspaceApplicationsAsync(string tenantKey, CancellationToken cancellationToken);
     Task<RegistrationSettingsDto?> GetRegistrationAsync(Guid tenantId, string appKey, CancellationToken cancellationToken);

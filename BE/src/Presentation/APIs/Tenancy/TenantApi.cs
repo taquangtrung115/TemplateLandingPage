@@ -28,6 +28,11 @@ public sealed class TenantApi : IEndpoint
         { scope.TenantId, scope.TenantName, scope.AppKey, actor.Role, actor.IsPlatformAdmin }))).RequireAuthorization();
 
         var platform = app.MapGroup("/api/v1/platform/tenants").RequireAuthorization("PlatformAdmin");
+        platform.MapGet("/audit", async (string? tenantKey, string? action, int? page, HttpContext context, ISender sender, CancellationToken ct) =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            return Respond(await sender.Send(new GetTenantAuditQuery(tenantKey, action, page ?? 1), ct));
+        });
         platform.MapGet("", async (int? page, int? pageSize, string? search, ISender sender, CancellationToken ct) =>
             Respond(await sender.Send(new SearchTenantsQuery(page ?? 1, pageSize ?? 20, search), ct)));
         platform.MapPost("", async (CreateTenantCommand request, ISender sender, CancellationToken ct) => Respond(await sender.Send(request, ct), 201));

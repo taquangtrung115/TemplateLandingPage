@@ -13,6 +13,7 @@ public sealed partial class TenantStore
     public Task<Result<bool>> DeleteAsync(Guid tenantId, string confirmKey, bool force, CancellationToken cancellationToken) =>
         database.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
         {
+            database.ChangeTracker.Clear();
             await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
             await LockAllApplicationsAsync(database, tenantId, cancellationToken);
             var locked = await database.Tenants.FromSqlInterpolated($"SELECT * FROM platform.\"Tenants\" WHERE \"Id\" = {tenantId} FOR UPDATE")
@@ -45,6 +46,8 @@ public sealed partial class TenantStore
                 await PurgeApplicationRowsAsync(tenantId, appKey, cancellationToken);
             await ForTenant(database.TenantWorkspaceMemberships, tenantId).ExecuteDeleteAsync(cancellationToken);
             await database.Tenants.Where(row => row.Id == tenantId).ExecuteDeleteAsync(cancellationToken);
+            Audit(database, tenantId, tenant.Key, "WorkspaceDeleted", before: tenant.Name);
+            await database.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             return Result.Success(true);
         });
@@ -52,10 +55,12 @@ public sealed partial class TenantStore
     public Task<Result<TenantDto>> UninstallApplicationAsync(Guid tenantId, string appKey, bool purgeData, CancellationToken cancellationToken) =>
         database.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
         {
+            database.ChangeTracker.Clear();
             await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
             await LockApplicationAsync(database, tenantId, appKey, cancellationToken);
             var applications = ForTenant(database.TenantApplications, tenantId).Where(row => row.AppKey == appKey);
-            if (!await applications.AnyAsync(cancellationToken)) return Result.Failure<TenantDto>(TenancyErrors.NotFound);
+            var application = await applications.AsNoTracking().SingleOrDefaultAsync(cancellationToken);
+            if (application is null) return Result.Failure<TenantDto>(TenancyErrors.NotFound);
             if (purgeData)
                 await PurgeApplicationRowsAsync(tenantId, appKey, cancellationToken);
             else
@@ -63,6 +68,10 @@ public sealed partial class TenantStore
                     .SetProperty(row => row.AllowSelfRegistration, false), cancellationToken);
 
             var tenant = await DescribeAsync(tenantId, cancellationToken);
+            if (purgeData || application.IsEnabled || application.AllowSelfRegistration)
+                Audit(database, tenantId, tenant.Key, purgeData ? "ApplicationPurged" : "ApplicationDisabled", appKey,
+                    before: AppAccess(application.IsEnabled, application.AllowSelfRegistration));
+            await database.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             return Result.Success(tenant);
         });

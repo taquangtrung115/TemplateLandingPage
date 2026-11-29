@@ -22,6 +22,8 @@ export const travelApi = {
     return Array.isArray(result) ? { items: result, hasMore: result.length === 30 } : result;
   },
   schedule: (id, from, to, signal) => admin(withQuery('/guides/' + id + '/schedule', { from, to }), { signal }),
+  readiness: (days, page, signal) => admin(withQuery('/departure-readiness', { days, page }), { signal }),
+  manifest: (id, signal) => admin('/departures/' + encodeURIComponent(id) + '/manifest', { signal }),
   save: (section, id, data) => admin('/' + section + (id ? '/' + id : ''), { method: id || section === 'settings' ? 'PUT' : 'POST', data }),
   removeBlock: id => admin('/guide-blocks/' + id, { method: 'DELETE' }),
 };

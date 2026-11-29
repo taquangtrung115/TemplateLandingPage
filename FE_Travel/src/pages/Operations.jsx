@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, NavLink, useParams } from 'react-router-dom';
-import { ArrowUpRight, CalendarDays, CircleHelp, Compass, CreditCard, ListChecks, Map, Settings2, UsersRound } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, CircleHelp, ClipboardList, Compass, CreditCard, ListChecks, Map, Settings2, UsersRound } from 'lucide-react';
 import { travelApi } from '../api/travel-api.js';
 import { useResource } from '../hooks/use-resource.js';
 import { adminPath, paths } from '../routes/paths.js';
@@ -9,9 +9,10 @@ import AdminCatalog from '../components/operations/AdminCatalog.jsx';
 import AdminQueue from '../components/operations/AdminQueue.jsx';
 import AdminSchedule from '../components/operations/AdminSchedule.jsx';
 import AdminSettings from '../components/operations/AdminSettings.jsx';
+import AdminDeparturesBoard from '../components/operations/AdminDeparturesBoard.jsx';
 
 const sections = [
-  ['tours', 'Tour', Map], ['departures', 'Chuyến khởi hành', CalendarDays], ['guides', 'Hướng dẫn viên', UsersRound],
+  ['tours', 'Tour', Map], ['departures', 'Chuyến khởi hành', CalendarDays], ['dispatch', 'Chuẩn bị khởi hành', ClipboardList], ['guides', 'Hướng dẫn viên', UsersRound],
   ['schedule', 'Lịch hướng dẫn viên', CalendarDays], ['bookings', 'Booking', ListChecks], ['payments', 'Thanh toán', CreditCard],
   ['tickets', 'Yêu cầu hỗ trợ', CircleHelp], ['settings', 'Cài đặt', Settings2],
 ];
@@ -65,6 +66,7 @@ export default function Operations() {
       {['tours', 'guides', 'departures'].includes(section) && <AdminCatalog section={section} />}
       {['bookings', 'payments', 'tickets'].includes(section) && <AdminQueue section={section} />}
       {section === 'schedule' && <AdminSchedule />}
+      {section === 'dispatch' && <AdminDeparturesBoard />}
       {section === 'settings' && <AdminSettings />}
     </section>
   </div>;

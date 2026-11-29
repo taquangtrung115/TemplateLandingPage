@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowUpRight, CalendarDays, ClipboardList, LogOut, Package, Utensils } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, ClipboardList, LayoutGrid, LogOut, Package, Utensils } from 'lucide-react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { restaurantApi } from '../../api/restaurant-api.js';
 import { Field, Notice, ResourceState } from '../../components/Fields.jsx';
@@ -10,6 +10,7 @@ import { routes } from '../../utils/routes.js';
 import { APP_KEY, readSession, staffSessionExpired, workspaceKey, writeSession } from '../../utils/workspace.js';
 
 const nav = [
+  [routes.floor, 'Sơ đồ bàn', LayoutGrid],
   [routes.admin, vi.admin.reservations, CalendarDays],
   [routes.catalogs, vi.admin.catalog, Utensils],
   [routes.stock, vi.admin.stock, Package],

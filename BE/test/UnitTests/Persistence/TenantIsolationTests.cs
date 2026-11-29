@@ -71,7 +71,7 @@ public sealed class TenantIsolationTests
     public void EveryBusinessEntity_HasMandatoryTenantFilter_ConcurrencyAndCompositeReferences()
     {
         using var context = new ApplicationDbContext(Options());
-        var global = new[] { typeof(User), typeof(Tenant), typeof(PlatformApplication), typeof(SystemSeedHistory) };
+        var global = new[] { typeof(User), typeof(Tenant), typeof(PlatformApplication), typeof(SystemSeedHistory), typeof(TenantAuditEvent) };
         foreach (var entity in context.Model.GetEntityTypes().Where(entity => !entity.IsOwned()))
         {
             if (global.Contains(entity.ClrType)) { typeof(ITenantEntity).IsAssignableFrom(entity.ClrType).Should().BeFalse(); continue; }

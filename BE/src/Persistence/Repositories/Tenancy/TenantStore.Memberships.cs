@@ -73,6 +73,9 @@ public sealed partial class TenantStore
                 && await IsLastInheritedAdminAsync(scoped, tenantId, user.Id, cancellationToken))
                 return Result.Failure<bool>(TenancyErrors.LastAdmin);
 
+            if (workspaceRole?.Role != role)
+                await AuditAsync(scoped, tenantId, "WorkspaceRoleChanged", cancellationToken, subject: user.Id,
+                    before: workspaceRole?.Role, after: role);
             if (workspaceRole is null && role is not null) scoped.TenantWorkspaceMemberships.Add(TenantWorkspaceMembership.Create(tenantId, user.Id, role));
             else if (workspaceRole is not null && role is null) scoped.TenantWorkspaceMemberships.Remove(workspaceRole);
             else if (role is not null) workspaceRole?.SetRole(role);
@@ -101,6 +104,10 @@ public sealed partial class TenantStore
                 && !await HasOtherAdminAsync(scoped, tenantId, appKey, userId, cancellationToken))
                 return Result.Failure<bool>(TenancyErrors.LastAdmin);
             scoped.TenantMemberships.Remove(member);
+            var inheritedRole = await scoped.TenantWorkspaceMemberships.AsNoTracking()
+                .Where(row => row.UserId == userId).Select(row => row.Role).SingleOrDefaultAsync(cancellationToken);
+            await AuditAsync(scoped, tenantId, "ApplicationRoleRemoved", cancellationToken, appKey, userId,
+                MemberAccess(member.Role, member.IsActive), InheritedAccess(inheritedRole));
             await scoped.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             return Result.Success(true);
@@ -126,7 +133,11 @@ public sealed partial class TenantStore
             if (passwordHash is not null && (user.IsPlatformAdmin || user.Provider is not (null or "Local")))
                 return Result.Failure<TenantMemberDto>(new Error("Tenancy.InvalidPasswordReset", "Tài khoản này phải đổi mật khẩu qua phương thức đăng nhập hiện tại."));
             user.UpdateProfile(fullName, user.Role, user.IsActive);
-            if (passwordHash is not null) user.ChangePassword(passwordHash);
+            if (passwordHash is not null)
+            {
+                user.ChangePassword(passwordHash);
+                await AuditAsync(scoped, tenantId, "MemberPasswordReset", cancellationToken, appKey, userId);
+            }
             await scoped.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             return Result.Success(new TenantMemberDto(user.Id, user.Email, user.FullName, role, true, user.IsActive));

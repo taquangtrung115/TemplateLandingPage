@@ -21,6 +21,8 @@ public interface IRestaurantStore
     Task<Result<ReservationPage>> GetReservationsAsync(DateOnly? date, string? status, int page, CancellationToken cancellationToken);
     Task<Result<GuestReservationView>> CreateReservationAsync(CreateReservationInput input, CancellationToken cancellationToken);
     Task<Result<ReservationView>> ChangeReservationAsync(Guid id, ChangeReservationInput input, CancellationToken cancellationToken);
+    Task<Result<FloorView>> GetFloorAsync(CancellationToken cancellationToken);
+    Task<Result<ReservationView>> SeatWalkInAsync(SeatWalkInInput input, CancellationToken cancellationToken);
     Task<Result<StockPage>> GetStockDocumentsAsync(string? kind, int page, Guid? ingredientId, CancellationToken cancellationToken);
     Task<Result<StockDocumentView>> GetStockDocumentAsync(Guid id, CancellationToken cancellationToken);
     Task<Result<Guid>> PostStockAsync(PostStockInput input, CancellationToken cancellationToken);

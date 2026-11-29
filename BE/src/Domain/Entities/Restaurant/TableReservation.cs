@@ -21,4 +21,5 @@ public sealed class TableReservation : TenantEntity<Guid>
     public Guid? DiningTableId { get; set; }
     public ReservationStatus Status { get; set; }
     public bool IsDemo { get; set; }
+    public bool IsWalkIn { get; set; }
 }

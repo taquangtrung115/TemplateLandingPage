@@ -40,6 +40,7 @@ public sealed class ApplicationDbContext : DbContext, IUnitOfWork
     public DbSet<TenantApplication> TenantApplications => Set<TenantApplication>();
     public DbSet<TenantMembership> TenantMemberships => Set<TenantMembership>();
     public DbSet<TenantWorkspaceMembership> TenantWorkspaceMemberships => Set<TenantWorkspaceMembership>();
+    public DbSet<TenantAuditEvent> TenantAuditEvents => Set<TenantAuditEvent>();
     public DbSet<SystemSeedHistory> SystemSeedHistory => Set<SystemSeedHistory>();
     public DbSet<TenantSeedHistory> TenantSeedHistory => Set<TenantSeedHistory>();
 

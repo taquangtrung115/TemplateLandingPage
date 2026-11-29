@@ -5,12 +5,71 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using OnePortal.Application.Services.Tenancy;
+using OnePortal.Contract.Abstractions.Shared;
+using OnePortal.Contract.Services.V1.Restaurant.Reservations;
+using OnePortal.Domain.Entities.Restaurant;
+using OnePortal.Persistence.Repositories.Restaurant;
 using Xunit;
 
 [Collection(PostgresApiCollection.Name)]
 public sealed class RestaurantWorkflowIntegrationTests(PostgresApiFixture fixture)
 {
     #region Reservation and scope
+    [Fact]
+    public async Task FloorRejectsBookingOverlapAndSerializesWalkInsOnTheSameTable()
+    {
+        var owner = await fixture.AddUserAsync("User", isPlatformAdmin: true);
+        using var admin = fixture.CreateClientFor(owner.Id, "User");
+        using var guest = fixture.CreateAnonymousClient();
+        var root = await CreateWorkspaceAsync(admin, owner.Email);
+        var key = root.Split('/')[2];
+        var tenantId = await fixture.WithDatabaseAsync(db => db.Tenants.Where(row => row.Key == key).Select(row => row.Id).SingleAsync());
+        var now = new DateTimeOffset(2026, 11, 29, 11, 0, 0, TimeSpan.FromHours(7));
+        var actor = new RequestActor();
+        actor.Initialize(owner.Id, true, "Admin");
+        var tableId = await fixture.WithTenantDatabaseAsync(tenantId, "restaurant", async db =>
+        {
+            var profile = await db.RestaurantProfiles.SingleAsync();
+            profile.OpensAtMinute = 600;
+            profile.ClosesAtMinute = 1320;
+            var table = await db.RestaurantDiningTables.FirstAsync(row => row.IsActive && row.Seats >= 2);
+            db.RestaurantReservations.Add(new TableReservation
+            {
+                Code = "BN-ABCDEF123456", RequestId = Guid.NewGuid(), TrackingHash = new string('1', 64),
+                Name = "Đoàn đặt trước", DiningTableId = table.Id, Guests = 2, Status = ReservationStatus.Confirmed,
+                StartsAtUtc = now.AddMinutes(30).UtcDateTime, EndsAtUtc = now.AddMinutes(90).UtcDateTime, CreatedAtUtc = now.UtcDateTime,
+            });
+            await db.SaveChangesAsync();
+            return table.Id;
+        });
+        (await guest.GetAsync(root + "/admin/floor")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        var floor = await GetAsync(admin, root + "/admin/floor");
+        floor.GetProperty("tables").EnumerateArray().Should().Contain(row => row.GetProperty("id").GetGuid() == tableId);
+
+        Task<Result<ReservationView>> Seat(SeatWalkInInput input) =>
+            fixture.WithTenantDatabaseAsync(tenantId, "restaurant", db => new RestaurantStore(db, actor, new FixedClock(now)).SeatWalkInAsync(input, default));
+
+        var request = new SeatWalkInInput(Guid.NewGuid(), tableId, "Khách đến trực tiếp", 2, 15);
+        (await Seat(request with { Minutes = 60 })).Error.Code.Should().Be("Restaurant.Conflict");
+        var competing = request with { RequestId = Guid.NewGuid() };
+        var claims = await Task.WhenAll(Seat(request), Seat(competing));
+        var seated = claims.Single(result => result.IsSuccess).Value;
+        seated.IsWalkIn.Should().BeTrue();
+        claims.Single(result => result.IsFailure).Error.Code.Should().Be("Restaurant.Conflict");
+        (await Seat(claims[0].IsSuccess ? request : competing)).Value.Id.Should().Be(seated.Id);
+
+        var release = await SendAsync(admin, HttpMethod.Put, root + $"/admin/reservations/{seated.Id}",
+            new { status = "Completed", expectedStatus = "Seated", expectedDiningTableId = tableId });
+        release.GetProperty("status").GetString().Should().Be("Completed");
+    }
+
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
     [Fact]
     public async Task GuestReservation_CanBeTrackedAndOnlyOneRequestCanClaimAnOverlappingTable()
     {
