@@ -1,8 +1,18 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { scopeRequest, assertCurrentScope, workspaceBasename, workspaceKey } from '../src/utils/tenantScope';
 import { dateRange, stepDate, vietnamDate } from '../src/utils/dates';
+import { hrmApi } from '../src/api/hrm-api';
+
+vi.mock('../src/api/axios', () => ({ request: (_method, url, options) => ({ url, params: options.params }) }));
 
 describe('workspace-scoped requests', () => {
+  it('keeps the careers preview query separate from the scoped endpoint', () => {
+    const preview = scopeRequest(hrmApi.careers('demo-job-1', undefined, true), 'personal', '');
+    expect(preview.url).toBe('/careers/jobs/demo-job-1');
+    expect(preview.params).toEqual({ demo: true });
+    expect(hrmApi.careers()).toEqual({ url: '/careers/jobs', params: undefined });
+  });
+
   it('binds HR endpoints to the active tenant while keeping identity global', () => {
     const prefix = 'https://api.example.test';
     expect(workspaceKey('/t/minh-tam/admin')).toBe('minh-tam');

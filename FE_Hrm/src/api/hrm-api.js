@@ -31,7 +31,9 @@ export const hrmApi = {
   candidates: (params, signal) => get('/admin/recruitment/applications', params, signal),
   stage: (id, data, signal) => put('/admin/recruitment/applications/' + id + '/stage', data, signal),
   hire: (id, data, signal) => post('/admin/recruitment/applications/' + id + '/hire', data, signal),
-  careers: (slug, signal, demo = false) => request('get', '/careers/jobs' + (slug ? '/' + encodeURIComponent(slug) : '') + (demo ? '?demo=true' : ''), { signal, publicRequest: true }),
+  careers: (slug, signal, demo = false) => request('get', '/careers/jobs' + (slug ? '/' + encodeURIComponent(slug) : ''), {
+    params: demo ? { demo: true } : undefined, signal, publicRequest: true,
+  }),
   apply: (data, signal) => request('post', '/careers/apply', { data, signal, publicRequest: true }),
   cycles: signal => get('/admin/appraisals/cycles', null, signal),
   saveCycle: (id, data, signal) => save('/admin/appraisals/cycles', id, data, signal),
