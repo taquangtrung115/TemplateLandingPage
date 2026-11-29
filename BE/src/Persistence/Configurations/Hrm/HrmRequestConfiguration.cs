@@ -27,6 +27,8 @@ public sealed class HrmRequestConfiguration : IEntityTypeConfiguration<HrmReques
         builder.Property(row => row.Status).HasMaxLength(40);
         builder.Property(row => row.ReviewNote).HasMaxLength(1000);
         builder.HasIndex(row => new { row.TenantId, row.PendingApproverUserId, row.Status });
+        builder.HasIndex(row => new { row.TenantId, row.Status, row.ApprovalDueAtUtc })
+            .HasFilter("\"ApprovalDueAtUtc\" IS NOT NULL");
         builder.Property(row => row.Revision).IsConcurrencyToken();
     }
 }

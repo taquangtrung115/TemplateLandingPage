@@ -18,3 +18,7 @@ public record SubmitGuestbookCommand(
     Guid? CustomizationId,
     string SenderName,
     string Message) : ICommand<Guid>;
+
+public sealed record RsvpArrivalInput(bool CheckedIn, DateTimeOffset? ExpectedCheckedInAt);
+public sealed record SetRsvpArrivalCommand(Guid CustomizationId, Guid VersionId, Guid EntryId, RsvpArrivalInput Input,
+    Guid? CurrentUserId, bool IsAdmin) : ICommand<bool>;

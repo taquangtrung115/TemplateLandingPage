@@ -1,7 +1,7 @@
 import { workspacePublicUrl } from '../utils/tenantScope';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Heart, ExternalLink, Edit3, Trash2, Copy, Check, Plus, Calendar, Layers, Globe, Eye } from 'lucide-react';
+import { Heart, ExternalLink, Edit3, Trash2, Copy, Check, Plus, Calendar, Layers, Globe, Eye, UsersRound } from 'lucide-react';
 import { customizationApi } from '../api/customizationApi';
 import LoadingSpinner from '../components/LoadingSpinner';
 import LandingPageRenderer from '../components/templates/LandingPageRenderer';
@@ -12,6 +12,7 @@ import { showActionDialog } from '../utils/actionDialog';
 const PAGE_SIZE = 12;
 const getItems = (result) => Array.isArray(result) ? result : (result?.data || []);
 const toAbsoluteUrl = workspacePublicUrl;
+const guestsPath = (siteId, versionId) => '/my-sites/' + encodeURIComponent(siteId) + '/versions/' + encodeURIComponent(versionId) + '/guests';
 
 export default function MyCustomizationsPage() {
   const navigate = useNavigate();
@@ -270,6 +271,7 @@ export default function MyCustomizationsPage() {
                   <div className="flex flex-wrap gap-2">
                     <button onClick={() => void handleToggleVersions(item)} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold"><Layers className="w-3.5 h-3.5" /> Phiên bản</button>
                     <button onClick={() => navigate(`/customize/${item.templateId}/${item.id}`)} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold"><Edit3 className="w-3.5 h-3.5" /> Sửa nháp</button>
+                    {item.publishedVersionId && <Link to={guestsPath(item.id, item.publishedVersionId)} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold"><UsersRound className="w-3.5 h-3.5" /> Khách tham dự</Link>}
                     {item.publishedVersionId && <button onClick={() => handleCopyMainLink(item)} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold"><Copy className="w-3.5 h-3.5" /> {copiedId === item.id ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : 'Sao chép link'}</button>}
                     {item.publishedVersionId && <a href={workspacePublicUrl(`/p/${encodeURIComponent(item.slug)}`)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-gray-900 text-white text-xs font-semibold"><ExternalLink className="w-3.5 h-3.5" /> Xem trang</a>}
                     <button disabled={busyId === item.id} onClick={() => handleDelete(item)} aria-label="Xóa trang" className="p-2 rounded-lg border text-gray-400 hover:text-rose-600 disabled:opacity-50"><Trash2 className="w-4 h-4" /></button>
@@ -288,6 +290,7 @@ export default function MyCustomizationsPage() {
                             </div>
                             <div className="flex flex-wrap gap-2">
                               <button disabled={busyId === item.id} onClick={() => handlePreviewVersion(item, version)} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border text-[10px] font-semibold disabled:opacity-50"><Eye className="w-3 h-3" /> Xem trước</button>
+                              <Link to={guestsPath(item.id, version.id)} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border text-[10px] font-semibold"><UsersRound className="w-3 h-3" /> Khách tham dự</Link>
                               <button disabled={busyId === item.id} onClick={() => handleContinueFromVersion(item, version)} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border text-[10px] font-semibold disabled:opacity-50"><Edit3 className="w-3 h-3" /> Tiếp tục sửa</button>
                               {!(version.isMain || item.publishedVersionId === version.id) && <button disabled={busyId === item.id} onClick={() => handlePublishVersion(item, version)} className="px-2.5 py-1.5 rounded-md bg-rose-600 text-white text-[10px] font-semibold disabled:opacity-50">Đặt làm bản chính</button>}
                               {version.isPublic && <button disabled={busyId === item.id} onClick={() => handleUnpublishVersion(item, version)} className="px-2.5 py-1.5 rounded-md border border-rose-200 text-[10px] font-semibold text-rose-700 disabled:opacity-50">Gỡ công khai</button>}

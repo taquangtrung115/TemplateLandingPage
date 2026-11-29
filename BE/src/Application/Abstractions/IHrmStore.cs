@@ -48,14 +48,14 @@ public interface IHrmStore
     Task<Result<Guid>> SubmitRequestAsync(RequestInput Input, Guid? EmployeeId, CancellationToken cancellationToken);
     Task<Result<LeavePolicyView>> GetLeavePolicyAsync(CancellationToken cancellationToken);
     Task<Result<bool>> SaveLeavePolicyAsync(LeavePolicyInput Input, CancellationToken cancellationToken);
-    Task<Result<IReadOnlyList<RequestView>>> ListManagerRequestsAsync(int? Page, CancellationToken cancellationToken);
+    Task<Result<IReadOnlyList<RequestView>>> ListManagerRequestsAsync(int? Page, CancellationToken cancellationToken, string? deadline = null);
     Task<Result<bool>> ReviewManagerRequestAsync(Guid Id, ReviewRequestInput Input, CancellationToken cancellationToken);
     Task<Result<bool>> ReassignApprovalAsync(Guid Id, ReassignApprovalInput Input, CancellationToken cancellationToken);
     Task<Result<bool>> ReviewRequestAsync(Guid Id, ReviewRequestInput Input, CancellationToken cancellationToken);
     Task<Result<bool>> CancelRequestAsync(Guid Id, ReviewRequestInput Input, CancellationToken cancellationToken);
     Task<Result<Guid>> SaveVehicleAsync(Guid Id, VehicleInput Input, CancellationToken cancellationToken);
     Task<Result<bool>> SaveLeaveBalanceAsync(Guid Id, LeaveBalanceInput Input, CancellationToken cancellationToken);
-    Task<Result<IReadOnlyList<RequestView>>> ListRequestsAsync(string? Kind, string? Status, bool Self, int? Page, CancellationToken cancellationToken);
+    Task<Result<IReadOnlyList<RequestView>>> ListRequestsAsync(string? Kind, string? Status, bool Self, int? Page, CancellationToken cancellationToken, string? deadline = null);
     Task<Result<IReadOnlyList<VehicleView>>> ListVehiclesAsync(bool Self, CancellationToken cancellationToken);
     Task<Result<IReadOnlyList<BenefitPolicyView>>> ListBenefitPoliciesAsync(bool self, CancellationToken cancellationToken);
     Task<Result<Guid>> SaveBenefitPolicyAsync(Guid id, BenefitPolicyInput input, CancellationToken cancellationToken);

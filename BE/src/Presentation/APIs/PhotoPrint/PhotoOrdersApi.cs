@@ -15,8 +15,8 @@ public sealed class PhotoOrdersApi : IEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/v1/photoprint").WithTags("Photo Print");
-        group.MapGet("/orders", async (string? search, string? status, int? page, int? pageSize, ISender sender, HttpContext context, CancellationToken ct) =>
-            PhotoPrintResponse.From(await sender.Send(new GetOrdersQuery(new PhotoQueueFilter(search, status, null, page ?? 1, pageSize ?? 20)), ct), context))
+        group.MapGet("/orders", async (string? search, string? status, int? page, int? pageSize, string? quality, ISender sender, HttpContext context, CancellationToken ct) =>
+            PhotoPrintResponse.From(await sender.Send(new GetOrdersQuery(new PhotoQueueFilter(search, status, null, page ?? 1, pageSize ?? 20, quality)), ct), context))
             .RequireAuthorization(AuthorizationPolicies.AdminOnly);
 
         group.MapGet("/orders/track", async (string code, string phone, ISender sender, HttpContext context, CancellationToken ct) =>
@@ -29,6 +29,9 @@ public sealed class PhotoOrdersApi : IEndpoint
 
         group.MapPut("/orders/{id:guid}/status", async (Guid id, PhotoStatusInput input, ISender sender, HttpContext context, CancellationToken ct) =>
             PhotoPrintResponse.From(await sender.Send(new SetOrderStatusCommand(id, input), ct), context))
+            .RequireAuthorization(AuthorizationPolicies.AdminOnly);
+        group.MapPut("/orders/{id:guid}/file-review", async (Guid id, PhotoFileReviewInput input, ISender sender, HttpContext context, CancellationToken ct) =>
+            PhotoPrintResponse.From(await sender.Send(new ReviewPhotoFilesCommand(id, input), ct), context))
             .RequireAuthorization(AuthorizationPolicies.AdminOnly);
         group.MapPost("/orders/{id:guid}/offline-payment", async (Guid id, ConfirmOfflinePhotoPaymentInput input, ISender sender, HttpContext context, CancellationToken ct) =>
             PhotoPrintResponse.From(await sender.Send(new ConfirmOfflinePhotoPaymentCommand(id, input), ct), context, StatusCodes.Status201Created))

@@ -25,7 +25,7 @@ public sealed class CustomizationPublishingIntegrationTests(PostgresApiFixture f
 
         var originalSlug = UniqueSlug("site-one");
         var draftId = Guid.NewGuid();
-        const string originalConfig = "{\"theme\":{},\"hero\":{\"title\":\"Version one\"}}";
+        const string originalConfig = "{\"theme\":{},\"hero\":{\"title\":\"Version one\"},\"rsvp\":{\"enabled\":true}}";
         using var create = await ApiTestJson.SendJsonAsync(ownerClient, HttpMethod.Post, "/api/v1/customizations",
             new { templateId = template.Id, title = "Site one", slug = originalSlug, configJson = originalConfig, clientDraftId = draftId });
         create.StatusCode.Should().Be(HttpStatusCode.Created);
@@ -98,6 +98,31 @@ public sealed class CustomizationPublishingIntegrationTests(PostgresApiFixture f
         ApiTestJson.StringValue(publicFirstBody.RootElement, "value", "configJson").Should().Be(originalConfig);
         publicFirstBody.RootElement.GetProperty("value").TryGetProperty("userId", out _).Should().BeFalse();
 
+        using var rsvp = await ApiTestJson.SendJsonAsync(anonymous, HttpMethod.Post, "/api/v1/rsvp",
+            new { customizationId = siteId, customizationVersionId = versionOneId, guestName = "Đoàn kiểm thử", attendingStatus = "attending", numberOfGuests = 2 });
+        rsvp.StatusCode.Should().Be(HttpStatusCode.Created);
+        using var rsvpBody = await ApiTestJson.ReadAsync(rsvp);
+        var guestId = ApiTestJson.GuidValue(rsvpBody.RootElement, "value");
+        var arrival = $"/api/v1/rsvp/{siteId}/versions/{versionOneId}/entries/{guestId}/arrival";
+        using var forbiddenArrival = await ApiTestJson.SendJsonAsync(otherClient, HttpMethod.Put, arrival, new { checkedIn = true });
+        forbiddenArrival.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        using var arrive = await ApiTestJson.SendJsonAsync(ownerClient, HttpMethod.Put, arrival, new { checkedIn = true });
+        arrive.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var repeated = await ApiTestJson.SendJsonAsync(ownerClient, HttpMethod.Put, arrival, new { checkedIn = true });
+        repeated.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var roster = await ownerClient.GetAsync($"/api/v1/rsvp/{siteId}?versionId={versionOneId}&arrival=CheckedIn&search=ki%E1%BB%83m");
+        roster.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var rosterBody = await ApiTestJson.ReadAsync(roster);
+        ApiTestJson.IntValue(rosterBody.RootElement, "value", "expectedGuests").Should().Be(2);
+        ApiTestJson.IntValue(rosterBody.RootElement, "value", "checkedInGuests").Should().Be(2);
+        var guest = rosterBody.RootElement.GetProperty("value").GetProperty("data").EnumerateArray().Single();
+        var checkedInAt = guest.GetProperty("checkedInAtUtc").GetDateTimeOffset();
+        using var staleUndo = await ApiTestJson.SendJsonAsync(ownerClient, HttpMethod.Put, arrival,
+            new { checkedIn = false, expectedCheckedInAt = checkedInAt.AddSeconds(-1) });
+        staleUndo.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        using var undo = await ApiTestJson.SendJsonAsync(ownerClient, HttpMethod.Put, arrival, new { checkedIn = false, expectedCheckedInAt = checkedInAt });
+        undo.StatusCode.Should().Be(HttpStatusCode.OK);
+
         var renamedSlug = UniqueSlug("site-renamed");
         const string workingConfig = "{\"theme\":{},\"hero\":{\"title\":\"Working update\"}}";
         var updateRequestId = Guid.NewGuid();
@@ -121,6 +146,9 @@ public sealed class CustomizationPublishingIntegrationTests(PostgresApiFixture f
         createSecondVersion.StatusCode.Should().Be(HttpStatusCode.Created);
         using var secondVersionBody = await ApiTestJson.ReadAsync(createSecondVersion);
         var versionTwoId = ApiTestJson.GuidValue(secondVersionBody.RootElement, "value", "versionId");
+        using var wrongVersionArrival = await ApiTestJson.SendJsonAsync(ownerClient, HttpMethod.Put,
+            $"/api/v1/rsvp/{siteId}/versions/{versionTwoId}/entries/{guestId}/arrival", new { checkedIn = true });
+        wrongVersionArrival.StatusCode.Should().Be(HttpStatusCode.NotFound);
         ApiTestJson.IntValue(secondVersionBody.RootElement, "value", "versionNumber").Should().Be(2);
         revision = ApiTestJson.IntValue(secondVersionBody.RootElement, "value", "revision");
 

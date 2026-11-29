@@ -16,8 +16,8 @@ public sealed class HrmRequestsApi : IEndpoint
         var admin = hrm.MapGroup("/admin").RequireAuthorization(AuthorizationPolicies.AdminOnly);
         var me = hrm.MapGroup("/me").RequireAuthorization();
 
-        admin.MapGet("/requests", async (string? kind, string? status, int? page, ISender sender, HttpContext context, CancellationToken ct) =>
-            HrmResponse.From(await sender.Send(new ListRequestsQuery(kind, status, false, page), ct), context));
+        admin.MapGet("/requests", async (string? kind, string? status, int? page, string? deadline, ISender sender, HttpContext context, CancellationToken ct) =>
+            HrmResponse.From(await sender.Send(new ListRequestsQuery(kind, status, false, page, deadline), ct), context));
 
         me.MapGet("/requests", async (string? kind, string? status, int? page, ISender sender, HttpContext context, CancellationToken ct) =>
             HrmResponse.From(await sender.Send(new ListRequestsQuery(kind, status, true, page), ct), context));
@@ -48,8 +48,8 @@ public sealed class HrmRequestsApi : IEndpoint
             HrmResponse.From(await sender.Send(new SubmitRequestCommand(input), ct), context, StatusCodes.Status201Created));
         admin.MapPost("/employees/{employeeId:guid}/requests", async (Guid employeeId, RequestInput input, ISender sender, HttpContext context, CancellationToken ct) =>
             HrmResponse.From(await sender.Send(new SubmitRequestCommand(input, employeeId), ct), context, StatusCodes.Status201Created));
-        me.MapGet("/approvals", async (int? page, ISender sender, HttpContext context, CancellationToken ct) =>
-            HrmResponse.From(await sender.Send(new ListManagerRequestsQuery(page), ct), context));
+        me.MapGet("/approvals", async (int? page, string? deadline, ISender sender, HttpContext context, CancellationToken ct) =>
+            HrmResponse.From(await sender.Send(new ListManagerRequestsQuery(page, deadline), ct), context));
         me.MapPut("/approvals/{id:guid}", async (Guid id, ReviewRequestInput input, ISender sender, HttpContext context, CancellationToken ct) =>
             HrmResponse.From(await sender.Send(new ReviewManagerRequestCommand(id, input), ct), context));
 

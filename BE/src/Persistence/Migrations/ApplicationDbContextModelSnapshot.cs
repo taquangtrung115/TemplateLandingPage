@@ -1410,6 +1410,9 @@ namespace OnePortal.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime?>("ApprovalDueAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("ApprovalStep")
                         .HasColumnType("integer");
 
@@ -1529,6 +1532,9 @@ namespace OnePortal.Persistence.Migrations
                     b.HasIndex("TenantId", "EmployeeId", "StartDate");
 
                     b.HasIndex("TenantId", "PendingApproverUserId", "Status");
+
+                    b.HasIndex("TenantId", "Status", "ApprovalDueAtUtc")
+                        .HasFilter("\"ApprovalDueAtUtc\" IS NOT NULL");
 
                     b.HasIndex("TenantId", "Kind", "Status", "StartDate");
 
@@ -1939,6 +1945,12 @@ namespace OnePortal.Persistence.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
+                    b.Property<DateTime?>("CheckedInAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CheckedInByUserId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -2307,6 +2319,23 @@ namespace OnePortal.Persistence.Migrations
                     b.Property<decimal>("DiscountTotal")
                         .HasColumnType("numeric");
 
+                    b.Property<string>("FileQualityNote")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime?>("FileQualityReviewedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("FileQualityReviewedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("FileQualityState")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasDefaultValue("Unchecked");
+
                     b.Property<decimal>("GrandTotal")
                         .HasColumnType("numeric");
 
@@ -2330,6 +2359,11 @@ namespace OnePortal.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasDefaultValue("Unpaid");
+
+                    b.Property<bool>("RequiresFileReview")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
 
                     b.Property<int>("Revision")
                         .IsConcurrencyToken()
@@ -2356,6 +2390,8 @@ namespace OnePortal.Persistence.Migrations
 
                     b.HasIndex("TenantId", "OrderCode")
                         .IsUnique();
+
+                    b.HasIndex("TenantId", "FileQualityState", "RequiresFileReview");
 
                     b.HasIndex("TenantId", "Status", "CreatedAtUtc");
 

@@ -25,6 +25,19 @@ public sealed partial class PhotoPrintStore
         if (_actor.Role != "Admin") return Forbidden();
         var orders = _database.PhotoOrders.AsNoTracking();
         if (Trim(filter.Status) is { } status) orders = orders.Where(row => row.Status == status);
+        var quality = Trim(filter.Quality);
+        switch (quality)
+        {
+            case null: break;
+            case "Review":
+                orders = orders.Where(row => row.RequiresFileReview && row.FileQualityState == "Unchecked"
+                    && (row.Status == "Pending" || row.Status == "FileChecking"));
+                break;
+            case "Approved" or "NeedsFiles":
+                orders = orders.Where(row => row.FileQualityState == quality);
+                break;
+            default: return Invalid("Bộ lọc kiểm tra file không hợp lệ.");
+        }
         if (Trim(filter.Search) is { Length: <= 150 } keyword)
         {
             var search = keyword.ToLowerInvariant();
@@ -81,6 +94,8 @@ public sealed partial class PhotoPrintStore
             if (!TryBuildLine(product, line, out var item, out var discount))
                 return Invalid($"Quy cách hoặc ảnh của sản phẩm {product.Name} chưa hợp lệ. Kiểm tra lại giỏ hàng.");
             order.Items.Add(item);
+            order.RequiresFileReview |= item.SendAlbumLater || ReadArray<PhotoFileDto>(item.PhotoFilesJson)
+                .Any(file => file.ComputedDpi < 150);
             order.TotalPhotoCount += item.Quantity;
             order.GrandTotal += item.LineTotal;
             order.DiscountTotal += discount;
@@ -110,6 +125,8 @@ public sealed partial class PhotoPrintStore
         var row = await _database.PhotoOrders.SingleOrDefaultAsync(order => order.Id == id, cancellationToken);
         if (row is null) return Missing();
         if (row.Revision != input.ExpectedRevision) return Conflict();
+        if (input.Status == "Printing" && (row.Status is "Pending" or "FileChecking") && FileBlocksPrinting(row))
+            return Conflict("Cần duyệt file in trước khi chuyển sang In ảnh.");
         if (input.Status != row.Status && !NextOrderStatuses(row).Contains(input.Status))
             return Invalid("Không thể chuyển đơn sang trạng thái này.");
         row.Status = input.Status;
@@ -121,8 +138,34 @@ public sealed partial class PhotoPrintStore
     #endregion
 
     #region Fulfillment rules and views
+    public async Task<Result<object>> ReviewFilesAsync(Guid id, PhotoFileReviewInput input, CancellationToken ct)
+    {
+        if (_actor.Role != "Admin") return Forbidden();
+        if (input.Decision is not ("Approved" or "NeedsFiles") || !Fits(input.Note, 1000))
+            return Invalid("Chọn kết quả kiểm file và nhập ghi chú tối đa 1.000 ký tự.");
+        var order = await _database.PhotoOrders.SingleOrDefaultAsync(row => row.Id == id, ct);
+        if (order is null) return Missing();
+        if (order.Revision != input.ExpectedRevision) return Conflict();
+        if (order.Status is not ("Pending" or "FileChecking")) return Conflict("Chỉ kiểm file trước khi in.");
+        if ((order.RequiresFileReview || input.Decision == "NeedsFiles") && !Required(input.Note, 1000))
+            return Invalid("Ghi rõ ảnh cần bổ sung hoặc cách đã xử lý cảnh báo.");
+        order.FileQualityState = input.Decision;
+        order.FileQualityNote = Trim(input.Note);
+        order.FileQualityReviewedAtUtc = DateTime.UtcNow;
+        order.FileQualityReviewedByUserId = _actor.UserId;
+        order.UpdatedAtUtc = order.FileQualityReviewedAtUtc;
+        order.Revision++;
+        if (input.Decision == "NeedsFiles") order.Status = "FileChecking";
+        return await SaveAsync(() => new { order.Id, order.Revision, order.FileQualityState, order.Status }, ct);
+    }
+
+    private static bool FileBlocksPrinting(PhotoOrder order) =>
+        order.FileQualityState == "NeedsFiles" || order.RequiresFileReview && order.FileQualityState != "Approved";
+
     private static string[] NextOrderStatuses(PhotoOrder order) => order.Status switch
     {
+        "Pending" when FileBlocksPrinting(order) => ["FileChecking", "Cancelled"],
+        "FileChecking" when FileBlocksPrinting(order) => ["Cancelled"],
         "Pending" => ["FileChecking", "Printing", "Cancelled"],
         "FileChecking" => ["Printing", "Cancelled"],
         "Printing" => ["Finishing", "Cancelled"],
@@ -182,7 +225,7 @@ public sealed partial class PhotoPrintStore
         item.PhotoFilesJson = Serialize(files.Select(file => file with
         {
             FileUrl = UploadedPath(file.FileUrl)!,
-            ComputedDpi = PhotoPricingCalculator.EvaluateDpi(file.WidthPx, file.HeightPx, input.WidthCm, input.HeightCm),
+            ComputedDpi = PhotoPricingCalculator.EvaluateDpi(file.WidthPx, file.HeightPx, input.WidthCm, input.HeightCm, file.FitMode),
         }));
         return true;
     }
@@ -219,6 +262,10 @@ public sealed partial class PhotoPrintStore
     {
         id = guest ? (Guid?)null : row.Id,
         row.OrderCode, row.Status, row.AdminNote, row.Revision, row.CreatedAtUtc, row.UpdatedAtUtc,
+        fileQualityState = !guest || (row.Status == "FileChecking" && row.FileQualityState == "NeedsFiles") ? row.FileQualityState : null,
+        requiresFileReview = !guest && row.RequiresFileReview,
+        fileQualityNote = guest ? null : row.FileQualityNote,
+        fileQualityReviewedAtUtc = guest ? null : row.FileQualityReviewedAtUtc,
         nextStatuses = guest ? null : NextOrderStatuses(row),
         customerName = guest ? null : row.CustomerName, customerPhone = guest ? null : row.CustomerPhone,
         customerEmail = guest ? null : row.CustomerEmail, deliveryAddress = guest ? null : row.DeliveryAddress,

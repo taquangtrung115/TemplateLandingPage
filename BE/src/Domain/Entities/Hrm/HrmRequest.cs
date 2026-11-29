@@ -22,6 +22,7 @@ public sealed class HrmRequest : TenantEntity<Guid>
     public string? ApprovalWorkflowJson { get; set; }
     public int ApprovalStep { get; set; }
     public Guid? PendingApproverUserId { get; set; }
+    public DateTime? ApprovalDueAtUtc { get; set; }
     public string Subject { get; set; } = "";
     public string Note { get; set; } = "";
     public DateOnly StartDate { get; set; }

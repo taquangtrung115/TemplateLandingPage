@@ -8,7 +8,7 @@ public sealed record BenefitPolicyInput(string? Code, string? Name, decimal Amou
 public sealed record VehicleInput(string? Code, string? Name, int Seats, bool IsActive, int ExpectedRevision);
 public sealed record LeaveBalanceInput(int Year, decimal EntitledDays, int ExpectedRevision, decimal? CompensatoryEntitledDays = null);
 
-public sealed record ApprovalStageInput(string? Name, string? Approver, Guid? EmployeeId);
+public sealed record ApprovalStageInput(string? Name, string? Approver, Guid? EmployeeId, int? DueHours = null);
 public sealed record ApprovalFlowInput(string? Kind, IReadOnlyList<ApprovalStageInput>? Stages);
 public sealed record LeavePolicyInput(int ResetMonth, int ResetDay, decimal AnnualDays, decimal CarryoverLimit,
     bool AllowProxyRequests, int ExpectedRevision, IReadOnlyList<ApprovalFlowInput>? ApprovalFlows = null);

@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import { hrmApi } from '../../api/hrm-api';
 import { useResource } from '../../hooks/use-resource';
 import { vi } from '../../i18n/vi';
-import { clockText, displayDate, money, number, vietnamDate } from '../../utils/dates';
+import { clockText, displayDate, localClock, money, number, vietnamDate } from '../../utils/dates';
 import { area, check, date, Editor, employeePicker, numeric, optionsFor, optionsOf, select, text } from '../../components/Fields';
 import LeaveSettings from './LeaveSettings';
 import { Badge, Filter, Pager, Panel, Resource } from '../../components/Primitives';
@@ -12,6 +12,14 @@ import DataTable from '../../components/DataTable';
 import Tabs from '../../components/Tabs';
 
 const states = ['Pending', 'Approved', 'Rejected', 'Disbursed', 'Cancelled'].map(key => [key, vi.statuses[key]]);
+const deadlines = [['Overdue', 'Đã quá hạn'], ['DueSoon', 'Đến hạn trong 24 giờ']];
+function DueDate({ row }) {
+  if (!row.approvalDueAtUtc) return '—';
+  const instant = new Date(row.approvalDueAtUtc);
+  return <time className={row.approvalOverdue ? 'error' : undefined} dateTime={row.approvalDueAtUtc}>
+    {row.approvalOverdue && 'Quá hạn · '}{localClock(instant)} {displayDate(vietnamDate(instant))}
+  </time>;
+}
 const requestTitles = { leaves: 'Phép & Tăng ca', trips: 'Công tác & Điều xe', welfare: 'Phúc lợi & Hiếu hỉ' };
 const tabsForMode = { leaves: ['All', 'Leave', 'Overtime', 'Balances', 'LeaveSettings'], trips: ['Trip', 'Vehicle', 'Fleet'], welfare: ['Welfare', 'Policies'] };
 const kindLabel = key => vi.requestKinds[key] || ({ All: 'Tất cả đơn', Balances: 'Quỹ phép', Fleet: 'Danh mục xe', Policies: 'Chính sách phúc lợi', LeaveSettings: 'Chính sách & duyệt' })[key];
@@ -31,13 +39,15 @@ export function RequestQueue({ kinds, assigned = false }) {
   const [params] = useSearchParams();
   const [kind, setKind] = useState(kinds[0]);
   const [status, setStatus] = useState(() => states.some(([key]) => key === params.get('status')) ? params.get('status') : '');
+  const [deadline, setDeadline] = useState('');
   const [page, setPage] = useState(1);
   const [review, setReview] = useState(null);
   const [reassign, setReassign] = useState(null);
   const [proxy, setProxy] = useState(false);
   const policy = useResource(hrmApi.leavePolicy, 'proxy-policy', !assigned);
-  const requests = useResource(signal => assigned ? hrmApi.assignedApprovals({ page }, signal)
-    : hrmApi.requests(false, { kind: kind === 'All' ? undefined : kind, status: status || undefined, page }, signal), kind + status + page);
+  const requests = useResource(signal => assigned ? hrmApi.assignedApprovals({ page, deadline: deadline || undefined }, signal)
+    : hrmApi.requests(false, { kind: kind === 'All' ? undefined : kind, status: status || undefined, page, deadline: deadline || undefined }, signal),
+    [kind, status, page, deadline].join(':'));
   const paying = review?.status === 'Approved' && ['Cash', 'Agency'].includes(review.payoutMode);
   const canUpdate = (review?.status === 'Pending' && (assigned || !review.waitingForAssignedApprover)) || paying;
   function reviewFields(values) {
@@ -51,10 +61,15 @@ export function RequestQueue({ kinds, assigned = false }) {
   }
   return <Panel title={assigned ? 'Đơn chờ bạn duyệt' : kindLabel(kind)}
     action={!assigned && policy.data?.allowProxyRequests && <button className="button small" onClick={() => setProxy(true)}><Plus />Đăng ký hộ</button>}>
-    {!assigned && <div className="toolbar table-filters">
+    <div className="toolbar table-filters">
     {kinds.length > 1 && <Filter label="Loại đơn" value={kind} choices={kinds.map(key => [key, kindLabel(key)])} onChange={value => { setKind(value); setPage(1); }} />}
-    <Filter label="Trạng thái" value={status} all="Tất cả trạng thái" choices={states} onChange={value => { setStatus(value); setPage(1); }} />
-  </div>}<Resource resource={requests}>{rows => <><DataTable title={assigned ? 'Đơn chờ bạn duyệt' : kindLabel(kind)} rows={rows} columns={[
+    {!assigned && <Filter label="Trạng thái" value={status} all="Tất cả trạng thái" choices={states} onChange={value => { setStatus(value); setDeadline(''); setPage(1); }} />}
+    <Filter label="Hạn duyệt" value={deadline} all="Tất cả thời hạn" choices={deadlines} onChange={value => {
+      setDeadline(value);
+      if (value) setStatus('Pending');
+      setPage(1);
+    }} />
+  </div><Resource resource={requests}>{rows => <><DataTable title={assigned ? 'Đơn chờ bạn duyệt' : kindLabel(kind)} rows={rows} columns={[
     { key: 'subject', label: 'Tiêu đề', render: row => <button className="text-link" onClick={() => setReview(row)}>{row.subject}</button> },
     { key: 'employeeName', label: 'Nhân viên' },
     ...(kind === 'All' ? [{ key: 'kind', label: 'Loại đơn', render: row => kindLabel(row.kind) }] : []),
@@ -62,6 +77,7 @@ export function RequestQueue({ kinds, assigned = false }) {
     { key: 'quantity', label: 'Số lượng', render: row => row.quantity ? number(row.quantity) : '—' },
     { key: 'status', label: 'Trạng thái', render: row => <Badge value={row.status} /> },
     { key: 'approvalStage', label: 'Cấp duyệt', render: row => row.approvalStage || '—' },
+    { key: 'approvalDueAtUtc', label: 'Hạn duyệt', render: row => <DueDate row={row} /> },
     { key: 'action', label: 'Thao tác', sort: false, render: row => <button className="button small" onClick={() => setReview(row)}>{row.status === 'Pending' && (assigned || !row.waitingForAssignedApprover) ? 'Xử lý' : 'Chi tiết'}</button> },
   ]} /><Pager page={page} count={rows.length} onChange={setPage} /></>}</Resource>
     {review && <Editor title={review.subject} fields={reviewFields}
@@ -76,6 +92,7 @@ export function RequestQueue({ kinds, assigned = false }) {
         {review.payoutMode && <><dt>Cách chi</dt><dd>{vi.payouts[review.payoutMode]}</dd></>}
         {review.submittedByUserId && <><dt>Nguồn đơn</dt><dd>HR đăng ký hộ</dd></>}
         {review.approvalStage && <><dt>Cấp hiện tại</dt><dd>{review.approvalStage}</dd></>}
+        {review.approvalDueAtUtc && <><dt>Hạn duyệt</dt><dd><DueDate row={review} /></dd></>}
         {review.reviewNote && <><dt>Kết quả</dt><dd>{review.reviewNote}</dd></>}</dl>
       {!!review.approvalHistory?.length && <ul>{review.approvalHistory.map((entry, i) =>
         <li key={i}>{entry.stage} · {entry.decision === 'Reassigned' ? 'Chuyển người duyệt' : vi.statuses[entry.decision]}{entry.note && ' · ' + entry.note}</li>)}</ul>}

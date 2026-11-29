@@ -10,7 +10,7 @@ import PhotoCropModal from './PhotoCropModal';
 
 function PhotoRow({ photo, widthCm, heightCm, onEdit, onRemove, onQuantity, disabled }) {
   const picture = useObjectUrl(photo.file);
-  const quality = evaluatePhotoPrintQuality(photo.widthPx, photo.heightPx, widthCm, heightCm);
+  const quality = evaluatePhotoPrintQuality(photo.widthPx, photo.heightPx, widthCm, heightCm, photo.fitMode);
   return <li className="photo-row">
     {picture && <img className="photo-thumb" src={picture} alt="" />}
     <div className="photo-row-info">

@@ -7,6 +7,7 @@ import CustomizerPage from '../pages/CustomizerPage';
 import LivePreviewPage from '../pages/LivePreviewPage';
 import PublicLandingPage from '../pages/PublicLandingPage';
 import MyCustomizationsPage from '../pages/MyCustomizationsPage';
+import RsvpGuestsPage from '../pages/RsvpGuestsPage';
 import DraftsPage from '../pages/DraftsPage';
 import LoginPage from '../pages/auth/LoginPage';
 import RegisterPage from '../pages/auth/RegisterPage';
@@ -57,6 +58,8 @@ export default function AppRoutes() {
           </ProtectedRoute>
         }
       />
+
+      <Route path="/my-sites/:customizationId/versions/:versionId/guests" element={<ProtectedRoute><RsvpGuestsPage /></ProtectedRoute>} />
 
       {/* Admin Protected Pages */}
       <Route

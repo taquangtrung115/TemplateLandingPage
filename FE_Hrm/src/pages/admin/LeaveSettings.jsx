@@ -61,6 +61,10 @@ function PolicyForm({ policy, employees, onSaved }) {
               {stageTypes.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
             </select>
           </label>
+          <label className="field">Hạn xử lý (giờ)
+            <input type="number" min={1} max={720} step={1} value={stage.dueHours ?? ''} placeholder="Không đặt hạn"
+              onChange={event => editStage(index, { dueHours: event.target.value === '' ? null : Number(event.target.value) })} />
+          </label>
           {stage.approver === 'Employee' && <EmployeeTagPicker label={'Người duyệt cấp ' + (index + 1)}
             employees={employees} value={stage.employeeId} required onChange={value => editStage(index, { employeeId: value })} />}
         </div>
@@ -72,7 +76,7 @@ function PolicyForm({ policy, employees, onSaved }) {
       </section>)}
       <button type="button" className="button" disabled={stages.length >= 12}
         onClick={() => setStages([...stages, { name: '', approver: 'HR', employeeId: null }])}>Thêm cấp duyệt</button>
-      <p className="muted">HR xử lý cuối sau các cấp trên. Đơn đã gửi giữ nguyên luồng cũ.</p>
+      <p className="muted">Hạn tính theo giờ kể từ khi cấp bắt đầu. HR xử lý cuối sau các cấp trên. Đơn đã gửi giữ nguyên cấu hình lúc nộp.</p>
     </fieldset>
     {action.error && <p className="error" role="alert">{action.error}</p>}
     {saved && <p role="status">Đã lưu chính sách HRM.</p>}

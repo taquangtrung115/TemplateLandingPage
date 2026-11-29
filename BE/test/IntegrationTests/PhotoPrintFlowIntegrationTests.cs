@@ -107,6 +107,36 @@ public sealed class PhotoPrintFlowIntegrationTests(PostgresApiFixture fixture)
         Assert.Equal(HttpStatusCode.Conflict, conflict.StatusCode);
         using var reverse = await admin.PutAsJsonAsync($"{Root}/orders/{orderId}/status", new { status = "Pending", expectedRevision = 1 });
         Assert.Equal(HttpStatusCode.BadRequest, reverse.StatusCode);
+        using var lowOrder = await guest.PostAsJsonAsync(Root + "/orders", new
+        {
+            customerName = "Khách ảnh mờ", customerPhone = "0901234567", deliveryMethod = "Pickup", paymentMethod = "Cash",
+            items = new[] { new
+            {
+                productId, sizeLabel = "10 × 15 cm", widthCm = 10, heightCm = 15, surfaceName = "Giấy ảnh lụa Fujicolor", turnaroundMode = "Standard", quantity = 1,
+                photoFiles = new[] { new { fileUrl, originalFileName = "sample.png", widthPx = 300, heightPx = 400,
+                    computedDpi = 999, fitMode = "Fill", focalX = .5, focalY = .5, printQty = 1 } },
+            } },
+        });
+        Assert.True(lowOrder.StatusCode == HttpStatusCode.Created, await lowOrder.Content.ReadAsStringAsync());
+        using var lowBody = await ApiTestJson.ReadAsync(lowOrder);
+        var lowCode = ApiTestJson.StringValue(lowBody.RootElement, "value", "orderCode");
+        using var reviewQueue = await admin.GetAsync(Root + "/orders?quality=Review&search=" + lowCode);
+        using var queuedBody = await ApiTestJson.ReadAsync(reviewQueue);
+        var flagged = Assert.Single(queuedBody.RootElement.GetProperty("value").GetProperty("items").EnumerateArray());
+        var lowId = flagged.GetProperty("id").GetGuid();
+        var lowPath = $"{Root}/orders/{lowId}";
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PutAsJsonAsync(lowPath + "/status",
+            new { status = "Printing", expectedRevision = 0 })).StatusCode);
+        (await admin.PutAsJsonAsync(lowPath + "/file-review", new { decision = "NeedsFiles", note = "Cần ảnh gốc", expectedRevision = 0 })).EnsureSuccessStatusCode();
+        using var needsFiles = await guest.GetAsync(Root + "/orders/track?code=" + lowCode + "&phone=0901234567");
+        using var needsFilesBody = await ApiTestJson.ReadAsync(needsFiles);
+        Assert.Equal("NeedsFiles", ApiTestJson.StringValue(needsFilesBody.RootElement, "value", "fileQualityState"));
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, needsFilesBody.RootElement.GetProperty("value").GetProperty("fileQualityNote").ValueKind);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync(lowPath + "/file-review",
+            new { decision = "Approved", expectedRevision = 1 })).StatusCode);
+        (await admin.PutAsJsonAsync(lowPath + "/file-review",
+            new { decision = "Approved", note = "Đã nhận ảnh gốc mới ở quầy.", expectedRevision = 1 })).EnsureSuccessStatusCode();
+        (await admin.PutAsJsonAsync(lowPath + "/status", new { status = "Printing", expectedRevision = 2 })).EnsureSuccessStatusCode();
     }
 
     [Fact]

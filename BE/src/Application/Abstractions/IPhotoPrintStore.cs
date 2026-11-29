@@ -26,6 +26,7 @@ public interface IPhotoPrintStore
     Task<Result<object>> GetOrderStatusAsync(string code, string phone, CancellationToken cancellationToken);
     Task<Result<object>> CreateOrderAsync(PhotoOrderInput input, CancellationToken cancellationToken);
     Task<Result<object>> SetOrderStatusAsync(Guid id, PhotoStatusInput input, CancellationToken cancellationToken);
+    Task<Result<object>> ReviewFilesAsync(Guid id, PhotoFileReviewInput input, CancellationToken cancellationToken);
     Task<Result<object>> GetSupportRequestsAsync(PhotoQueueFilter filter, CancellationToken cancellationToken);
     Task<Result<object>> GetSupportStatusAsync(string code, string contact, CancellationToken cancellationToken);
     Task<Result<object>> CreateSupportRequestAsync(PhotoSupportInput input, CancellationToken cancellationToken);

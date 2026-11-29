@@ -29,25 +29,38 @@ public sealed class InteractionApi : IEndpoint
         rsvpGroup.MapGet("{customizationId:guid}", async (
             Guid customizationId,
             Guid? versionId,
+            string? search,
+            string? arrival,
             ClaimsPrincipal user,
             ISender sender,
+            HttpContext context,
             int page = 1,
             int pageSize = 20) =>
         {
+            context.Response.Headers.CacheControl = "no-store";
             var result = await sender.Send(new GetRsvpsByCustomizationIdQuery(
                 customizationId,
                 versionId,
                 page,
                 pageSize,
                 TryGetUserId(user),
-                user.IsInRole("Admin")));
+                user.IsInRole("Admin"),
+                search,
+                arrival));
             return HandleResult(result, () => Results.Ok(result));
         })
         .RequireAuthorization()
         .WithName("GetRsvpsByCustomizationId")
-        .Produces<Result<PagedResponse<RsvpResponse>>>(StatusCodes.Status200OK)
+        .Produces<Result<RsvpPageResponse>>(StatusCodes.Status200OK)
         .Produces(StatusCodes.Status401Unauthorized)
         .Produces(StatusCodes.Status403Forbidden);
+
+        rsvpGroup.MapPut("{customizationId:guid}/versions/{versionId:guid}/entries/{entryId:guid}/arrival", async (
+            Guid customizationId, Guid versionId, Guid entryId, RsvpArrivalInput input, ClaimsPrincipal user, ISender sender, CancellationToken ct) =>
+        {
+            var result = await sender.Send(new SetRsvpArrivalCommand(customizationId, versionId, entryId, input, TryGetUserId(user), user.IsInRole("Admin")), ct);
+            return HandleResult(result, () => Results.Ok(result));
+        }).RequireAuthorization();
 
         var guestbookGroup = app.MapGroup("/api/v1/guestbook")
             .WithTags("Guestbook");
@@ -121,6 +134,9 @@ public sealed class InteractionApi : IEndpoint
         {
             return Results.Forbid();
         }
+
+        if (result.Error == InteractionErrors.ArrivalConflict)
+            return Results.Conflict(new { Error = result.Error });
 
         return Results.BadRequest(new
         {

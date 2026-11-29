@@ -19,9 +19,18 @@ export const interactionApi = {
         versionId: options.versionId,
         page: options.page ?? 1,
         pageSize: options.pageSize ?? 20,
+        search: options.search,
+        arrival: options.arrival,
       },
+      signal: options.signal,
     });
     return readSuccessfulValue(response.data);
+  },
+
+  setRsvpArrival: async (customizationId, versionId, entryId, data) => {
+    const path = '/rsvp/' + encodeURIComponent(customizationId) + '/versions/' + encodeURIComponent(versionId) +
+      '/entries/' + encodeURIComponent(entryId) + '/arrival';
+    return readSuccessfulValue((await axiosInstance.put(path, data)).data);
   },
 
   submitGuestbook: async (guestbookData) => {

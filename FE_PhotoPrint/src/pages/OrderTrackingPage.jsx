@@ -47,6 +47,7 @@ export default function OrderTrackingPage() {
       </form>
       {order && <section className="panel form-stack" aria-live="polite">
         <h2 className="mono">{order.orderCode}</h2>
+        {order.fileQualityState === 'NeedsFiles' && <p className="notice">Đơn cần bổ sung file. Liên hệ cửa hàng theo mã đơn để gửi ảnh phù hợp.</p>}
         {order.paymentStatus && <div><UiverseBadge tone={order.paymentStatus === 'Paid' ? 'emerald' : 'neutral'}>{paymentStatuses[order.paymentStatus]}</UiverseBadge></div>}
         {order.status === 'Cancelled' ? <UiverseBadge tone="rose">Đã hủy</UiverseBadge> : <ol className="timeline">
           {entries.map(([key, label], index) => <li key={key} data-done={index <= currentIndex} aria-current={index === currentIndex ? 'step' : undefined}>{label}</li>)}

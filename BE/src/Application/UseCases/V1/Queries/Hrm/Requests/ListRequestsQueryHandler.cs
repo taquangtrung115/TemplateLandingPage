@@ -10,5 +10,5 @@ public sealed class ListRequestsQueryHandler(IHrmStore store) : IQueryHandler<Li
     private readonly IHrmStore _store = store;
 
     public Task<Result<IReadOnlyList<RequestView>>> Handle(ListRequestsQuery request, CancellationToken cancellationToken) =>
-        _store.ListRequestsAsync(request.Kind, request.Status, request.Self, request.Page, cancellationToken);
+        _store.ListRequestsAsync(request.Kind, request.Status, request.Self, request.Page, cancellationToken, request.Deadline);
 }

@@ -5,12 +5,13 @@ export function orientPrintSize(widthPx, heightPx, widthCm, heightCm) {
   return { widthCm, heightCm };
 }
 
-export function evaluatePhotoPrintQuality(widthPx, heightPx, targetWidthCm, targetHeightCm) {
+export function evaluatePhotoPrintQuality(widthPx, heightPx, targetWidthCm, targetHeightCm, fitMode = 'Fill') {
   if (![widthPx, heightPx, targetWidthCm, targetHeightCm].every(value => Number.isFinite(Number(value)) && Number(value) > 0)) {
     return { dpi: 0, level: 'low', label: 'Chưa xác định được độ phân giải' };
   }
   const target = orientPrintSize(Number(widthPx), Number(heightPx), Number(targetWidthCm), Number(targetHeightCm));
-  const dpi = Math.floor(2.54 * Math.min(widthPx / target.widthCm, heightPx / target.heightCm));
+  const limitingResolution = fitMode === 'Fit' ? Math.max : Math.min;
+  const dpi = Math.floor(2.54 * limitingResolution(widthPx / target.widthCm, heightPx / target.heightCm));
   if (dpi >= 250) return { dpi, level: 'high', label: 'Rất nét' };
   if (dpi >= 150) return { dpi, level: 'medium', label: 'Đạt chuẩn' };
   return { dpi, level: 'low', label: 'Nên chọn cỡ nhỏ hơn hoặc dùng ảnh gốc' };

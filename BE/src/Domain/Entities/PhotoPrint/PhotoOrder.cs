@@ -24,6 +24,11 @@ public sealed class PhotoOrder : AggregateRoot<Guid>
     public string Status { get; set; } = string.Empty;
     public string? AdminNote { get; set; }
     public int Revision { get; set; }
+    public bool RequiresFileReview { get; set; }
+    public string FileQualityState { get; set; } = "Unchecked";
+    public string? FileQualityNote { get; set; }
+    public DateTime? FileQualityReviewedAtUtc { get; set; }
+    public Guid? FileQualityReviewedByUserId { get; set; }
     public Guid? CreatedByUserId { get; set; }
     public DateTime CreatedAtUtc { get; set; }
     public DateTime? UpdatedAtUtc { get; set; }

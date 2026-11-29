@@ -21,12 +21,14 @@ public static class PhotoPricingCalculator
         return new(Round(unit), Round(unit * quantity), Round(discount * quantity));
     }
 
-    public static int EvaluateDpi(int widthPx, int heightPx, decimal widthCm, decimal heightCm)
+    public static int EvaluateDpi(int widthPx, int heightPx, decimal widthCm, decimal heightCm, string fitMode = "Fill")
     {
         if (widthPx <= 0 || heightPx <= 0 || widthCm <= 0 || heightCm <= 0) return 0;
         if (widthPx != heightPx && widthCm != heightCm && (widthPx > heightPx) != (widthCm > heightCm))
             (widthCm, heightCm) = (heightCm, widthCm);
-        return (int)Math.Floor(2.54m * Math.Min(widthPx / widthCm, heightPx / heightCm));
+        var horizontal = widthPx / widthCm;
+        var vertical = heightPx / heightCm;
+        return (int)Math.Floor(2.54m * (fitMode == "Fit" ? Math.Max(horizontal, vertical) : Math.Min(horizontal, vertical)));
     }
 
     private static decimal Round(decimal value) => Math.Round(value, 0, MidpointRounding.AwayFromZero);

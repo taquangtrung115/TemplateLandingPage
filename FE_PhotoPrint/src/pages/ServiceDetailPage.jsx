@@ -78,7 +78,7 @@ function ProductDetail({ product }) {
       if (signal.aborted) return;
       const photoFiles = selected.map(({ file, id, ...metadata }) => ({
         ...metadata, ...uploaded.current.get(id), originalFileName: file.name,
-        computedDpi: evaluatePhotoPrintQuality(metadata.widthPx, metadata.heightPx, widthCm, heightCm).dpi,
+        computedDpi: evaluatePhotoPrintQuality(metadata.widthPx, metadata.heightPx, widthCm, heightCm, metadata.fitMode).dpi,
       }));
       cart.add({
         ...config, widthCm, heightCm, sizeLabel: actualSize?.label ?? '', quantity, photoFiles,

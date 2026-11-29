@@ -14,6 +14,8 @@ public sealed class RsvpEntry : TenantEntity<Guid>
     public string? DietaryNotes { get; private set; }
     public string? Wishes { get; private set; }
     public DateTime CreatedAtUtc { get; private set; }
+    public DateTime? CheckedInAtUtc { get; private set; }
+    public Guid? CheckedInByUserId { get; private set; }
 
     private RsvpEntry()
     {

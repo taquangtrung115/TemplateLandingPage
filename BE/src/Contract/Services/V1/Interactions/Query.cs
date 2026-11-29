@@ -9,7 +9,9 @@ public record GetRsvpsByCustomizationIdQuery(
     int Page,
     int PageSize,
     Guid? CurrentUserId,
-    bool IsAdmin) : IQuery<PagedResponse<RsvpResponse>>;
+    bool IsAdmin,
+    string? Search = null,
+    string? Arrival = null) : IQuery<RsvpPageResponse>;
 
 public record GetGuestbookByCustomizationIdQuery(
     Guid CustomizationId,

@@ -9,13 +9,13 @@ using OnePortal.Domain.Entities.Hrm;
 public sealed partial class HrmStore
 {
     #region Queries
-    public async Task<Result<IReadOnlyList<RequestView>>> ListRequestsAsync(string? kind, string? status, bool self, int? page, CancellationToken ct)
+    public async Task<Result<IReadOnlyList<RequestView>>> ListRequestsAsync(string? kind, string? status, bool self, int? page, CancellationToken ct, string? deadline = null)
     {
         if (!CanAccess(self ? Access.Employee : Access.Admin)) return Denied<IReadOnlyList<RequestView>>();
         var employees = self ? SelfEmployees() : database.HrmEmployees.AsNoTracking();
         var requests = database.HrmRequests.AsNoTracking()
             .Where(row => (kind == null || row.Kind == kind) && (status == null || row.Status == status));
-        return await ReadRequestRowsAsync(requests, employees, page, ct);
+        return await ReadRequestRowsAsync(requests, employees, page, ct, deadline);
     }
 
     public async Task<Result<IReadOnlyList<VehicleView>>> ListVehiclesAsync(bool self, CancellationToken ct)
@@ -98,7 +98,11 @@ public sealed partial class HrmStore
             BenefitPolicyId = input.Kind == "Welfare" ? input.BenefitPolicyId : null, BenefitType = input.Kind == "Insurance" ? input.BenefitType! : "" };
         var workflow = await PrepareWorkflowAsync(policy, row.Kind, employee.Id, employee.ManagerId, ct);
         if (workflow.IsFailure) return Result.Failure<Guid>(workflow.Error);
-        if (workflow.Value is { } configured) SetWorkflow(row, configured);
+        if (workflow.Value is { } configured)
+        {
+            SetWorkflow(row, configured);
+            SetApprovalDeadline(row, configured, row.CreatedAtUtc);
+        }
         database.HrmRequests.Add(row);
         return Result.Success(row.Id);
     }, ct, employeeId.HasValue ? Access.Admin : Access.Employee);
@@ -157,6 +161,7 @@ public sealed partial class HrmStore
         }
         row.Status = "Cancelled";
         row.PendingApproverUserId = null;
+        row.ApprovalDueAtUtc = null;
         row.Revision++;
         return Result.Success(true);
     }, ct, Access.Employee);

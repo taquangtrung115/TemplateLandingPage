@@ -11,6 +11,7 @@ describe('Photo quality and price', () => {
     expect(evaluatePhotoPrintQuality(3000, 4000, 10, 15)).toEqual(evaluatePhotoPrintQuality(3000, 4000, 15, 10));
     expect(evaluatePhotoPrintQuality(3000, 4000, 10, 15)).toMatchObject({ dpi: 677, level: 'high' });
     expect(evaluatePhotoPrintQuality(1000, 1000, 10, 15)).toMatchObject({ dpi: 169, level: 'medium' });
+    expect(evaluatePhotoPrintQuality(1000, 1000, 10, 15, 'Fit')).toMatchObject({ dpi: 254, level: 'high' });
     expect(evaluatePhotoPrintQuality(300, 400, 10, 15)).toMatchObject({ dpi: 67, level: 'low' });
     expect(evaluatePhotoPrintQuality(300, 400, 0, 0).dpi).toBe(0);
   });
