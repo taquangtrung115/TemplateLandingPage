@@ -15,6 +15,7 @@ export default function AppRoutes() {
   return <Routes>
     <Route element={<App />}>
       <Route path={paths.overview} element={<></>} />
+      <Route path={paths.automation} element={<></>} />
       <Route path={paths.tenants} element={<></>} />
       <Route path={paths.tenants + "/:tenantKey/apps"} element={<></>} />
       <Route path={paths.tenants + "/:tenantKey/members"} element={<></>} />

@@ -1,4 +1,4 @@
-import { Building2, LayoutGrid, LogOut, Plus, Settings, Store, Users } from "lucide-react";
+import { Building2, CalendarClock, LayoutGrid, LogOut, Plus, Settings, Store, Users } from "lucide-react";
 
 const sections = [
   ["overview", "Tổng quan", LayoutGrid],
@@ -6,6 +6,7 @@ const sections = [
   ["members", "Người dùng", Users],
   ["settings", "Cấu hình", Settings],
   ["store", "Store", Store],
+  ["automation", "Lịch chạy tự động", CalendarClock],
 ];
 
 export default function CommandRail({ section, onSectionChange, hasTenant, onCreate, onLogout }) {
@@ -14,7 +15,7 @@ export default function CommandRail({ section, onSectionChange, hasTenant, onCre
     <div className="cr-nav-group">
       {sections.map(([key, label, Icon]) => (
         <button type="button" key={key} aria-label={label} title={label} aria-pressed={section === key}
-          disabled={!hasTenant && key !== "overview" && key !== "tenants"} onClick={() => onSectionChange(key)}>
+          disabled={!hasTenant && key !== "overview" && key !== "tenants" && key !== "automation"} onClick={() => onSectionChange(key)}>
           <Icon aria-hidden="true" />
         </button>
       ))}

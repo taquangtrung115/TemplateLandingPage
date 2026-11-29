@@ -21,6 +21,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ITenantContext>(provider => provider.GetRequiredService<TenantContext>());
         services.AddScoped<RequestActor>();
         services.AddScoped<IRequestActor>(provider => provider.GetRequiredService<RequestActor>());
+        services.AddScoped<IAutomationJobStore, OnePortal.Persistence.Repositories.Automation.AutomationJobStore>();
         services.AddScoped<ITenantStore, OnePortal.Persistence.Repositories.Tenancy.TenantStore>();
         services.AddScoped<IPhotoPrintStore, OnePortal.Persistence.Repositories.PhotoPrint.PhotoPrintStore>();
         services.AddScoped<IVirtualFitStore, OnePortal.Persistence.Repositories.VirtualFit.VirtualFitStore>();

@@ -12,6 +12,7 @@ import Modal from "./components/Modal";
 import ApplicationSettings from "./components/ApplicationSettings";
 import AppStore from "./components/AppStore";
 import { UiverseButton, UiverseIconLabel as IconLabel } from "@oneportal/uiverse-ui";
+import AutomationJobs from "./components/AutomationJobs";
 import CommandRail from "./components/CommandRail";
 import TenantSwitcher from "./components/TenantSwitcher";
 import TenantAccessDialog from "./components/TenantAccessDialog";
@@ -34,7 +35,7 @@ export default function App() {
   const navigate = useNavigate();
   const routeKey = route?.params.tenantKey;
   const section = { apps: "store", members: "members", settings: "settings" }[route?.params.view]
-    || (location.pathname === paths.tenants ? "tenants" : "overview");
+    || (location.pathname === paths.tenants ? "tenants" : location.pathname === paths.automation ? "automation" : "overview");
   const requestedApp = new URLSearchParams(location.search).get("app");
   const [user, setUser] = useState(null),
     [checking, setChecking] = useState(true),
@@ -353,11 +354,12 @@ export default function App() {
         <header className="page-heading cr-heading">
           <div>
             <p className="cr-context">OnePortal / Quản trị nền tảng</p>
-            <h1>{{ overview: "Tổng quan công ty", tenants: "Quản lý công ty", members: "Quản lý User", settings: "Cấu hình công ty", store: "App Store" }[section]}</h1>
+            <h1>{{ overview: "Tổng quan công ty", tenants: "Quản lý công ty", members: "Quản lý User", settings: "Cấu hình công ty", store: "App Store", automation: "Lịch chạy tự động" }[section]}</h1>
           </div>
         </header>
         {error && !creating && !changingAccess && !removal && <p role="alert" className="portal-notice portal-error"><IconLabel icon={CircleAlert}>{error}</IconLabel></p>}
         {notice && <p role="status" className="portal-notice"><IconLabel icon={CircleCheck}>{notice}</IconLabel></p>}
+        {section === "automation" ? <AutomationJobs /> : <>
         <TenantSwitcher tenants={tenants} selected={selected} query={query} listing={listing} page={page}
           onSelect={chooseTenant} onPageChange={setPage} onRemove={section === "tenants" ? openRemoval : undefined} />
         {selected ? <div className="bento-grid" aria-label="Quản lý công ty">
@@ -417,6 +419,7 @@ export default function App() {
             </section>
           }
         </div> : !listing && <p className="empty-state">Chọn công ty để quản lý ứng dụng và người dùng.</p>}
+        </>}
       </main>
       {removal && <TenantRemovalDialog removal={removal} busy={busy} error={error} onConfirm={confirmRemoval}
         onClose={() => { setRemoval(null); setError(""); }} />}
