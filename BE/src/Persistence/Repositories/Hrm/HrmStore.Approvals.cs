@@ -40,10 +40,9 @@ public sealed partial class HrmStore
             var approvers = flows.SelectMany(flow => flow.Stages!).Where(stage => stage.EmployeeId.HasValue)
                 .Select(stage => stage.EmployeeId!.Value).Distinct().ToArray();
             var validApprovers = from employee in database.HrmEmployees
-                                 join user in database.Users on employee.UserId equals user.Id
-                                 where approvers.Contains(employee.Id) && employee.Status != "Terminated" && user.IsActive
-                                   && database.ApplicationRoles("hrm", database.CurrentTenantId)
-                                       .Any(member => member.UserId == user.Id && member.IsActive)
+                                 join user in database.Users on employee.UserId equals (Guid?)user.Id
+                                 join membership in database.ApplicationRoles("hrm", database.CurrentTenantId) on user.Id equals membership.UserId
+                                 where Enumerable.Contains(approvers, employee.Id) && employee.Status != "Terminated" && user.IsActive && membership.IsActive
                                  select employee.Id;
             if (approvers.Length > 0 && await validApprovers.CountAsync(ct) != approvers.Length)
                 return Invalid<bool>("Người duyệt được chỉ định phải có tài khoản và quyền truy cập HRM.");
@@ -103,10 +102,10 @@ public sealed partial class HrmStore
         var people = stages.Select(stage => stage.Approver == "Manager" ? managerId : stage.EmployeeId)
             .Where(id => id.HasValue).Select(id => id!.Value).Distinct().ToArray();
         var actors = await (from employee in database.HrmEmployees.AsNoTracking()
-                            join user in database.Users.AsNoTracking() on employee.UserId equals user.Id
-                            where people.Contains(employee.Id) && employee.Id != employeeId &&
-                                employee.Status != "Terminated" && user.IsActive && database.ApplicationRoles("hrm", database.CurrentTenantId)
-                                    .Any(member => member.UserId == user.Id && member.IsActive)
+                            join user in database.Users.AsNoTracking() on employee.UserId equals (Guid?)user.Id
+                            join membership in database.ApplicationRoles("hrm", database.CurrentTenantId) on user.Id equals membership.UserId
+                            where Enumerable.Contains(people, employee.Id) && employee.Id != employeeId &&
+                                employee.Status != "Terminated" && user.IsActive && membership.IsActive
                             select new { employee.Id, UserId = user.Id }).ToDictionaryAsync(row => row.Id, row => row.UserId, ct);
         var assigned = new List<ApprovalStage>();
         foreach (var stage in stages)
