@@ -95,15 +95,17 @@ public sealed partial class HrmStore
                            join definition in database.HrmShiftDefinitions.AsNoTracking() on assignment.ShiftId equals definition.Id
                            where assignment.EmployeeId == employee.Id && assignment.WorkDate == day
                            select new { definition.Code, definition.StartTime, definition.EndTime }).SingleOrDefaultAsync(ct);
-        var balance = await database.HrmLeaveBalances.AsNoTracking().Where(row => row.EmployeeId == employee.Id && row.Year == day.Year)
-            .Select(row => (decimal?)(row.EntitledDays - row.UsedDays)).SingleOrDefaultAsync(ct);
+        var leaveYear = LeaveYear(day, await ReadLeavePolicyAsync(ct));
+        var balance = await database.HrmLeaveBalances.AsNoTracking().Where(row => row.EmployeeId == employee.Id && row.Year == leaveYear)
+            .Select(row => new { Annual = row.EntitledDays - row.UsedDays,
+                Compensatory = row.CompensatoryEntitledDays - row.CompensatoryUsedDays }).SingleOrDefaultAsync(ct);
         var punches = await database.HrmPunches.AsNoTracking().Where(row => row.EmployeeId == employee.Id && row.WorkDate == day)
             .OrderByDescending(row => row.PunchedAtUtc).ThenBy(row => row.Id).Take(40).Select(row =>
                 new PunchView(row.Id, row.WorkDate, row.PunchedAtUtc, row.Direction, row.Source, row.DistanceMeters)).ToListAsync(ct);
         var branch = employee.Branch;
         return Result.Success(new SelfOverviewView(employee.Id, employee.FullName, employee.EmployeeCode, branch.Name, day,
             branch.IsActive ? branch.Latitude : null, branch.IsActive ? branch.Longitude : null, branch.GeofenceRadiusMeters,
-            shift?.Code, shift?.StartTime, shift?.EndTime, balance, punches));
+            shift?.Code, shift?.StartTime, shift?.EndTime, balance?.Annual, punches, balance?.Compensatory));
     }
 
     public async Task<Result<IReadOnlyList<ShiftView>>> ListShiftsAsync(CancellationToken ct)

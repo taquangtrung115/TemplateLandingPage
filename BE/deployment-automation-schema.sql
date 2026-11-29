@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS automation.jobs (
     app_key text NOT NULL,
     title text NOT NULL,
     description text NOT NULL,
-    cadence text NOT NULL CHECK (cadence IN ('daily', 'interval', 'monthly')),
+    cadence text NOT NULL CHECK (cadence IN ('daily', 'interval', 'monthly', 'annual')),
     interval_days integer NOT NULL DEFAULT 1 CHECK (interval_days BETWEEN 1 AND 30),
     month_day integer NOT NULL DEFAULT 1 CHECK (month_day BETWEEN 1 AND 28),
     local_time time NOT NULL,
@@ -21,6 +21,10 @@ CREATE TABLE IF NOT EXISTS automation.jobs (
     updated_by uuid,
     updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE automation.jobs DROP CONSTRAINT IF EXISTS jobs_cadence_check;
+ALTER TABLE automation.jobs ADD CONSTRAINT jobs_cadence_check
+    CHECK (cadence IN ('daily', 'interval', 'monthly', 'annual'));
 
 CREATE TABLE IF NOT EXISTS automation.runs (
     id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -41,11 +45,13 @@ CREATE OR REPLACE FUNCTION automation.next_run(
     WITH local_clock AS (SELECT after_time AT TIME ZONE 'Asia/Ho_Chi_Minh' AS local_now),
     candidates AS (
       SELECT local_now,
-        CASE WHEN cadence='monthly' THEN date_trunc('month',local_now)::date + (month_day-1) + local_time
+        CASE WHEN cadence='annual' THEN date_trunc('year',local_now)::date + (month_day-1) + local_time
+             WHEN cadence='monthly' THEN date_trunc('month',local_now)::date + (month_day-1) + local_time
              ELSE local_now::date + local_time END AS candidate
       FROM local_clock
     )
     SELECT (CASE WHEN candidate > local_now THEN candidate
+                 WHEN cadence='annual' THEN candidate + interval '1 year'
                  WHEN cadence='monthly' THEN candidate + interval '1 month'
                  WHEN rescheduled THEN candidate + interval '1 day'
                  ELSE candidate + make_interval(days => interval_days) END)
@@ -80,13 +86,13 @@ BEGIN
        SET enabled=is_enabled,
            local_time=run_time,
            interval_days=CASE WHEN j.cadence='interval' THEN run_interval ELSE j.interval_days END,
-           month_day=CASE WHEN j.cadence='monthly' THEN run_day ELSE j.month_day END,
+           month_day=CASE WHEN j.cadence IN ('monthly','annual') THEN run_day ELSE j.month_day END,
            quantity=CASE WHEN j.adjustable_quantity THEN amount ELSE j.quantity END,
            revision=j.revision+1, updated_at=now(), updated_by=actor,
            next_run_at=CASE
                WHEN j.enabled AND j.local_time=run_time AND
                    (j.cadence<>'interval' OR j.interval_days=run_interval) AND
-                   (j.cadence<>'monthly' OR j.month_day=run_day) THEN j.next_run_at
+                   (j.cadence NOT IN ('monthly','annual') OR j.month_day=run_day) THEN j.next_run_at
                ELSE automation.next_run(j.cadence,run_interval,run_day,run_time,now(),true)
            END
      WHERE j.key=job_key AND j.revision=expected_revision

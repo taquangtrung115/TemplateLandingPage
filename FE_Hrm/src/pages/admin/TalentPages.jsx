@@ -3,7 +3,7 @@ import { ExternalLink, Plus } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import DataTable from '../../components/DataTable';
 import Tabs from '../../components/Tabs';
-import { area, check, date, Editor, numeric, optionsFor, select, text } from '../../components/Fields';
+import { area, check, date, Editor, employeePicker, numeric, optionsFor, select, text } from '../../components/Fields';
 import { Badge, Filter, Pager, Panel, Resource } from '../../components/Primitives';
 import { hrmApi } from '../../api/hrm-api';
 import { useResource } from '../../hooks/use-resource';
@@ -108,7 +108,7 @@ export function AppraisalsPage() {
       onClose={() => setEdit(null)} onDone={cycles.refresh} />}
     {edit?.kind === 'review' && <Editor title={edit.row ? 'Chấm điểm ' + edit.row.employeeName : 'Thêm phiếu đánh giá'} fields={edit.row
       ? [...scoreFields(selected.criteria, 'Điểm của HR', true), area('feedback', 'Nhận xét của HR', true), check('finalize', 'Hoàn tất và công bố kết quả')]
-      : [select('employeeId', 'Nhân viên', optionsFor(employees.data?.filter(row => !row.isDemo), 'fullName'))]}
+      : [employeePicker('employeeId', 'Nhân viên', employees.data?.filter(row => !row.isDemo))]}
       initial={{ cycleId: selected.id, employeeId: edit.row?.employeeId, score: edit.row?.managerScore, feedback: edit.row?.feedback, ...scoreValues(edit.row?.managerBreakdown) }}
       onSave={(values, signal) => hrmApi.saveReview(edit.row?.id, { ...values, scores: edit.row ? readScores(selected.criteria, values) : [],
         expectedRevision: edit.row?.revision || 0 }, signal)} onClose={() => setEdit(null)} onDone={reviews.refresh}>

@@ -5,7 +5,7 @@ import { hrmApi } from '../../api/hrm-api';
 import { useResource } from '../../hooks/use-resource';
 import { vi } from '../../i18n/vi';
 import { displayDate, money, vietnamDate } from '../../utils/dates';
-import { area, date, Editor, numeric, optionsFor, optionsOf, select, text } from '../../components/Fields';
+import { area, date, Editor, employeePicker, numeric, optionsFor, optionsOf, select, text } from '../../components/Fields';
 import { Badge, Filter, Pager, Panel, Resource } from '../../components/Primitives';
 import DataTable from '../../components/DataTable';
 import DialogModal from '../../components/DialogModal';
@@ -20,7 +20,7 @@ export default function ContractsPage() {
   const resource = useResource(signal => hrmApi.contracts({ employeeId, expiringDays, page }, signal), [employeeId, expiringDays, page].join(':'));
   const employees = useResource(signal => hrmApi.employees({ pageSize: 100 }, signal), 'contract-employees', Boolean(edit));
   const fields = values => [
-    select('employeeId', 'Nhân viên', optionsFor(employees.data?.filter(row => !row.isDemo), 'fullName')),
+    employeePicker('employeeId', 'Nhân viên', employees.data?.filter(row => !row.isDemo)),
     text('contractNumber', 'Số hợp đồng', false, { maxLength: 80 }), select('contractType', 'Loại hợp đồng', optionsOf(vi.contractTypes)),
     date('signedDate', 'Ngày ký'), date('effectiveFrom', 'Hiệu lực từ'),
     ...(values.contractType === 'Indefinite' ? [] : [date('effectiveTo', 'Hiệu lực đến', values.contractType === 'Service')]),

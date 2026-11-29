@@ -13,14 +13,9 @@ public sealed partial class HrmStore
     {
         if (!CanAccess(self ? Access.Employee : Access.Admin)) return Denied<IReadOnlyList<RequestView>>();
         var employees = self ? SelfEmployees() : database.HrmEmployees.AsNoTracking();
-        var query = from row in database.HrmRequests.AsNoTracking()
-                    join employee in employees on row.EmployeeId equals employee.Id
-                    where (kind == null || row.Kind == kind) && (status == null || row.Status == status)
-                    orderby row.CreatedAtUtc descending, row.Id
-                    select new RequestView(row.Id, row.EmployeeId, employee.FullName, row.VehicleId, row.Kind, row.Subject, row.Note, row.StartDate,
-                        row.EndDate, row.StartTime, row.EndTime, row.Quantity, row.Status, row.ReviewNote, row.CreatedAtUtc, row.Revision,
-                        row.BenefitPolicyId, row.BenefitType, row.PayoutMode, row.ApprovedAmount, row.InsuranceReferenceSalary, row.ChildCount);
-        return Result.Success<IReadOnlyList<RequestView>>(await query.Skip(Offset(page)).Take(Rows).ToListAsync(ct));
+        var requests = database.HrmRequests.AsNoTracking()
+            .Where(row => (kind == null || row.Kind == kind) && (status == null || row.Status == status));
+        return await ReadRequestRowsAsync(requests, employees, page, ct);
     }
 
     public async Task<Result<IReadOnlyList<VehicleView>>> ListVehiclesAsync(bool self, CancellationToken ct)
@@ -33,31 +28,37 @@ public sealed partial class HrmStore
     public async Task<Result<IReadOnlyList<LeaveBalanceView>>> ListLeaveBalancesAsync(int? year, int? page, CancellationToken ct)
     {
         if (!CanAccess(Access.Admin)) return Denied<IReadOnlyList<LeaveBalanceView>>();
-        var target = year ?? Today.Year;
+        var target = year ?? LeaveYear(Today, await ReadLeavePolicyAsync(ct));
         return Result.Success<IReadOnlyList<LeaveBalanceView>>(await database.HrmLeaveBalances.AsNoTracking().Where(row => row.Year == target)
             .OrderBy(row => row.EmployeeId).Skip(Offset(page)).Take(Rows)
-            .Select(row => new LeaveBalanceView(row.EmployeeId, row.Year, row.EntitledDays, row.UsedDays, row.Revision)).ToListAsync(ct));
+            .Select(row => new LeaveBalanceView(row.EmployeeId, row.Year, row.EntitledDays, row.UsedDays, row.Revision,
+                row.CompensatoryEntitledDays, row.CompensatoryUsedDays)).ToListAsync(ct));
     }
     #endregion
 
     #region Requests and review
-    public Task<Result<Guid>> SubmitRequestAsync(RequestInput input, CancellationToken ct) => WriteAsync(async () =>
+    public Task<Result<Guid>> SubmitRequestAsync(RequestInput input, Guid? employeeId, CancellationToken ct) => WriteAsync(async () =>
     {
         if (input.Kind is not ("Leave" or "Overtime" or "Trip" or "Vehicle" or "Welfare" or "Insurance" or "Correction")
             || !Required(input.Subject, 160) || !Fits(input.Note, 1000) || !ValidDate(input.StartDate) || !ValidDate(input.EndDate)
             || input.EndDate < input.StartDate || input.EndDate.DayNumber - input.StartDate.DayNumber > 366
             || !Money(input.Quantity)) return Invalid<Guid>("Kiểm tra loại đơn, tiêu đề, thời gian và số lượng.");
-        var employee = await SelfEmployees().Select(row => new { row.Id }).SingleOrDefaultAsync(ct);
+        var policy = await ReadLeavePolicyAsync(ct);
+        if (employeeId.HasValue && policy?.AllowProxyRequests == false) return Denied<Guid>();
+        var employees = employeeId.HasValue
+            ? database.HrmEmployees.AsNoTracking().Where(row => row.Id == employeeId && row.Status != "Terminated")
+            : SelfEmployees();
+        var employee = await employees.Select(row => new { row.Id, row.ManagerId }).SingleOrDefaultAsync(ct);
         if (employee is null) return Missing<Guid>("Tài khoản chưa được liên kết với hồ sơ nhân viên.");
         if (AffectsAttendance(input.Kind) && await IsLockedAsync(input.StartDate, input.EndDate, ct)) return Conflict<Guid>("Kỳ công đã chốt.");
 
         var quantity = input.Quantity;
         if (input.Kind == "Welfare")
         {
-            var policy = await database.HrmBenefitPolicies.AsNoTracking().Where(row => row.Id == input.BenefitPolicyId && row.IsActive)
+            var benefitPolicy = await database.HrmBenefitPolicies.AsNoTracking().Where(row => row.Id == input.BenefitPolicyId && row.IsActive)
                 .Select(row => new { row.Amount }).SingleOrDefaultAsync(ct);
-            if (policy is null || input.StartDate != input.EndDate) return Invalid<Guid>("Chọn chế độ phúc lợi và ngày sự kiện.");
-            quantity = policy.Amount;
+            if (benefitPolicy is null || input.StartDate != input.EndDate) return Invalid<Guid>("Chọn chế độ phúc lợi và ngày sự kiện.");
+            quantity = benefitPolicy.Amount;
         }
         if (input.Kind == "Insurance" && (!IsBenefitType(input.BenefitType) ||
             (input.BenefitType != "Maternity" && (quantity <= 0 || quantity > 366 || quantity * 2 != decimal.Truncate(quantity * 2)
@@ -65,7 +66,10 @@ public sealed partial class HrmStore
             return Invalid<Guid>("Chọn chế độ và số ngày đề nghị hợp lệ.");
         if (input.Kind == "Leave")
         {
-            if (input.StartDate.Year != input.EndDate.Year) return Invalid<Guid>("Tạo đơn riêng cho từng năm phép.");
+            if (input.LeaveType is not (null or "Annual" or "Compensatory"))
+                return Invalid<Guid>("Chọn phép năm hoặc phép bù.");
+            if (LeaveYear(input.StartDate, policy) != LeaveYear(input.EndDate, policy))
+                return Invalid<Guid>("Tạo đơn riêng cho từng kỳ quỹ phép.");
             quantity = await LeaveDaysAsync(employee.Id, input.StartDate, input.EndDate, ct);
             if (quantity == 0) return Invalid<Guid>("Khoảng nghỉ cần có ca làm việc đã phân và không trùng ngày lễ.");
         }
@@ -88,10 +92,16 @@ public sealed partial class HrmStore
         var row = new HrmRequest { EmployeeId = employee.Id, Kind = input.Kind, Subject = Clean(input.Subject), Note = Clean(input.Note),
             StartDate = input.StartDate, EndDate = input.EndDate, StartTime = input.StartTime, EndTime = input.EndTime,
             VehicleId = input.Kind == "Vehicle" ? input.VehicleId : null, Quantity = quantity, CreatedAtUtc = Now,
+            LeaveType = input.Kind == "Leave" ? input.LeaveType ?? "Annual" : null,
+            LeaveYear = input.Kind == "Leave" ? LeaveYear(input.StartDate, policy) : null,
+            SubmittedByUserId = employeeId.HasValue ? actor.UserId : null,
             BenefitPolicyId = input.Kind == "Welfare" ? input.BenefitPolicyId : null, BenefitType = input.Kind == "Insurance" ? input.BenefitType! : "" };
+        var workflow = await PrepareWorkflowAsync(policy, row.Kind, employee.Id, employee.ManagerId, ct);
+        if (workflow.IsFailure) return Result.Failure<Guid>(workflow.Error);
+        if (workflow.Value is { } configured) SetWorkflow(row, configured);
         database.HrmRequests.Add(row);
         return Result.Success(row.Id);
-    }, ct, Access.Employee);
+    }, ct, employeeId.HasValue ? Access.Admin : Access.Employee);
 
     public Task<Result<bool>> ReviewRequestAsync(Guid id, ReviewRequestInput input, CancellationToken ct) => WriteAsync(async () =>
     {
@@ -103,6 +113,13 @@ public sealed partial class HrmStore
         var canPay = row.Status == "Approved" && (row.PayoutMode is "Cash" or "Agency");
         if (input.Decision == "Disbursed" ? !canPay : row.Status != "Pending")
             return Conflict<bool>("Thao tác không phù hợp với trạng thái đơn.");
+        if (row.PendingApproverUserId.HasValue)
+            return Conflict<bool>("Đơn đang chờ cấp duyệt được chỉ định.");
+        if (ReadWorkflow(row) is { } workflow && row.ApprovalStep < workflow.Stages.Length && row.Status == "Pending")
+        {
+            AdvanceWorkflow(row, workflow, input.Decision!, input.Note);
+            return Result.Success(true);
+        }
         if (input.Decision == "Approved")
         {
             var result = row.Kind is "Welfare" or "Insurance" ? await ResolveBenefitAsync(row, input, ct) : await ApplyRequestAsync(row, ct);
@@ -131,12 +148,15 @@ public sealed partial class HrmStore
             if (AffectsAttendance(row.Kind) && await IsLockedAsync(row.StartDate, row.EndDate, ct)) return Conflict<bool>("Kỳ công đã chốt.");
             if (row.Kind == "Leave")
             {
-                var balance = await database.HrmLeaveBalances.SingleAsync(entry => entry.EmployeeId == row.EmployeeId && entry.Year == row.StartDate.Year, ct);
-                balance.UsedDays -= row.Quantity;
+                var year = row.LeaveYear ?? row.StartDate.Year;
+                var balance = await database.HrmLeaveBalances.SingleAsync(entry => entry.EmployeeId == row.EmployeeId && entry.Year == year, ct);
+                if (row.LeaveType == "Compensatory") balance.CompensatoryUsedDays -= row.Quantity;
+                else balance.UsedDays -= row.Quantity;
                 balance.Revision++;
             }
         }
         row.Status = "Cancelled";
+        row.PendingApproverUserId = null;
         row.Revision++;
         return Result.Success(true);
     }, ct, Access.Employee);
@@ -153,12 +173,23 @@ public sealed partial class HrmStore
         {
             case "Leave":
                 var days = await LeaveDaysAsync(row.EmployeeId, row.StartDate, row.EndDate, ct);
+                var balanceYear = row.LeaveYear ?? row.StartDate.Year;
+                var leavePolicy = await ReadLeavePolicyAsync(ct);
+                var activeYear = LeaveYear(Today, leavePolicy);
+                if (row.LeaveType != "Compensatory" && leavePolicy?.CarryoverLimit > 0 && balanceYear < activeYear
+                    && await database.HrmLeaveBalances.AnyAsync(entry => entry.EmployeeId == row.EmployeeId && entry.Year == activeYear, ct))
+                    return Conflict<bool>("Quỹ phép năm cũ đã chuyển kỳ. Đối soát số dư trước khi xử lý đơn cũ.");
                 var balance = await database.HrmLeaveBalances.SingleOrDefaultAsync(entry => entry.EmployeeId == row.EmployeeId
-                    && entry.Year == row.StartDate.Year, ct);
-                if (days == 0 || balance is null || balance.EntitledDays - balance.UsedDays < days)
+                    && entry.Year == balanceYear, ct);
+                var compensatory = row.LeaveType == "Compensatory";
+                var available = balance is null ? 0 : compensatory
+                    ? balance.CompensatoryEntitledDays - balance.CompensatoryUsedDays
+                    : balance.EntitledDays - balance.UsedDays;
+                if (days == 0 || balance is null || available < days)
                     return Conflict<bool>("Không đủ quỹ phép hoặc khoảng thời gian không còn ca làm việc.");
                 row.Quantity = days;
-                balance.UsedDays += days;
+                if (compensatory) balance.CompensatoryUsedDays += days;
+                else balance.UsedDays += days;
                 balance.Revision++;
                 break;
             case "Overtime":
@@ -226,16 +257,26 @@ public sealed partial class HrmStore
     {
         if (input.Year is < 1900 or > 2100 || input.EntitledDays is < 0 or > 366 || decimal.Round(input.EntitledDays, 2) != input.EntitledDays)
             return Invalid<bool>("Kiểm tra năm và quỹ phép.");
-        if (!await database.HrmEmployees.AsNoTracking().AnyAsync(row => row.Id == id && !row.IsDemo, ct)) return Missing<bool>();
+        if (input.CompensatoryEntitledDays is decimal comp
+            && (comp is < 0 or > 366 || decimal.Round(comp, 2) != comp)) return Invalid<bool>("Kiểm tra quỹ phép bù.");
+        if (!await database.HrmEmployees.AsNoTracking().AnyAsync(row => row.Id == id, ct)) return Missing<bool>();
         var row = await database.HrmLeaveBalances.SingleOrDefaultAsync(entry => entry.EmployeeId == id && entry.Year == input.Year, ct);
         if ((row?.Revision ?? 0) != input.ExpectedRevision) return Stale<bool>();
         if (input.EntitledDays < (row?.UsedDays ?? 0)) return Conflict<bool>("Quỹ phép mới thấp hơn số ngày đã dùng.");
+        if (input.CompensatoryEntitledDays is decimal compDays && compDays < (row?.CompensatoryUsedDays ?? 0))
+            return Conflict<bool>("Quỹ phép bù mới thấp hơn số ngày đã dùng.");
         if (row is null)
         {
-            row = new HrmLeaveBalance { EmployeeId = id, Year = input.Year, EntitledDays = input.EntitledDays };
+            row = new HrmLeaveBalance { EmployeeId = id, Year = input.Year, EntitledDays = input.EntitledDays,
+                CompensatoryEntitledDays = input.CompensatoryEntitledDays ?? 0 };
             database.HrmLeaveBalances.Add(row);
         }
-        else { row.EntitledDays = input.EntitledDays; row.Revision++; }
+        else
+        {
+            row.EntitledDays = input.EntitledDays;
+            row.CompensatoryEntitledDays = input.CompensatoryEntitledDays ?? row.CompensatoryEntitledDays;
+            row.Revision++;
+        }
         return Result.Success(true);
     }, ct);
 

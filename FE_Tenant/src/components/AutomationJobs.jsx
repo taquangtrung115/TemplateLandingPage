@@ -15,7 +15,7 @@ function JobForm({ job, onSaved }) {
   const [message, setMessage] = useState(null);
   const dirty = ["enabled", "localTime", "intervalDays", "monthDay", "quantity"]
     .some(key => form[key] !== job[key]);
-  const cadence = job.cadence === "monthly" ? "Hàng tháng"
+  const cadence = job.cadence === "annual" ? "Hàng năm" : job.cadence === "monthly" ? "Hàng tháng"
     : job.cadence === "interval" ? "Theo chu kỳ" : "Hàng ngày";
 
   function change(field, value) {
@@ -64,11 +64,11 @@ function JobForm({ job, onSaved }) {
             <input type="number" min="1" max="30" required value={form.intervalDays}
               onChange={event => change("intervalDays", event.target.value)} />
           </label>}
-          {job.cadence === "monthly" && <label>Ngày trong tháng
+          {["monthly", "annual"].includes(job.cadence) && <label>{job.cadence === "annual" ? "Ngày trong tháng Một" : "Ngày trong tháng"}
             <input type="number" min="1" max="28" required value={form.monthDay}
               onChange={event => change("monthDay", event.target.value)} />
           </label>}
-          {job.adjustableQuantity && <label>Số bản ghi mỗi lần
+          {job.adjustableQuantity && <label>{job.key === "hrm-year-start" ? "Số ngày phép năm mặc định" : "Số bản ghi mỗi lần"}
             <input type="number" min="1" max="20" required value={form.quantity}
               onChange={event => change("quantity", event.target.value)} />
           </label>}

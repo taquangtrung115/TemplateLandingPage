@@ -5,68 +5,107 @@ import { hrmApi } from '../../api/hrm-api';
 import { useResource } from '../../hooks/use-resource';
 import { vi } from '../../i18n/vi';
 import { clockText, displayDate, money, number, vietnamDate } from '../../utils/dates';
-import { area, check, date, Editor, numeric, optionsFor, optionsOf, select, text } from '../../components/Fields';
+import { area, check, date, Editor, employeePicker, numeric, optionsFor, optionsOf, select, text } from '../../components/Fields';
+import LeaveSettings from './LeaveSettings';
 import { Badge, Filter, Pager, Panel, Resource } from '../../components/Primitives';
 import DataTable from '../../components/DataTable';
 import Tabs from '../../components/Tabs';
 
 const states = ['Pending', 'Approved', 'Rejected', 'Disbursed', 'Cancelled'].map(key => [key, vi.statuses[key]]);
 const requestTitles = { leaves: 'Phép & Tăng ca', trips: 'Công tác & Điều xe', welfare: 'Phúc lợi & Hiếu hỉ' };
-const tabsForMode = { leaves: ['All', 'Leave', 'Overtime', 'Balances'], trips: ['Trip', 'Vehicle', 'Fleet'], welfare: ['Welfare', 'Policies'] };
-const kindLabel = key => vi.requestKinds[key] || ({ All: 'Tất cả đơn', Balances: 'Quỹ phép', Fleet: 'Danh mục xe', Policies: 'Chính sách phúc lợi' })[key];
+const tabsForMode = { leaves: ['All', 'Leave', 'Overtime', 'Balances', 'LeaveSettings'], trips: ['Trip', 'Vehicle', 'Fleet'], welfare: ['Welfare', 'Policies'] };
+const kindLabel = key => vi.requestKinds[key] || ({ All: 'Tất cả đơn', Balances: 'Quỹ phép', Fleet: 'Danh mục xe', Policies: 'Chính sách phúc lợi', LeaveSettings: 'Chính sách & duyệt' })[key];
 
 export function RequestsAdminPage({ mode }) {
   const tabs = tabsForMode[mode];
   const [tab, setTab] = useState(tabs[0]);
   return <div className="stack"><header className="page-head"><h1>{requestTitles[mode]}</h1></header>
     <Tabs label={requestTitles[mode]} value={tab} onChange={setTab} options={tabs.map(key => [key, kindLabel(key)])}>
-      {tab === 'Fleet' ? <Fleet /> : tab === 'Balances' ? <LeaveBalances /> : tab === 'Policies' ? <WelfarePolicies /> : <RequestQueue key={tab} kinds={[tab]} />}
+      {tab === 'Fleet' ? <Fleet /> : tab === 'Balances' ? <LeaveBalances /> : tab === 'Policies' ? <WelfarePolicies />
+        : tab === 'LeaveSettings' ? <LeaveSettings /> : <RequestQueue key={tab} kinds={[tab]} />}
     </Tabs>
   </div>;
 }
 
-export function RequestQueue({ kinds }) {
+export function RequestQueue({ kinds, assigned = false }) {
   const [params] = useSearchParams();
   const [kind, setKind] = useState(kinds[0]);
   const [status, setStatus] = useState(() => states.some(([key]) => key === params.get('status')) ? params.get('status') : '');
   const [page, setPage] = useState(1);
   const [review, setReview] = useState(null);
-  const requests = useResource(signal => hrmApi.requests(false, { kind: kind === 'All' ? undefined : kind, status: status || undefined, page }, signal), kind + status + page);
+  const [proxy, setProxy] = useState(false);
+  const policy = useResource(hrmApi.leavePolicy, 'proxy-policy', !assigned);
+  const requests = useResource(signal => assigned ? hrmApi.assignedApprovals({ page }, signal)
+    : hrmApi.requests(false, { kind: kind === 'All' ? undefined : kind, status: status || undefined, page }, signal), kind + status + page);
   const paying = review?.status === 'Approved' && ['Cash', 'Agency'].includes(review.payoutMode);
-  const canUpdate = review?.status === 'Pending' || paying;
+  const canUpdate = (review?.status === 'Pending' && (assigned || !review.waitingForAssignedApprover)) || paying;
   function reviewFields(values) {
     if (!canUpdate) return [];
     const fields = paying ? [] : [select('decision', 'Quyết định', states.filter(([key]) => key === 'Approved' || key === 'Rejected'))];
-    if (values.decision === 'Approved' && ['Sickness', 'Maternity'].includes(review.benefitType)) {
+    if (!assigned && review.approvalStage === 'HR duyệt cuối' && values.decision === 'Approved' && ['Sickness', 'Maternity'].includes(review.benefitType)) {
       fields.push(numeric('insuranceReferenceSalary', review.benefitType === 'Maternity' ? 'Bình quân lương đóng BHXH 6 tháng (₫)' : 'Lương đóng BHXH tháng trước (₫)', 1));
       if (review.benefitType === 'Maternity') fields.push(numeric('childCount', 'Số con khi sinh', 1, 5));
     }
     return [...fields, area('note', 'Ghi chú xử lý', true)];
   }
-  return <Panel title={kindLabel(kind)}><div className="toolbar table-filters">
+  return <Panel title={assigned ? 'Đơn chờ bạn duyệt' : kindLabel(kind)}
+    action={!assigned && policy.data?.allowProxyRequests && <button className="button small" onClick={() => setProxy(true)}><Plus />Đăng ký hộ</button>}>
+    {!assigned && <div className="toolbar table-filters">
     {kinds.length > 1 && <Filter label="Loại đơn" value={kind} choices={kinds.map(key => [key, kindLabel(key)])} onChange={value => { setKind(value); setPage(1); }} />}
     <Filter label="Trạng thái" value={status} all="Tất cả trạng thái" choices={states} onChange={value => { setStatus(value); setPage(1); }} />
-  </div><Resource resource={requests}>{rows => <><DataTable title={kindLabel(kind)} rows={rows} columns={[
+  </div>}<Resource resource={requests}>{rows => <><DataTable title={assigned ? 'Đơn chờ bạn duyệt' : kindLabel(kind)} rows={rows} columns={[
     { key: 'subject', label: 'Tiêu đề', render: row => <button className="text-link" onClick={() => setReview(row)}>{row.subject}</button> },
     { key: 'employeeName', label: 'Nhân viên' },
     ...(kind === 'All' ? [{ key: 'kind', label: 'Loại đơn', render: row => kindLabel(row.kind) }] : []),
     { key: 'startDate', label: 'Thời gian', render: row => displayDate(row.startDate) + (row.endDate !== row.startDate ? ' – ' + displayDate(row.endDate) : '') },
     { key: 'quantity', label: 'Số lượng', render: row => row.quantity ? number(row.quantity) : '—' },
     { key: 'status', label: 'Trạng thái', render: row => <Badge value={row.status} /> },
-    { key: 'action', label: 'Thao tác', sort: false, render: row => <button className="button small" onClick={() => setReview(row)}>{row.status === 'Pending' ? 'Xử lý' : 'Chi tiết'}</button> },
+    { key: 'approvalStage', label: 'Cấp duyệt', render: row => row.approvalStage || '—' },
+    { key: 'action', label: 'Thao tác', sort: false, render: row => <button className="button small" onClick={() => setReview(row)}>{row.status === 'Pending' && (assigned || !row.waitingForAssignedApprover) ? 'Xử lý' : 'Chi tiết'}</button> },
   ]} /><Pager page={page} count={rows.length} onChange={setPage} /></>}</Resource>
     {review && <Editor title={review.subject} fields={reviewFields}
       initial={{ decision: paying ? 'Disbursed' : 'Approved' }} submit={paying ? 'Ghi nhận đã chi' : canUpdate ? 'Xác nhận' : 'Đóng'}
       onClose={() => setReview(null)} onDone={requests.refresh}
-      onSave={(values, signal) => canUpdate ? hrmApi.reviewRequest(review.id, { ...values, expectedRevision: review.revision }, signal) : Promise.resolve()}>
+      onSave={(values, signal) => canUpdate ? (assigned ? hrmApi.reviewAssigned : hrmApi.reviewRequest)(review.id,
+        { ...values, expectedRevision: review.revision }, signal) : Promise.resolve()}>
       <dl className="detail-grid compact"><dt>Nhân viên</dt><dd>{review.employeeName}</dd><dt>Thời gian</dt><dd>{displayDate(review.startDate)} – {displayDate(review.endDate)}
         {review.startTime && ' · ' + clockText(review.startTime) + '–' + clockText(review.endTime)}</dd><dt>Nội dung</dt><dd>{review.note || '—'}</dd>
         {review.benefitType && <><dt>Chế độ</dt><dd>{vi.benefitTypes[review.benefitType]}</dd></>}
         {review.approvedAmount != null && <><dt>{review.kind === 'Insurance' ? 'Mức hưởng tính theo hồ sơ' : 'Mức chi đã duyệt'}</dt><dd>{money(review.approvedAmount)}</dd></>}
         {review.payoutMode && <><dt>Cách chi</dt><dd>{vi.payouts[review.payoutMode]}</dd></>}
+        {review.submittedByUserId && <><dt>Nguồn đơn</dt><dd>HR đăng ký hộ</dd></>}
+        {review.approvalStage && <><dt>Cấp hiện tại</dt><dd>{review.approvalStage}</dd></>}
         {review.reviewNote && <><dt>Kết quả</dt><dd>{review.reviewNote}</dd></>}</dl>
+      {!!review.approvalHistory?.length && <ul>{review.approvalHistory.map((entry, i) =>
+        <li key={i}>{entry.stage} · {vi.statuses[entry.decision]}{entry.note && ' · ' + entry.note}</li>)}</ul>}
     </Editor>}
+    {proxy && <ProxyRequest kind={kind} onClose={() => setProxy(false)} onDone={requests.refresh} />}
   </Panel>;
+}
+
+function ProxyRequest({ kind, onClose, onDone }) {
+  const people = useResource(signal => hrmApi.employees({ pageSize: 100 }, signal), 'proxy-employee');
+  const vehicles = useResource(signal => hrmApi.vehicles(false, signal), 'proxy-vehicles');
+  const policies = useResource(signal => hrmApi.benefitPolicies(false, signal), 'proxy-welfare');
+  return <Editor title="Đăng ký hộ nhân viên" submit="Gửi đơn" initial={{ kind: kind === 'All' ? 'Leave' : kind,
+    leaveType: 'Annual', startDate: vietnamDate(), endDate: vietnamDate(), quantity: 0 }}
+    fields={values => [
+      employeePicker('employeeId', 'Nhân viên', people.data?.filter(row => row.status !== 'Terminated')),
+      select('kind', 'Loại đơn', optionsOf(vi.requestKinds)), text('subject', 'Tiêu đề'),
+      ...(values.kind === 'Leave' ? [select('leaveType', 'Loại phép', [['Annual', 'Phép năm'], ['Compensatory', 'Phép bù']])] : []),
+      date('startDate', 'Từ ngày'),
+      ...(!['Welfare', 'Correction', 'Overtime'].includes(values.kind) ? [date('endDate', 'Đến ngày')] : []),
+      ...(['Vehicle', 'Correction', 'Overtime'].includes(values.kind)
+        ? [text('startTime', 'Giờ bắt đầu', false, { type: 'time' }), text('endTime', 'Giờ kết thúc', false, { type: 'time' })] : []),
+      ...(values.kind === 'Vehicle' ? [select('vehicleId', 'Xe', optionsFor(vehicles.data?.filter(row => row.isActive)))] : []),
+      ...(values.kind === 'Welfare' ? [select('benefitPolicyId', 'Chính sách', optionsFor(policies.data?.filter(row => row.isActive)))] : []),
+      ...(values.kind === 'Insurance' ? [select('benefitType', 'Chế độ BHXH', optionsOf(vi.benefitTypes)),
+        ...(values.benefitType === 'Maternity' ? [] : [numeric('quantity', 'Số ngày đề nghị', .5, 366, '.5')])] : []),
+      area('note', 'Nội dung', true),
+    ]}
+    onSave={({ employeeId, ...values }, signal) => hrmApi.submitForEmployee(employeeId,
+      { ...values, endDate: ['Welfare', 'Correction', 'Overtime'].includes(values.kind) ? values.startDate : values.endDate }, signal)}
+    onClose={onClose} onDone={onDone} />;
 }
 
 function Fleet() {
@@ -86,25 +125,32 @@ function Fleet() {
 }
 
 function LeaveBalances() {
-  const [year, setYear] = useState(Number(vietnamDate().slice(0, 4)));
+  const policy = useResource(hrmApi.leavePolicy, 'balance-leave-policy');
+  const [selectedYear, setYear] = useState(null);
+  const year = selectedYear ?? policy.data?.currentLeaveYear ?? Number(vietnamDate().slice(0, 4));
   const [page, setPage] = useState(1);
   const [edit, setEdit] = useState(null);
   const people = useResource(signal => hrmApi.employees({ pageSize: 100 }, signal), 'balance-employees');
   const balances = useResource(signal => hrmApi.balances({ year, page }, signal), year + ':' + page);
   const getName = id => people.data?.find(row => row.id === id)?.fullName || id;
-  return <Panel title="Quỹ phép" action={<button className="button small" onClick={() => setEdit({ entitledDays: 12 })}><Plus />Thiết lập quỹ</button>}>
+  return <Panel title="Quỹ phép" action={<button className="button small" onClick={() => setEdit({ entitledDays: 12, compensatoryEntitledDays: 0 })}><Plus />Thiết lập quỹ</button>}>
     <div className="toolbar table-filters"><label>Năm <input className="date-control year-input" type="number" min="1900" max="2100" aria-label="Năm phép" value={year}
       onChange={event => { const value = Number(event.target.value); if (value >= 1900 && value <= 2100) { setYear(value); setPage(1); } }} /></label></div>
     <Resource resource={balances}>{rows => <><DataTable title="Quỹ phép năm" rows={rows} rowKey={row => row.employeeId} columns={[
       { key: 'employeeId', label: 'Nhân viên', sort: row => getName(row.employeeId), render: row => getName(row.employeeId) },
-      { key: 'entitledDays', label: 'Quỹ phép' }, { key: 'usedDays', label: 'Đã sử dụng' },
-      { key: 'remaining', label: 'Còn lại', sort: row => row.entitledDays - row.usedDays, render: row => number(row.entitledDays - row.usedDays) },
+      { key: 'entitledDays', label: 'Phép năm' }, { key: 'usedDays', label: 'Phép năm đã dùng' },
+      { key: 'remaining', label: 'Phép năm còn', sort: row => row.entitledDays - row.usedDays, render: row => number(row.entitledDays - row.usedDays) },
+      { key: 'compensatoryEntitledDays', label: 'Phép bù' }, { key: 'compensatoryUsedDays', label: 'Phép bù đã dùng' },
+      { key: 'compensatoryRemaining', label: 'Phép bù còn', sort: row => (row.compensatoryEntitledDays ?? 0) - (row.compensatoryUsedDays ?? 0),
+        render: row => number((row.compensatoryEntitledDays ?? 0) - (row.compensatoryUsedDays ?? 0)) },
       { key: 'action', label: 'Thao tác', sort: false, render: row => <button className="button small" onClick={() => setEdit(row)}>Sửa quỹ</button> },
     ]} /><Pager page={page} count={rows.length} onChange={setPage} /></>}</Resource>
     {edit && <Editor title="Thiết lập quỹ phép" fields={[
-      ...(!edit.employeeId ? [select('employeeId', 'Nhân viên', optionsFor(people.data?.filter(row => !row.isDemo), 'fullName'))] : []),
-      numeric('entitledDays', 'Số ngày phép', 0, 366, '.5')]} initial={edit}
-      onSave={(values, signal) => hrmApi.saveBalance(values.employeeId, { year, entitledDays: values.entitledDays, expectedRevision: edit.revision || 0 }, signal)}
+      ...(!edit.employeeId ? [employeePicker('employeeId', 'Nhân viên', people.data?.filter(row => row.status !== 'Terminated'))] : []),
+      numeric('entitledDays', 'Số ngày phép năm', 0, 366, '.5'), numeric('compensatoryEntitledDays', 'Số ngày phép bù', 0, 366, '.5')
+    ]} initial={{ compensatoryEntitledDays: 0, ...edit }}
+      onSave={(values, signal) => hrmApi.saveBalance(values.employeeId, { year, entitledDays: values.entitledDays,
+        compensatoryEntitledDays: values.compensatoryEntitledDays, expectedRevision: edit.revision || 0 }, signal)}
       onClose={() => setEdit(null)} onDone={balances.refresh} />}
   </Panel>;
 }
@@ -131,7 +177,8 @@ function InsuranceContributions() {
   const [periodId, setPeriod] = useState('');
   const [page, setPage] = useState(1);
   const periods = useResource(hrmApi.payrollPeriods, 'insurance-payroll');
-  const selected = periods.data?.find(row => row.id === periodId) || periods.data?.[0];
+  const selected = periods.data?.find(row => row.id === periodId)
+    || periods.data?.find(row => row.status !== 'Draft' && row.payDate <= vietnamDate()) || periods.data?.[0];
   const contributions = useResource(signal => hrmApi.insuranceContributions(selected.id, { page }, signal), selected?.id + ':' + page, Boolean(selected));
   return <Panel title="Bảng đóng bảo hiểm theo kỳ lương">
     <Resource resource={periods}>{rows => rows.length ? <div className="toolbar table-filters">
@@ -180,7 +227,7 @@ function InsuranceDeclarations() {
       </div> },
     ]} /><Pager page={page} count={items.length} onChange={setPage} /></>}</Resource>
     {edit?.kind === 'record' && <Editor title="Biến động bảo hiểm" fields={[
-      select('employeeId', 'Nhân viên', optionsFor(people.data?.filter(row => !row.isDemo), 'fullName')),
+      employeePicker('employeeId', 'Nhân viên', people.data?.filter(row => !row.isDemo)),
       date('effectiveDate', 'Ngày hiệu lực'), select('action', 'Loại biến động', optionsOf(declarationActions)),
       numeric('oldSalary', 'Lương đóng cũ (₫)'), numeric('newSalary', 'Lương đóng mới (₫)'), area('reason', 'Lý do'),
     ]} initial={edit.row || { effectiveDate: vietnamDate(), oldSalary: 0, newSalary: 0 }}

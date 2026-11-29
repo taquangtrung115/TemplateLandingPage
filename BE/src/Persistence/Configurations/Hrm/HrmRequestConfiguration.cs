@@ -20,11 +20,13 @@ public sealed class HrmRequestConfiguration : IEntityTypeConfiguration<HrmReques
         builder.Property(row => row.ApprovedAmount).HasPrecision(18, 2);
         builder.Property(row => row.InsuranceReferenceSalary).HasPrecision(18, 2);
         builder.Property(row => row.Kind).HasMaxLength(40);
+        builder.Property(row => row.LeaveType).HasMaxLength(20);
         builder.Property(row => row.Subject).HasMaxLength(160);
         builder.Property(row => row.Note).HasMaxLength(1000);
         builder.Property(row => row.Quantity).HasPrecision(18, 2);
         builder.Property(row => row.Status).HasMaxLength(40);
         builder.Property(row => row.ReviewNote).HasMaxLength(1000);
+        builder.HasIndex(row => new { row.TenantId, row.PendingApproverUserId, row.Status });
         builder.Property(row => row.Revision).IsConcurrencyToken();
     }
 }

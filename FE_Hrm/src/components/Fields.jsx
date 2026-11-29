@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import DialogModal from './DialogModal';
+import EmployeeTagPicker from './EmployeeTagPicker';
 
 export function Field({ field, values, onChange }) {
   const { key, label, type = 'text', options, optional, hint, ...settings } = field;
@@ -31,7 +32,9 @@ export function Field({ field, values, onChange }) {
   return <div className={'field' + (type === 'textarea' ? ' wide' : '')}>
     <label htmlFor={id}>{label}{props.required && <span aria-hidden="true"> *</span>}</label>
     {hint && <small id={id + '-hint'}>{hint}</small>}
-    {type === 'select' ? <select {...props} value={current}><option value="">{optional ? '—' : 'Chọn ' + label.toLocaleLowerCase('vi')}</option>
+    {type === 'employee' ? <EmployeeTagPicker id={id} label={label} employees={options} value={current}
+      required={!optional} onChange={value => onChange(key, value)} />
+      : type === 'select' ? <select {...props} value={current}><option value="">{optional ? '—' : 'Chọn ' + label.toLocaleLowerCase('vi')}</option>
       {(options || []).map(([value, title]) => <option key={value} value={value}>{title}</option>)}</select>
       : type === 'textarea' ? <textarea {...props} value={current} />
         : <input {...props} type={type} value={current} />}
@@ -83,6 +86,7 @@ export function Editor({ title, fields, initial = {}, onSave, onClose, onDone, d
   </DialogModal>;
 }
 
+export const employeePicker = (key, label, options, optional = false) => ({ key, label, type: 'employee', options, optional });
 export const select = (key, label, options, optional = false) => ({ key, label, type: 'select', options, optional });
 export const text = (key, label, optional = false, settings = {}) => ({ key, label, optional, maxLength: 160, ...settings });
 export const numeric = (key, label, min = 0, max = 1000000000000, step = 1, optional = false) => ({ key, label, type: 'number', min, max, step, optional });

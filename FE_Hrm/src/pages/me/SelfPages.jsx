@@ -13,6 +13,7 @@ import { area, date, Editor, numeric, optionsFor, optionsOf, select, text, useAc
 import TimelinePage from '../TimelinePage';
 import { attendanceColumns } from '../admin/AttendancePage';
 import { PayslipDialog, PayslipTable } from '../admin/PayrollPage';
+import { RequestQueue } from '../admin/OperationsPages';
 
 const useOverview = () => useResource(hrmApi.overview, 'self-overview');
 
@@ -25,7 +26,8 @@ export function SelfHomePage() {
         <Panel title="Ca làm hôm nay"><div className="panel-body"><strong className="digits large">{row.shift || 'Chưa phân ca'}</strong><p>{row.shift && clockText(row.startTime) + '–' + clockText(row.endTime)}</p>
           <Link className="text-link" to={paths.schedule}>Lịch làm<ChevronRight size={16} /></Link></div></Panel>
         <Panel title="Phép còn lại"><div className="panel-body"><strong className="digits large">{row.leaveRemaining === null ? '—' : number(row.leaveRemaining) + ' ngày'}</strong>
-          <p className="muted">Quỹ năm {row.today.slice(0, 4)}</p><Link className="text-link" to={paths.requests + '?kind=Leave'}>Tạo đơn phép<ChevronRight size={16} /></Link></div></Panel>
+          <p className="muted">Phép năm {row.today.slice(0, 4)} · Phép bù {row.compensatoryLeaveRemaining == null ? '—' : number(row.compensatoryLeaveRemaining) + ' ngày'}</p>
+          <Link className="text-link" to={paths.requests + '?kind=Leave'}>Tạo đơn phép<ChevronRight size={16} /></Link></div></Panel>
         <Panel title="Lương & Bảo hiểm"><div className="panel-body"><Wallet /><p className="muted">Phiếu lương đã công bố và thông tin bảo hiểm của bạn.</p>
           <Link className="text-link" to={paths.payslips}>Mở phiếu lương<ChevronRight size={16} /></Link></div></Panel>
       </div>
@@ -125,26 +127,32 @@ export function SelfSchedulePage() {
 
 export function SelfRequestsPage() {
   const [params, setParams] = useSearchParams();
-  const [edit, setEdit] = useState(vi.requestKinds[params.get('kind')] ? { kind: params.get('kind') } : null);
+  const [edit, setEdit] = useState(vi.requestKinds[params.get('kind')]
+    ? { kind: params.get('kind'), benefitType: params.get('kind') === 'Insurance' && params.get('benefit') === 'Sickness' ? 'Sickness' : undefined } : null);
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState('');
   const requests = useResource(signal => hrmApi.requests(true, { page, status: status || undefined }, signal), page + status);
   const vehicles = useResource(signal => hrmApi.vehicles(true, signal), 'self-vehicles', Boolean(edit && !edit.row));
   const policies = useResource(signal => hrmApi.benefitPolicies(true, signal), 'self-policies', Boolean(edit && !edit.row));
   const done = () => { setEdit(null); setParams({}); };
-  return <div className="stack"><header className="page-head"><h1>Đơn của tôi</h1><button className="button primary" onClick={() => setEdit({ kind: 'Leave' })}><Plus />Tạo đơn</button></header>
+  return <div className="stack"><header className="page-head"><h1>Đơn của tôi</h1><div className="toolbar">
+    <button className="button" onClick={() => setEdit({ kind: 'Insurance', benefitType: 'Sickness' })}>Nghỉ ốm (BHXH)</button>
+    <button className="button primary" onClick={() => setEdit({ kind: 'Leave' })}><Plus />Tạo đơn</button></div></header>
     <Panel title="Lịch sử gửi đơn"><div className="toolbar table-filters"><Filter label="Trạng thái" value={status} all="Tất cả trạng thái"
       choices={['Pending', 'Approved', 'Rejected', 'Disbursed', 'Cancelled'].map(key => [key, vi.statuses[key]])} onChange={value => { setStatus(value); setPage(1); }} /></div>
       <Resource resource={requests}>{rows => <><DataTable title="Đơn đã gửi" rows={rows} columns={[
         { key: 'subject', label: 'Tiêu đề', render: row => <button className="text-link" onClick={() => setEdit({ row })}>{row.subject}</button> },
-        { key: 'kind', label: 'Loại đơn', render: row => vi.requestKinds[row.kind] },
+        { key: 'kind', label: 'Loại đơn', render: row => row.kind === 'Leave'
+          ? (row.leaveType === 'Compensatory' ? 'Phép bù' : 'Phép năm') : vi.requestKinds[row.kind] },
         { key: 'startDate', label: 'Từ ngày', render: row => displayDate(row.startDate) }, { key: 'endDate', label: 'Đến ngày', render: row => displayDate(row.endDate) },
         { key: 'status', label: 'Trạng thái', render: row => <Badge value={row.status} /> }, { key: 'reviewNote', label: 'Phản hồi' },
       ]} /><Pager page={page} count={rows.length} onChange={setPage} /></>}</Resource>
     </Panel>
-    {edit && !edit.row && <Editor title="Tạo đơn" submit="Gửi đơn" initial={{ kind: edit.kind, startDate: vietnamDate(), endDate: vietnamDate(), quantity: 0 }}
+    <RequestQueue kinds={['All']} assigned />
+    {edit && !edit.row && <Editor title="Tạo đơn" submit="Gửi đơn" initial={{ kind: edit.kind, leaveType: 'Annual', benefitType: edit.benefitType, startDate: vietnamDate(), endDate: vietnamDate(), quantity: 0 }}
       fields={values => [
         select('kind', 'Loại đơn', optionsOf(vi.requestKinds)), text('subject', 'Tiêu đề'),
+        ...(values.kind === 'Leave' ? [select('leaveType', 'Loại phép', [['Annual', 'Phép năm'], ['Compensatory', 'Phép bù']])] : []),
         date('startDate', values.kind === 'Welfare' ? 'Ngày sự kiện' : 'Từ ngày'), ...(!['Overtime', 'Correction', 'Welfare'].includes(values.kind) ? [date('endDate', 'Đến ngày')] : []),
         ...(['Overtime', 'Correction', 'Vehicle'].includes(values.kind) ? [text('startTime', 'Giờ bắt đầu', false, { type: 'time' }), text('endTime', 'Giờ kết thúc', false, { type: 'time' })] : []),
         ...(values.kind === 'Vehicle' ? [select('vehicleId', 'Xe', optionsFor(vehicles.data))] : []),

@@ -3,6 +3,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { hrmApi } from '../api/hrm-api';
 import { useResource } from '../hooks/use-resource';
 import { Editor, check, date, optionsFor, select } from '../components/Fields';
+import EmployeeTagPicker from '../components/EmployeeTagPicker';
 import { Avatar, Filter, Pager, Panel, Resource } from '../components/Primitives';
 import Tabs from '../components/Tabs';
 import { clockText, dateRange, displayDate, isWeekend, localClock, number, stepDate, timeMinutes, vietnamDate, weekday } from '../utils/dates';
@@ -48,10 +49,11 @@ export default function TimelinePage({ self = false, compact = false }) {
         <div className="chart-legend timeline-legend">{legends.map(([code, label]) => <span key={code}><i className={'shift-' + code} />{label}</span>)}</div>
         <Resource resource={data}>{result => {
           const selected = result.employees.find(row => row.id === calendar);
-          const assign = self ? null : (employee, day) => setBatch({ employeeIds: [employee.id], start: day, end: day });
+          const assign = self ? null : (employee, day) => setBatch({ employeeIds: [employee.id], employee, start: day, end: day });
           return <>
             <div className="timeline-range"><strong>{displayDate(result.start)}{result.start !== result.end ? ' – ' + displayDate(result.end) : ''}</strong>
-              {mode === 'year' && <Filter label="Lịch chi tiết năm" value={calendar} all="Tổng hợp theo tháng" choices={optionsFor(result.employees)} onChange={setCalendar} />}</div>
+              {mode === 'year' && <EmployeeTagPicker label="Nhân viên xem lịch chi tiết năm" value={calendar}
+                employees={result.employees} onChange={value => setCalendar(value || '')} />}</div>
             {result.employees.length === 0 ? <p className="loading">Chưa có nhân viên trong phạm vi đã chọn</p> :
               mode === 'day' ? <DayGantt result={result} assign={assign} />
                 : mode === 'year' ? selected ? <YearCalendar employee={selected} result={result} openMonth={openMonth} /> : <YearHeatmap result={result} openMonth={openMonth} />
@@ -175,15 +177,15 @@ function BatchAssignment({ batch, shifts, onClose, onDone }) {
   return <Editor title="Phân ca làm việc" fields={[
     select('shiftId', 'Ca làm việc', optionsFor(shifts?.filter(row => row.isActive), 'name')),
     date('start', 'Từ ngày'), date('end', 'Đến ngày'), check('weekdaysOnly', 'Chỉ từ thứ Hai đến thứ Sáu'),
-  ]} initial={{ ...batch, weekdaysOnly: batch.start !== batch.end }} onClose={onClose} onDone={onDone}
+  ]} initial={{ start: batch.start, end: batch.end, weekdaysOnly: batch.start !== batch.end }} onClose={onClose} onDone={onDone}
     onSave={(values, signal) => {
       if (!ids.length) throw new Error('Chọn ít nhất một nhân viên.');
       return hrmApi.assignShifts({ ...values, employeeIds: ids }, signal);
     }}>
-    <label className="search-input"><input placeholder="Tìm nhân viên để phân ca" aria-label="Tìm người phân ca" value={search} onChange={event => setSearch(event.target.value)} /></label>
-    <p className="muted">{ids.length} nhân viên được chọn</p>
-    <Resource resource={people}>{rows => <div className="check-list">{rows.filter(row => !row.isDemo && row.status !== 'Terminated').map(row =>
-      <label key={row.id} className="check-field"><input type="checkbox" checked={ids.includes(row.id)}
-        onChange={event => setIds(current => event.target.checked ? [...current, row.id] : current.filter(id => id !== row.id))} />{row.fullName} · {row.employeeCode}</label>)}</div>}</Resource>
+    <p className="muted">Nhân viên phân ca ({ids.length})</p>
+    <EmployeeTagPicker label="Nhân viên phân ca" multiple required value={ids} onChange={setIds}
+      employees={people.data?.filter(row => !row.isDemo && row.status !== 'Terminated')}
+      initialEmployees={batch.employee ? [batch.employee] : []} onSearch={setSearch} pending={!people.data && !people.error} />
+    {people.error && <p role="alert">{people.error}</p>}
   </Editor>;
 }

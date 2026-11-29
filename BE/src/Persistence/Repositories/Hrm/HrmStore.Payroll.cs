@@ -57,7 +57,7 @@ public sealed partial class HrmStore
         if (attendance is null) return Conflict<Guid>("Chọn kỳ công đã chốt.");
         if (input.PayDate <= attendance.EndDate) return Invalid<Guid>("Ngày trả lương phải sau ngày cuối kỳ công.");
         var existing = await database.HrmPayrollPeriods.SingleOrDefaultAsync(row => row.AttendancePeriodId == attendance.Id, ct);
-        if (existing is { Status: not "Calculated" }) return Conflict<Guid>("Kỳ lương đã duyệt.");
+        if (existing is { Status: not ("Draft" or "Calculated") }) return Conflict<Guid>("Kỳ lương đã duyệt.");
         var rule = await EffectiveRuleAsync(input.PayDate, ct);
         if (rule is null) return Missing<Guid>("Chưa có tham số hiệu lực tại ngày trả lương.");
 
@@ -161,6 +161,7 @@ public sealed partial class HrmStore
         database.HrmPayslips.RemoveRange(slips.Values);
         period.PayDate = input.PayDate;
         period.StatutoryRuleId = rule.Id;
+        period.Status = "Calculated";
         if (existing is null) database.HrmPayrollPeriods.Add(period);
         else period.Revision++;
         return Result.Success(period.Id);

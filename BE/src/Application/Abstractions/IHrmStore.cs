@@ -45,7 +45,11 @@ public interface IHrmStore
     Task<Result<IReadOnlyList<AttendancePeriodView>>> ListAttendancePeriodsAsync(CancellationToken cancellationToken);
     Task<Result<IReadOnlyList<TimesheetView>>> GetTimesheetsAsync(Guid Id, bool Self, int? Page, CancellationToken cancellationToken);
     Task<Result<IReadOnlyList<AttendanceDayView>>> ListAttendanceDailyAsync(DateOnly? Date, int? Page, CancellationToken cancellationToken);
-    Task<Result<Guid>> SubmitRequestAsync(RequestInput Input, CancellationToken cancellationToken);
+    Task<Result<Guid>> SubmitRequestAsync(RequestInput Input, Guid? EmployeeId, CancellationToken cancellationToken);
+    Task<Result<LeavePolicyView>> GetLeavePolicyAsync(CancellationToken cancellationToken);
+    Task<Result<bool>> SaveLeavePolicyAsync(LeavePolicyInput Input, CancellationToken cancellationToken);
+    Task<Result<IReadOnlyList<RequestView>>> ListManagerRequestsAsync(int? Page, CancellationToken cancellationToken);
+    Task<Result<bool>> ReviewManagerRequestAsync(Guid Id, ReviewRequestInput Input, CancellationToken cancellationToken);
     Task<Result<bool>> ReviewRequestAsync(Guid Id, ReviewRequestInput Input, CancellationToken cancellationToken);
     Task<Result<bool>> CancelRequestAsync(Guid Id, ReviewRequestInput Input, CancellationToken cancellationToken);
     Task<Result<Guid>> SaveVehicleAsync(Guid Id, VehicleInput Input, CancellationToken cancellationToken);

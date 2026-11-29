@@ -125,6 +125,7 @@ public sealed class ApplicationDbContext : DbContext, IUnitOfWork
     public DbSet<HrmAttendancePeriod> HrmAttendancePeriods => Set<HrmAttendancePeriod>();
     public DbSet<HrmTimesheet> HrmTimesheets => Set<HrmTimesheet>();
     public DbSet<HrmLeaveBalance> HrmLeaveBalances => Set<HrmLeaveBalance>();
+    public DbSet<HrmLeavePolicy> HrmLeavePolicies => Set<HrmLeavePolicy>();
     public DbSet<HrmVehicle> HrmVehicles => Set<HrmVehicle>();
     public DbSet<HrmRequest> HrmRequests => Set<HrmRequest>();
     public DbSet<HrmBenefitPolicy> HrmBenefitPolicies => Set<HrmBenefitPolicy>();

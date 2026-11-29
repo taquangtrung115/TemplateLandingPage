@@ -1007,6 +1007,14 @@ namespace OnePortal.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<decimal>("CompensatoryEntitledDays")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("CompensatoryUsedDays")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
                     b.Property<Guid>("EmployeeId")
                         .HasColumnType("uuid");
 
@@ -1037,6 +1045,51 @@ namespace OnePortal.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("LeaveBalances", "hrm");
+                });
+
+            modelBuilder.Entity("OnePortal.Domain.Entities.Hrm.HrmLeavePolicy", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("AllowProxyRequests")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal>("AnnualDays")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("ApprovalFlowsJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("CarryoverLimit")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<int>("ResetDay")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ResetMonth")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TenantId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId")
+                        .IsUnique();
+
+                    b.ToTable("LeavePolicies", "hrm");
                 });
 
             modelBuilder.Entity("OnePortal.Domain.Entities.Hrm.HrmPayrollPeriod", b =>
@@ -1357,6 +1410,12 @@ namespace OnePortal.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<int>("ApprovalStep")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ApprovalWorkflowJson")
+                        .HasColumnType("text");
+
                     b.Property<decimal?>("ApprovedAmount")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
@@ -1396,6 +1455,13 @@ namespace OnePortal.Persistence.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)");
 
+                    b.Property<string>("LeaveType")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int?>("LeaveYear")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Note")
                         .IsRequired()
                         .HasMaxLength(1000)
@@ -1405,6 +1471,9 @@ namespace OnePortal.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
+
+                    b.Property<Guid?>("PendingApproverUserId")
+                        .HasColumnType("uuid");
 
                     b.Property<decimal>("Quantity")
                         .HasPrecision(18, 2)
@@ -1441,6 +1510,9 @@ namespace OnePortal.Persistence.Migrations
                         .HasMaxLength(160)
                         .HasColumnType("character varying(160)");
 
+                    b.Property<Guid?>("SubmittedByUserId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("TenantId")
                         .IsConcurrencyToken()
                         .HasColumnType("uuid");
@@ -1455,6 +1527,8 @@ namespace OnePortal.Persistence.Migrations
                     b.HasIndex("TenantId", "BenefitPolicyId");
 
                     b.HasIndex("TenantId", "EmployeeId", "StartDate");
+
+                    b.HasIndex("TenantId", "PendingApproverUserId", "Status");
 
                     b.HasIndex("TenantId", "Kind", "Status", "StartDate");
 
@@ -5995,6 +6069,15 @@ namespace OnePortal.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("TenantId", "EmployeeId")
                         .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("OnePortal.Domain.Entities.Hrm.HrmLeavePolicy", b =>
+                {
+                    b.HasOne("OnePortal.Domain.Entities.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

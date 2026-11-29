@@ -21,7 +21,9 @@ export default function PayrollPage() {
   const [slip, setSlip] = useState(null);
   const periods = useResource(hrmApi.payrollPeriods, 'payroll', tab === 'periods');
   const attendance = useResource(signal => hrmApi.attendancePeriods(false, signal), 'payroll-attendance', Boolean(edit?.type === 'create'));
-  const current = periods.data?.find(row => row.id === currentId) || periods.data?.[0];
+  const current = periods.data?.find(row => row.id === currentId)
+    || periods.data?.find(row => row.status !== 'Draft' && row.payDate <= vietnamDate())
+    || periods.data?.find(row => row.payDate <= vietnamDate()) || periods.data?.[0];
   const records = useResource(signal => hrmApi.payslips(current.id, { page }, signal), current?.id + ':' + page, tab === 'periods' && Boolean(current));
   const reload = () => { periods.refresh(); records.refresh(); };
   const exportAction = useAction(rows => exportPayroll(rows, current.payDate));

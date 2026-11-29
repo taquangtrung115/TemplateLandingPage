@@ -25,7 +25,8 @@ export default function AttendancePage() {
   const [edit, setEdit] = useState(null);
   const daily = useResource(signal => hrmApi.daily({ date: dateValue, page }, signal), dateValue + page, tab === 'daily');
   const periods = useResource(signal => hrmApi.attendancePeriods(false, signal), 'attendance-periods');
-  const selected = periods.data?.find(row => row.id === periodId) || periods.data?.[0];
+  const selected = periods.data?.find(row => row.id === periodId)
+    || periods.data?.find(row => row.startDate <= vietnamDate()) || periods.data?.[0];
   const monthly = useResource(signal => hrmApi.timesheets(false, selected.id, { page }, signal), selected?.id + ':' + page, tab === 'monthly' && Boolean(selected));
   const reload = () => { periods.refresh(); monthly.refresh(); };
 

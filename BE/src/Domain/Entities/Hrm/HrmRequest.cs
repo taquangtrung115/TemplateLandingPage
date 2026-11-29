@@ -16,6 +16,12 @@ public sealed class HrmRequest : TenantEntity<Guid>
     public decimal? InsuranceReferenceSalary { get; set; }
     public int? ChildCount { get; set; }
     public string Kind { get; set; } = "";
+    public string? LeaveType { get; set; }
+    public int? LeaveYear { get; set; }
+    public Guid? SubmittedByUserId { get; set; }
+    public string? ApprovalWorkflowJson { get; set; }
+    public int ApprovalStep { get; set; }
+    public Guid? PendingApproverUserId { get; set; }
     public string Subject { get; set; } = "";
     public string Note { get; set; } = "";
     public DateOnly StartDate { get; set; }

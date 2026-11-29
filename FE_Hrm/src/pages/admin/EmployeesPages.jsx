@@ -8,7 +8,7 @@ import { paths } from '../../routes';
 import { displayDate, vietnamDate } from '../../utils/dates';
 import DataTable from '../../components/DataTable';
 import { Avatar, Badge, Pager, Panel, Resource } from '../../components/Primitives';
-import { check, date, Editor, numeric, optionsFor, select, text } from '../../components/Fields';
+import { check, date, Editor, employeePicker, numeric, optionsFor, select, text } from '../../components/Fields';
 import Tabs from '../../components/Tabs';
 
 const employment = ['Active', 'Onboarding', 'Probation', 'OnLeave', 'Terminated'].map(key => [key, vi.statuses[key]]);
@@ -26,7 +26,7 @@ export function EmployeeEditor({ organization, employee, onClose, onDone }) {
       select('branchId', 'Chi nhánh', optionsFor(active(org?.branches))), select('departmentId', 'Phòng ban', optionsFor(active(org?.departments).filter(row => !row.branchId || row.branchId === values.branchId))),
       select('positionId', 'Chức danh', optionsFor(active(org?.positions).filter(row => !row.departmentId || row.departmentId === values.departmentId))),
       select('userId', 'Tài khoản OnePortal', optionsFor(availableAccounts, 'email'), true),
-      select('managerId', 'Quản lý trực tiếp', optionsFor(managers.data?.filter(row => !row.isDemo && row.id !== employee?.id && row.status !== 'Terminated'), 'fullName'), true),
+      employeePicker('managerId', 'Quản lý trực tiếp', managers.data?.filter(row => !row.isDemo && row.id !== employee?.id && row.status !== 'Terminated'), true),
       date('hireDate', 'Ngày vào làm'), date('dateOfBirth', 'Ngày sinh', true), select('status', 'Trạng thái', employment)]}
     initial={employee || { hireDate: vietnamDate(), status: 'Active', branchId: org?.branches?.[0]?.id }}
     onSave={(values, signal) => {

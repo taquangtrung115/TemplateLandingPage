@@ -13,6 +13,8 @@ public sealed class HrmLeaveBalanceConfiguration : IEntityTypeConfiguration<HrmL
         builder.HasOne<HrmEmployee>().WithMany().HasForeignKey(row => row.EmployeeId).OnDelete(DeleteBehavior.Restrict);
         builder.Property(row => row.EntitledDays).HasPrecision(18, 2);
         builder.Property(row => row.UsedDays).HasPrecision(18, 2);
+        builder.Property(row => row.CompensatoryEntitledDays).HasPrecision(18, 2);
+        builder.Property(row => row.CompensatoryUsedDays).HasPrecision(18, 2);
         builder.Property(row => row.Revision).IsConcurrencyToken();
     }
 }

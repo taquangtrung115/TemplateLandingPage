@@ -11,12 +11,16 @@ BEGIN
         IF run_id IS NOT NULL THEN
             BEGIN
                 changed:=0;
-                IF (run_clock AT TIME ZONE 'Asia/Ho_Chi_Minh')::date=work_day AND EXISTS (
+                IF (j.key='hrm-year-start' OR (run_clock AT TIME ZONE 'Asia/Ho_Chi_Minh')::date=work_day) AND EXISTS (
                     SELECT 1 FROM platform."Tenants" t JOIN platform."TenantApplications" a ON a."TenantId"=t."Id"
                     WHERE t."Id"=j.tenant_id AND t."Key"='personal' AND t."IsActive" AND a."AppKey"=j.app_key
                         AND a."IsEnabled" AND a."ProvisioningStatus"='Ready'
                 ) THEN
-                    IF j.app_key='hrm' THEN
+                    IF j.key='hrm-year-start' THEN
+                        changed:=automation.run_hrm_year(j.tenant_id,extract(year FROM run_clock AT TIME ZONE 'Asia/Ho_Chi_Minh')::int);
+                    ELSIF j.key='hrm-leave-reset' THEN
+                        changed:=automation.run_hrm_leave(j.tenant_id,work_day);
+                    ELSIF j.app_key='hrm' THEN
                         changed:=automation.run_hrm(j.key,j.tenant_id,work_day);
                     ELSE
                         changed:=automation.run_scenario(j.key,j.tenant_id,work_day,j.quantity);
@@ -43,9 +47,12 @@ $$;
 REVOKE EXECUTE ON FUNCTION automation.tick(timestamptz) FROM PUBLIC,anon,authenticated;
 
 INSERT INTO automation.jobs(key,tenant_id,app_key,title,description,cadence,interval_days,month_day,local_time,quantity,adjustable_quantity,next_run_at)
-SELECT v.key,t."Id",v.app_key,v.title,v.description,v.cadence,v.frequency,v.month_day,v.local_time,v.quantity,v.app_key<>'hrm',
+SELECT v.key,t."Id",v.app_key,v.title,v.description,v.cadence,v.frequency,v.month_day,v.local_time,v.quantity,
+       v.app_key<>'hrm',
        automation.next_run(v.cadence,v.frequency,v.month_day,v.local_time,now(),true)
 FROM platform."Tenants" t CROSS JOIN (VALUES
+ ('hrm-year-start','hrm','Khởi tạo kỳ công và kỳ lương đầu năm','Bổ sung kỳ công và kỳ lương nháp cho năm mới.','annual',1,1,time '00:15',1),
+ ('hrm-leave-reset','hrm','Khởi tạo và chuyển quỹ phép','Kiểm tra hằng ngày, bổ sung quỹ phép theo ngày reset và chính sách chuyển phép của HRM.','daily',1,1,time '00:20',1),
  ('hrm-punch-in','hrm','Chấm công vào ca HC','Tạo giờ vào cho nhân viên demo có ca HC từ thứ Hai đến thứ Sáu.','daily',1,1,time '08:05',1),
  ('hrm-punch-out','hrm','Chấm công ra ca HC','Tạo giờ ra theo ca HC cho nhân viên demo.','daily',1,1,time '17:35',1),
  ('hrm-daily','hrm','Tổng hợp công ngày','Tổng hợp giờ vào, giờ ra và công demo theo ngày.','daily',1,1,time '18:00',1),
@@ -65,3 +72,7 @@ FROM platform."Tenants" t CROSS JOIN (VALUES
  ('vfit-receipts','virtualfit','Tạo phiếu nhập nháp','Tạo phiếu nhập hàng chưa xác nhận cho SKU demo.','interval',3,1,time '10:20',1)
 ) v(key,app_key,title,description,cadence,frequency,month_day,local_time,quantity)
 WHERE t."Key"='personal' AND t."IsActive" ON CONFLICT(key) DO NOTHING;
+
+UPDATE automation.jobs SET adjustable_quantity=false, quantity=1,
+    title='Khởi tạo kỳ công và kỳ lương đầu năm', description='Bổ sung kỳ công và kỳ lương nháp cho năm mới.'
+WHERE key='hrm-year-start' AND adjustable_quantity;

@@ -39,9 +39,19 @@ public sealed class HrmRequestsApi : IEndpoint
 
         admin.MapGet("/leaves/balances", async (int? year, int? page, ISender sender, HttpContext context, CancellationToken ct) =>
             HrmResponse.From(await sender.Send(new ListLeaveBalancesQuery(year, page), ct), context));
+        admin.MapGet("/leaves/policy", async (ISender sender, HttpContext context, CancellationToken ct) =>
+            HrmResponse.From(await sender.Send(new GetLeavePolicyQuery(), ct), context));
+        admin.MapPut("/leaves/policy", async (LeavePolicyInput input, ISender sender, HttpContext context, CancellationToken ct) =>
+            HrmResponse.From(await sender.Send(new SaveLeavePolicyCommand(input), ct), context));
 
         me.MapPost("/requests", async (RequestInput input, ISender sender, HttpContext context, CancellationToken ct) =>
             HrmResponse.From(await sender.Send(new SubmitRequestCommand(input), ct), context, StatusCodes.Status201Created));
+        admin.MapPost("/employees/{employeeId:guid}/requests", async (Guid employeeId, RequestInput input, ISender sender, HttpContext context, CancellationToken ct) =>
+            HrmResponse.From(await sender.Send(new SubmitRequestCommand(input, employeeId), ct), context, StatusCodes.Status201Created));
+        me.MapGet("/approvals", async (int? page, ISender sender, HttpContext context, CancellationToken ct) =>
+            HrmResponse.From(await sender.Send(new ListManagerRequestsQuery(page), ct), context));
+        me.MapPut("/approvals/{id:guid}", async (Guid id, ReviewRequestInput input, ISender sender, HttpContext context, CancellationToken ct) =>
+            HrmResponse.From(await sender.Send(new ReviewManagerRequestCommand(id, input), ct), context));
 
         admin.MapPut("/requests/{id:guid}/review", async (Guid id, ReviewRequestInput input, ISender sender, HttpContext context, CancellationToken ct) =>
             HrmResponse.From(await sender.Send(new ReviewRequestCommand(id, input), ct), context));

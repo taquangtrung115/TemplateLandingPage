@@ -10,5 +10,5 @@ public sealed class SubmitRequestCommandHandler(IHrmStore store) : ICommandHandl
     private readonly IHrmStore _store = store;
 
     public Task<Result<Guid>> Handle(SubmitRequestCommand request, CancellationToken cancellationToken) =>
-        _store.SubmitRequestAsync(request.Input, cancellationToken);
+        _store.SubmitRequestAsync(request.Input, request.EmployeeId, cancellationToken);
 }

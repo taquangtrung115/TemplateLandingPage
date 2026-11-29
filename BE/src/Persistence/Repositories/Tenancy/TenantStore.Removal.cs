@@ -91,6 +91,7 @@ public sealed partial class TenantStore
                 await ForTenant(database.HrmRequests, tenantId).ExecuteDeleteAsync(cancellationToken);
                 await ForTenant(database.HrmBenefitPolicies, tenantId).ExecuteDeleteAsync(cancellationToken);
                 await ForTenant(database.HrmVehicles, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.HrmLeavePolicies, tenantId).ExecuteDeleteAsync(cancellationToken);
                 await ForTenant(database.HrmLeaveBalances, tenantId).ExecuteDeleteAsync(cancellationToken);
                 await ForTenant(database.HrmTimesheets, tenantId).ExecuteDeleteAsync(cancellationToken);
                 await ForTenant(database.HrmAttendancePeriods, tenantId).ExecuteDeleteAsync(cancellationToken);
