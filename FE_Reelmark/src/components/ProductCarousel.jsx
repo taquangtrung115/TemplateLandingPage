@@ -26,7 +26,7 @@ const ProductCarousel = () => {
       >
         <ul className="carousel-list">
           {items.map((product) => (
-            <li className="product" key={product.slug}>
+            <li className={`product${product.usesCustomImage === false ? " quoting-catalog-media" : ""}`} key={product.slug}>
               <Link
                 to={routes.product(product.slug)}
                 aria-label={`Xem sản phẩm ${product.name}`}

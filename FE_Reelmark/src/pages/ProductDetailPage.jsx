@@ -30,6 +30,7 @@ const ProductDetailPage = () => {
     )
     .slice(0, 4);
   const activeImage = product.images[imageIndex] || product.images[0];
+  const catalogImageClass = product.usesCustomImage === false ? " quoting-catalog-media" : "";
   return (
     <>
       <Breadcrumbs
@@ -41,7 +42,7 @@ const ProductDetailPage = () => {
       <section className="product-detail">
         <div className="product-gallery" data-enter>
           {activeImage ? <button
-            className="gallery-main"
+            className={`gallery-main${catalogImageClass}`}
             type="button"
             aria-label={`Phóng to ảnh ${product.name}`}
             onClick={() => dialogRef.current.showModal()}
@@ -146,7 +147,7 @@ const ProductDetailPage = () => {
       </section>
       {activeImage && <dialog
         ref={dialogRef}
-        className="photo-dialog"
+        className={`photo-dialog${catalogImageClass}`}
         aria-label={`Ảnh phóng to ${product.name}`}
         onClick={(event) => {
           if (event.target === dialogRef.current) dialogRef.current.close();

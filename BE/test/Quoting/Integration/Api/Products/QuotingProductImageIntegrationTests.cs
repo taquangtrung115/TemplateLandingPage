@@ -115,7 +115,10 @@ public sealed class QuotingProductImageIntegrationTests(PostgresApiFixture fixtu
         var user = await fixture.AddUserAsync("Admin"); using var admin = fixture.CreateClientFor(user.Id, "Admin");
         using var tooLarge = await UploadAsync(admin, new byte[5 * 1024 * 1024 + 1]); tooLarge.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         using var tooManyPixels = await UploadAsync(admin, Png(SKColors.Red, 5000, 4000)); tooManyPixels.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        using var normal = await UploadAsync(admin, Png(SKColors.Red, 2400, 1200)); var resized = (await ValueAsync(normal)).GetProperty("image"); resized.GetProperty("width").GetInt32().Should().Be(1600); resized.GetProperty("height").GetInt32().Should().Be(800);
+        using var normal = await UploadAsync(admin, Png(SKColors.Red, 2400, 1200));
+        var resized = (await ValueAsync(normal)).GetProperty("image");
+        resized.GetProperty("width").GetInt32().Should().Be(2048);
+        resized.GetProperty("height").GetInt32().Should().Be(1024);
     }
 
     [Theory]

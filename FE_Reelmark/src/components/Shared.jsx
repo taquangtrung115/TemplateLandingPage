@@ -54,7 +54,7 @@ export const ProductCard = ({ product }) => (
     data-group={product.category}
   >
     <Link to={routes.product(product.slug)}>
-      <div className="food-card-media">
+      <div className={`food-card-media${product.usesCustomImage === false ? " quoting-catalog-media" : ""}`}>
         {product.images[0] ? <img
           src={product.images[0]}
           alt={product.name}

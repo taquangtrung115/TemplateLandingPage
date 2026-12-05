@@ -16,10 +16,12 @@ test("product API collects both pages and displays the image from Quoting", asyn
   const products = vi.spyOn(reelmarkService, "products");
   products.mockResolvedValueOnce({ items: [], hasMore: true }).mockResolvedValueOnce({ hasMore: false, items: [{
     id: "product-live", code: "TVS-A", name: "Sản phẩm lấy từ Quoting", description: "Quoting", unit: "Gói",
-    imageUrl: "https://example.test/new-product.png", groupId: "tvs", categoryName: "Từ Quoting",
+    imageUrl: "https://example.test/new-product.png", groupId: "tvs", categoryName: "Từ Quoting", usesCustomImage: false,
   }] });
   render(<MemoryRouter initialEntries={["/products"]}><CatalogProvider><App /></CatalogProvider></MemoryRouter>);
-  expect(await screen.findByRole("img", { name: "Sản phẩm lấy từ Quoting" })).toHaveAttribute("src", "https://example.test/new-product.png");
+  const image = await screen.findByRole("img", { name: "Sản phẩm lấy từ Quoting" });
+  expect(image).toHaveAttribute("src", "https://example.test/new-product.png");
+  expect(image.parentElement).toHaveClass("quoting-catalog-media");
   expect(products.mock.calls.map(([page]) => page)).toEqual([1, 2]);
 });
 

@@ -543,6 +543,15 @@ p {
 .food-card:hover img {
   transform: scale(1.055);
 }
+.food-card-media.quoting-catalog-media,
+.gallery-main.quoting-catalog-media {
+  background: var(--color-white);
+}
+.food-card-media.quoting-catalog-media img,
+.gallery-main.quoting-catalog-media img {
+  object-fit: scale-down;
+  transform: none;
+}
 .food-card-meta {
   display: flex;
   justify-content: space-between;
@@ -770,6 +779,13 @@ details .detail-content {
   width: 100%;
   max-height: 75svh;
   object-fit: contain;
+}
+.photo-dialog.quoting-catalog-media img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  margin-inline: auto;
 }
 .dialog-close {
   position: absolute;

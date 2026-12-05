@@ -95,6 +95,33 @@ public sealed class ProductImageStorageTests
     }
 
     [Fact]
+    public async Task PngBelowTheSizeLimit_KeepsOriginalPixelsAndTransparency()
+    {
+        using var bitmap = new SKBitmap(32, 16);
+        bitmap.Erase(SKColors.Transparent);
+        bitmap.SetPixel(15, 8, SKColors.Red);
+        bitmap.SetPixel(16, 8, SKColors.Blue);
+        using var image = SKImage.FromBitmap(bitmap);
+        using var encoded = image.Encode(SKEncodedImageFormat.Png, 100);
+        using var source = new MemoryStream(encoded.ToArray());
+        var service = Service(new StubHandler(async (request, cancellationToken) =>
+        {
+            if (request.Method == HttpMethod.Post)
+            {
+                using var uploaded = SKBitmap.Decode(await request.Content!.ReadAsByteArrayAsync(cancellationToken));
+                uploaded.Width.Should().Be(32);
+                uploaded.Height.Should().Be(16);
+                uploaded.GetPixel(14, 8).Alpha.Should().Be(0);
+                uploaded.GetPixel(15, 8).Should().Be(SKColors.Red);
+                uploaded.GetPixel(16, 8).Should().Be(SKColors.Blue);
+            }
+            return new(HttpStatusCode.OK);
+        }));
+
+        (await service.UploadAsync(source, "image/png", default)).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task MissingConfiguration_FailsClearlyInsteadOfPretendingTheUploadSucceeded()
     {
         var service = Service(new StubHandler((_,_) => throw new InvalidOperationException("Network must not be called")), configured:false);

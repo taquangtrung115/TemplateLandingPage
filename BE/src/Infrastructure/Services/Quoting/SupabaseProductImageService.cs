@@ -19,7 +19,10 @@ public sealed class SupabaseProductImageService(HttpClient httpClient, IConfigur
     private bool CanReadLegacy => tenantContext?.TenantId is null || tenantContext.TenantId == OnePortal.Domain.Entities.Tenancy.TenantDefaults.QuotingId;
     private const int MaximumBytes = 5 * 1024 * 1024;
     private const int MaximumPixels = 16_000_000;
-    private const int OutputEdge = 1600;
+    private const int PreferredOutputEdge = 2048;
+    private const int FallbackOutputEdge = 1600;
+    private const int PreferredJpegQuality = 94;
+    private const int FallbackJpegQuality = 88;
     private readonly HttpClient _httpClient = httpClient;
     private readonly ILogger<SupabaseProductImageService> _logger = logger;
     private readonly string? _origin = configuration["Quoting:Images:SupabaseUrl"] ?? configuration["Supabase:Url"] ?? configuration["SupabaseStorage:Url"];
@@ -141,23 +144,33 @@ public sealed class SupabaseProductImageService(HttpClient httpClient, IConfigur
             || (codec.EncodedFormat == SKEncodedImageFormat.Png) != (contentType == "image/png")) return null;
         using var bitmap = SKBitmap.Decode(codec);
         if (bitmap is null) return null;
-        var swapped = (int)codec.EncodedOrigin >= 5;
+        var preferredSampling = Math.Max(bitmap.Width, bitmap.Height) > PreferredOutputEdge
+            ? new SKSamplingOptions(SKCubicResampler.CatmullRom)
+            : new SKSamplingOptions(SKFilterMode.Nearest);
+        // Keep the previous encoding as a fallback for files that exceed the storage limit at higher quality.
+        return Encode(bitmap, codec.EncodedOrigin, contentType, PreferredOutputEdge, PreferredJpegQuality, preferredSampling)
+            ?? Encode(bitmap, codec.EncodedOrigin, contentType, FallbackOutputEdge, FallbackJpegQuality, new SKSamplingOptions(SKCubicResampler.Mitchell));
+    }
+
+    private static NormalizedImage? Encode(SKBitmap bitmap, SKEncodedOrigin origin, string contentType, int outputEdge, int jpegQuality, SKSamplingOptions sampling)
+    {
+        var swapped = (int)origin >= 5;
         var orientedWidth = swapped ? bitmap.Height : bitmap.Width;
         var orientedHeight = swapped ? bitmap.Width : bitmap.Height;
-        var scale = Math.Min(1f, (float)OutputEdge / Math.Max(orientedWidth, orientedHeight));
+        var scale = Math.Min(1f, (float)outputEdge / Math.Max(orientedWidth, orientedHeight));
         var width = Math.Max(1, (int)Math.Round(orientedWidth * scale));
         var height = Math.Max(1, (int)Math.Round(orientedHeight * scale));
         using var output = new SKBitmap(width, height, SKColorType.Rgba8888, SKAlphaType.Premul);
         using (var canvas = new SKCanvas(output))
         {
             canvas.Clear(contentType == "image/png" ? SKColors.Transparent : SKColors.White);
-            var matrix = Orientation(codec.EncodedOrigin, bitmap.Width, bitmap.Height, scale);
+            var matrix = Orientation(origin, bitmap.Width, bitmap.Height, scale);
             canvas.SetMatrix(matrix);
             using var image = SKImage.FromBitmap(bitmap);
-            canvas.DrawImage(image, 0, 0, new SKSamplingOptions(SKCubicResampler.Mitchell));
+            canvas.DrawImage(image, 0, 0, sampling);
         }
         using var normalized = SKImage.FromBitmap(output);
-        using var encoded = normalized.Encode(contentType == "image/png" ? SKEncodedImageFormat.Png : SKEncodedImageFormat.Jpeg, 88);
+        using var encoded = normalized.Encode(contentType == "image/png" ? SKEncodedImageFormat.Png : SKEncodedImageFormat.Jpeg, jpegQuality);
         if (encoded is null || encoded.Size > MaximumBytes) return null;
         return new NormalizedImage(encoded.ToArray(), contentType, width, height);
     }

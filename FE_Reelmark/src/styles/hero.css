@@ -334,6 +334,13 @@ body[data-page="home"] {
   object-position: 50% 54%;
   pointer-events: none;
 }
+.home-page .product.quoting-catalog-media {
+  background: var(--color-white);
+}
+.home-page .product.quoting-catalog-media img {
+  object-fit: scale-down;
+  object-position: center;
+}
 .home-page .product a::after {
   content: "";
   position: absolute;

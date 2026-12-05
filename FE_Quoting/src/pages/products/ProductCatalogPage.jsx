@@ -17,6 +17,7 @@ import { TextArea } from '@astryxdesign/core/TextArea';
 import { Divider } from '@astryxdesign/core/Divider';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Drawer, DrawerHeader } from '@astryxdesign/core/Drawer';
+import { Dialog } from '@astryxdesign/core/Dialog';
 import { HoverCard } from '@astryxdesign/core/HoverCard';
 import { Pagination } from '@astryxdesign/core/Pagination';
 import { Skeleton } from '@astryxdesign/core/Skeleton';
@@ -53,6 +54,7 @@ export default function ProductCatalogPage() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
+  const [viewingProductImage, setViewingProductImage] = useState(null);
 
   // Pagination state
   const [page, setPage] = useState(1);
@@ -275,7 +277,7 @@ export default function ProductCatalogPage() {
                   <img
                     src={resolveApiAssetUrl(row.imageUrl)}
                     alt={row.name}
-                    style={{ width: '100%', height: 160, objectFit: 'cover', borderRadius: 8, marginBottom: 8 }}
+                    className="product-image-hover-preview"
                   />
                   <Text type="label" weight="bold">{row.name}</Text>
                   {row.description && (
@@ -286,18 +288,7 @@ export default function ProductCatalogPage() {
                 </div>
               }
             >
-              <img
-                src={resolveApiAssetUrl(row.imageUrl)}
-                alt={row.name}
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 6,
-                  objectFit: 'cover',
-                  border: '1px solid var(--color-border)',
-                  cursor: 'pointer',
-                }}
-              />
+              <ProductImageButton product={row} onView={setViewingProductImage} />
             </HoverCard>
           ) : (
             <div
@@ -511,7 +502,7 @@ export default function ProductCatalogPage() {
               </Field>
 
               <FileInput label="Ảnh sản phẩm" value={imageFile} onChange={handleImageChange} accept="image/jpeg,image/png" maxSize={5 * 1024 * 1024}
-                mode="dropzone" isDisabled={saving || uploadingImage || !isAdmin} description="Chọn ảnh JPG hoặc PNG, tối đa 5 MB. Ảnh được tải lên khi bạn lưu sản phẩm." placeholder="Chọn ảnh từ thiết bị" />
+                mode="dropzone" isDisabled={saving || uploadingImage || !isAdmin} description="Chọn ảnh gốc JPG hoặc PNG, tối đa 5 MB. Cạnh dài nên từ 1.600 px để xem rõ trên Reelmark. Ảnh được tải lên khi lưu sản phẩm." placeholder="Chọn ảnh từ thiết bị" />
               {uploadingImage && <Skeleton height={64} aria-label="Đang tải ảnh sản phẩm" />}
               {(imagePreview || imageUrl) && <VStack gap={2}>
                 <img src={imagePreview || resolveApiAssetUrl(imageUrl)} alt="Ảnh sản phẩm đang chọn" className="product-image-preview" />
@@ -624,7 +615,7 @@ export default function ProductCatalogPage() {
                   <Card key={product.id} padding={4} aria-label={`Sản phẩm ${product.code}`}>
                     <VStack gap={3}>
                       <HStack gap={3} vAlign="start">
-                        {product.imageUrl && <img src={resolveApiAssetUrl(product.imageUrl)} alt={product.name} className="product-mobile-image" />}
+                        {product.imageUrl && <ProductImageButton product={product} onView={setViewingProductImage} isMobile />}
                         <VStack gap={1} className="product-mobile-title">
                           <Text type="supporting" color="secondary">{product.code}</Text>
                           <Heading level={2}>{product.name}</Heading>
@@ -661,6 +652,23 @@ export default function ProductCatalogPage() {
           </>
         )}
       </Card>
+      {viewingProductImage && <Dialog isOpen onOpenChange={(open) => { if (!open) setViewingProductImage(null); }}
+        width={760} aria-label={`Ảnh sản phẩm ${viewingProductImage.name}`}>
+        <VStack gap={4}>
+          <HStack gap={3} vAlign="center" hAlign="between">
+            <Heading level={2}>{viewingProductImage.name}</Heading>
+            <Button label="Đóng" variant="ghost" onClick={() => setViewingProductImage(null)} data-autofocus />
+          </HStack>
+          <img src={resolveApiAssetUrl(viewingProductImage.imageUrl)} alt={viewingProductImage.name} className="product-image-full-preview" />
+        </VStack>
+      </Dialog>}
     </VStack>
   );
+}
+
+function ProductImageButton({ product, onView, isMobile = false }) {
+  return <button type="button" className={`product-image-button${isMobile ? ' product-mobile-image' : ''}`}
+    aria-label={`Xem ảnh ${product.name}`} aria-haspopup="dialog" onClick={() => onView(product)}>
+    <img src={resolveApiAssetUrl(product.imageUrl)} alt={product.name} loading="lazy" decoding="async" />
+  </button>;
 }
