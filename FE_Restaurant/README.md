@@ -25,4 +25,5 @@ Thêm `VITE_RESTAURANT_ORIGIN` vào cấu hình `FE_Portal` và đặt `VITE_API
 
 - FE trong thư mục này `npm test` và `npm run build`.
 - Kiến trúc app từ repo root `node scripts/verify-frontend-architecture.mjs`.
-- API dùng fixture PostgreSQL có sẵn của repo. Chạy `dotnet test BE/test/IntegrationTests --filter FullyQualifiedName~RestaurantWorkflowIntegrationTests` với các biến `TEMPLATE_TEST_PG*` trỏ đến PostgreSQL kiểm thử.
+- Chạy `dotnet test BE/test/Restaurant/OnePortal.Tests.Restaurant.csproj` từ thư mục gốc với các biến `TEMPLATE_TEST_PG*` trỏ đến PostgreSQL kiểm thử.
+- Chạy `npm run test:e2e:app -- Restaurant` trong `FE_Tenant` sau khi khởi động môi trường kiểm thử mô tả trong [README OnePortal](../README.md#chạy-kiểm-thử).

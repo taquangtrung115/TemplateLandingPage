@@ -45,9 +45,10 @@ $env:RateLimits__AuthPermitLimit = '1000'
 $env:Cors__AllowedOrigins__0 = 'http://127.0.0.1:5183'
 $env:Cors__AllowedOrigins__1 = 'http://127.0.0.1:5184'
 $env:Cors__AllowedOrigins__2 = 'http://127.0.0.1:5185'
-foreach ($cluster in @('platform', 'landing', 'quoting')) {
+foreach ($cluster in @('platform', 'landing', 'quoting', 'photoprint')) {
     [Environment]::SetEnvironmentVariable("ReverseProxy__Clusters__${cluster}__Destinations__backend__Address", 'http://127.0.0.1:54621/', 'Process')
 }
+$env:ReverseProxy__Clusters__virtualfit__Destinations__monolith__Address = 'http://127.0.0.1:54621/'
 $env:ReverseProxy__Clusters__quoting__Destinations__replica2__Address = 'http://127.0.0.1:54623/'
 $gatewayDll = Join-Path $workspaceRoot 'BE/src/Gateway/bin/Debug/net10.0/OnePortal.Gateway.dll'
 $gateway = Start-Process -FilePath 'dotnet' -ArgumentList @($gatewayDll, '--urls', 'http://127.0.0.1:54622') -WorkingDirectory (Join-Path $workspaceRoot 'BE/src/Gateway') -WindowStyle Hidden -RedirectStandardOutput (Join-Path $runtimePath 'gateway.log') -RedirectStandardError (Join-Path $runtimePath 'gateway.err.log') -PassThru

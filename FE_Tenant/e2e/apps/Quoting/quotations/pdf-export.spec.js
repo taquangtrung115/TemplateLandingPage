@@ -1,0 +1,33 @@
+import { expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { workspaceTest as test, gateway, login, quoting, root } from '../../../fixtures/workspace.js';
+
+test('quotation creation and PDF export survive another API replica and reject another company download', async ({ page, request, companies }, testInfo) => {
+  const { companyA, companyB, productA, send, token } = companies;
+  const quoteRoot = root(companyA);
+  const template = (await send(quoteRoot + '/templates'))[0];
+  await page.goto(`${quoting}/t/${companyA.key}/quotations/create`); await login(page);
+  await expect(page.getByRole('heading', { name: 'Tạo báo giá', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
+  await page.getByRole('button', { name: 'Chọn sản phẩm', exact: true }).click();
+  await page.getByRole('option', { name: /BROWSER-PRODUCT.*Only company A/ }).click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
+  await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Tạo báo giá', exact: true }).click();
+  await page.waitForURL(/\/quotations\/[a-f0-9-]{36}$/);
+  const quotationId = page.url().split('/').at(-1);
+  const saved = await send(quoteRoot + '/quotations/' + quotationId);
+  expect(saved.items[0].productId).toBe(productA); expect(saved.templateId).toBe(template.id);
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Tải PDF', exact: true }).first().click();
+  const download = await downloading; const filename = testInfo.outputPath('tenant-quotation.pdf');
+  await download.saveAs(filename); expect((await readFile(filename)).subarray(0, 4).toString()).toBe('%PDF');
+  const files = await send(quoteRoot + '/quotations/' + quotationId + '/files');
+  expect(files.length).toBeGreaterThan(0); expect(files.at(-1).storageProvider).toBe('Supabase');
+  const path = quoteRoot + '/quotations/' + quotationId + '/files/' + files.at(-1).id + '/download';
+  const replica = await request.get('http://127.0.0.1:54623' + path, { headers: { Authorization: `Bearer ${token}` } });
+  expect(replica.ok()).toBeTruthy(); expect((await replica.body()).subarray(0, 4).toString()).toBe('%PDF');
+  const wrong = await request.get(gateway + root(companyB) + '/quotations/' + quotationId + '/files/' + files.at(-1).id + '/download', { headers: { Authorization: `Bearer ${token}` } });
+  expect(wrong.status()).toBe(404);
+});

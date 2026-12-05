@@ -35,6 +35,27 @@ public sealed class SolutionStructureTests
         Assert.Empty(Directory.EnumerateFiles(entities, "*.cs", SearchOption.TopDirectoryOnly));
     }
 
+    [Fact]
+    public void AppTestProjects_HaveTheirOwnDirectoryAndTestLayers()
+    {
+        var tests = Path.Combine(BackendRoot(), "test");
+        Assert.Empty(Directory.EnumerateFiles(tests, "*.csproj"));
+
+        var projects = Directory.EnumerateDirectories(tests)
+            .SelectMany(directory => Directory.EnumerateFiles(directory, "OnePortal.Tests.*.csproj"))
+            .ToArray();
+        Assert.NotEmpty(projects);
+
+        foreach (var project in projects)
+        {
+            var directory = Path.GetDirectoryName(project)!;
+            var app = Path.GetFileName(directory);
+            Assert.Equal($"OnePortal.Tests.{app}.csproj", Path.GetFileName(project));
+            Assert.True(Directory.Exists(Path.Combine(directory, "Unit")), app);
+            Assert.Empty(Directory.EnumerateFiles(directory, "*.cs"));
+        }
+    }
+
     private static string BackendRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
