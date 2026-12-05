@@ -43,6 +43,10 @@ test("the contact form keeps the same request id on retry and waits for backend 
 test("scoped routes and uploaded images are bound to the selected tenant", () => {
   expect(workspaceBase("/t/private-workspace/products")).toBe("/t/private-workspace");
   expect(new URL(scopeRequest("/inquiries", "private-workspace")).pathname).toBe("/t/private-workspace/api/v1/reelmark/inquiries");
+  expect(new URL(productImageUrl("/api/v1/quoting/product-images/CB-01.png", "private-workspace")).pathname)
+    .toBe("/t/private-workspace/api/v1/quoting/product-images/CB-01.png");
+  expect(new URL(productImageUrl("/t/private-workspace/api/v1/quoting/product-images/uploads/a.png", "private-workspace")).pathname)
+    .toBe("/t/private-workspace/api/v1/quoting/product-images/uploads/a.png");
   expect(productImageUrl("/t/another-workspace/api/v1/quoting/product-images/uploads/a.png", "private-workspace")).toBe("");
   expect(productImageUrl("javascript:alert(1)", "private-workspace")).toBe("");
 });

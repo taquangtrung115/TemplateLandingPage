@@ -24,10 +24,17 @@ export function assertCurrentScope(key) {
 export function productImageUrl(input, key = workspaceKey()) {
   if (!input || typeof input !== "string" || /[\\\u0000-\u001f]/.test(input) || input.trim().startsWith("//")) return "";
   try {
-    const url = new URL(input.trim(), apiOrigin() + "/");
+    const origin = apiOrigin();
+    const url = new URL(input.trim(), origin + "/");
     const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-    if (url.username || url.password || (url.protocol !== "https:" && !(url.protocol === "http:" && (local || url.origin === apiOrigin())))) return "";
-    if (url.origin === apiOrigin() && url.pathname.startsWith("/t/") && !url.pathname.startsWith(`/t/${key}/api/v1/quoting/`)) return "";
+    if (url.username || url.password || (url.protocol !== "https:" && !(url.protocol === "http:" && (local || url.origin === origin)))) return "";
+    if (url.origin === origin) {
+      if (url.pathname.startsWith("/api/v1/quoting/product-images/")) {
+        if (!tenantPattern.test(key)) return "";
+        url.pathname = `/t/${key}${url.pathname}`;
+      }
+      if (url.pathname.startsWith("/t/") && !url.pathname.startsWith(`/t/${key}/api/v1/quoting/`)) return "";
+    }
     return url.href;
   } catch { return ""; }
 }
