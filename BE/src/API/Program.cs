@@ -98,6 +98,7 @@ builder.Services.AddSwaggerGen(options =>
 // Configure CORS
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
     ?? new[] { "http://localhost:5173", "http://localhost:5174", "http://localhost:5175", "http://localhost:5176", "http://localhost:5177", "http://localhost:5178", "http://localhost:5179", "http://localhost:5180", "http://localhost:5181", "http://localhost:3000", "http://127.0.0.1:5181" };
+var additionalOrigins = builder.Configuration.GetSection("Cors:AdditionalOrigins").Get<string[]>() ?? [];
 
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
@@ -110,7 +111,7 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("DefaultCorsPolicy", policy =>
     {
-        policy.WithOrigins(allowedOrigins)
+        policy.WithOrigins(allowedOrigins.Union(additionalOrigins).ToArray())
               .AllowAnyHeader()
               .AllowAnyMethod()
               .AllowCredentials();

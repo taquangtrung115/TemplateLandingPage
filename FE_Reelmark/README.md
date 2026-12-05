@@ -21,6 +21,6 @@ Vite mặc định chuyển request API tới Gateway ở `http://127.0.0.1:5461
 | Vercel project có root `FE_Reelmark` | `VITE_API_BASE_URL` | Origin HTTPS của OnePortal Gateway |
 | Vercel project có root `FE_Reelmark` | `VITE_REELMARK_TENANT_KEY` | Mã workspace nếu trang khách mở trực tiếp tại `/`. URL `/t/<workspace>/` lấy workspace từ đường dẫn |
 | Vercel project có root `FE_Portal` | `VITE_REELMARK_ORIGIN` | Origin HTTPS của Reelmark |
-| Gateway khi triển khai Reelmark trên domain khác | `Cors__AdditionalOrigins__0` | Origin HTTPS của Reelmark. Gateway production mặc định cho phép `https://oneportal-reelmark.vercel.app` |
+| Gateway hoặc API public trên Render khi dùng domain Reelmark khác | `Cors__AdditionalOrigins__0` | Origin HTTPS của Reelmark. Production mặc định cho phép `https://oneportal-reelmark.vercel.app` |
 
 Workflow thực hiện theo thứ tự migration, bật app trong workspace, sau đó build FE với biến môi trường của từng project. Nếu Portal dùng domain riêng, thêm origin đó vào `frame-ancestors` của `FE_Reelmark/vercel.json`.
