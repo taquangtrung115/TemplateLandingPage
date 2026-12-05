@@ -13,6 +13,76 @@ using static OnePortal.Tests.Hrm.Integration.Fixtures.HrmApiTestData;
 public sealed class PayrollPrivacyIntegrationTests(PostgresApiFixture fixture)
 {
     [Fact]
+    public async Task OvernightCorrectionAndOvertimeFollowTheStartOfTheShiftAcrossMonths()
+    {
+        var owner = await fixture.AddUserAsync(isPlatformAdmin: true);
+        var worker = await fixture.AddUserAsync();
+        using var admin = fixture.CreateClientFor(owner.Id, "User");
+        using var staff = fixture.CreateClientFor(worker.Id, "User");
+        var key = NewKey();
+        var tenantId = await CreateTenantAsync(admin, key, owner.Email);
+        await AddMemberAsync(fixture, tenantId, worker.Id);
+        var root = Root(key);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
+        var nextMonth = new DateOnly(today.Year, today.Month, 1).AddMonths(-1);
+        var month = nextMonth.AddMonths(-1);
+        var shiftDay = nextMonth.AddDays(-1);
+        var org = await GetAsync(admin, root + "/admin/org");
+        const string employeeCode = "HRM-NIGHT";
+        var employee = await SaveEmployeeAsync(admin, root, org.GetProperty("branches")[0].GetProperty("id").GetGuid(),
+            org.GetProperty("departments")[0].GetProperty("id").GetGuid(), org.GetProperty("positions")[0].GetProperty("id").GetGuid(),
+            worker.Id, worker.Email, employeeCode, month);
+        var nightShift = (await GetAsync(admin, root + "/admin/shifts/definitions")).EnumerateArray()
+            .Single(row => row.GetProperty("code").GetString() == "CA3").GetProperty("id").GetGuid();
+        await ValueAsync(await admin.PostAsJsonAsync(root + "/admin/timeline/assign-batch",
+            new { shiftId = nightShift, employeeIds = new[] { employee }, start = shiftDay, end = nextMonth }));
+
+        await ValueAsync(await admin.PostAsJsonAsync(root + "/admin/attendance/import-punches", new { rows = new[]
+        {
+            new { employeeCode, punchedAt = $"{shiftDay:yyyy-MM-dd}T21:00:00+07:00", direction = "In" },
+            new { employeeCode, punchedAt = $"{nextMonth:yyyy-MM-dd}T07:00:00+07:00", direction = "Out" }
+        }}));
+        async Task<Guid> SubmitAsync(string kind, DateOnly startDate, DateOnly endDate, string startTime, string endTime) =>
+            (await ValueAsync(await staff.PostAsJsonAsync(root + "/me/requests", new
+            { kind, subject = kind, startDate, endDate, startTime, endTime, quantity = 0 }))).GetGuid();
+        Task<HttpResponseMessage> ApproveAsync(Guid requestId) => admin.PutAsJsonAsync(root + $"/admin/requests/{requestId}/review",
+            new { decision = "Approved", expectedRevision = 1 });
+
+        var correction = await SubmitAsync("Correction", shiftDay, nextMonth, "22:15", "05:45");
+        await ValueAsync(await ApproveAsync(correction));
+        var replacement = await SubmitAsync("Correction", shiftDay, nextMonth, "22:00", "06:00");
+        await ValueAsync(await ApproveAsync(replacement));
+        var records = await fixture.WithTenantDatabaseAsync(tenantId, "hrm", db => db.HrmPunches.AsNoTracking()
+            .Where(row => row.EmployeeId == employee && row.WorkDate == shiftDay).ToListAsync());
+        Assert.Equal(2, records.Count(row => row.Source == "CardImport"));
+        Assert.Equal(2, records.Count(row => row.Source == "CorrectionOverride"));
+        var daily = (await GetAsync(admin, root + $"/admin/attendance/daily?date={shiftDay:yyyy-MM-dd}")).EnumerateArray()
+            .Single(row => row.GetProperty("employeeId").GetGuid() == employee);
+        Assert.Equal(shiftDay.ToDateTime(new TimeOnly(15, 0), DateTimeKind.Utc), daily.GetProperty("firstInUtc").GetDateTime());
+        Assert.Equal(shiftDay.ToDateTime(new TimeOnly(23, 0), DateTimeKind.Utc), daily.GetProperty("lastOutUtc").GetDateTime());
+
+        var overtime = await SubmitAsync("Overtime", shiftDay, nextMonth, "23:00", "01:00");
+        await ValueAsync(await ApproveAsync(overtime));
+        var overlapping = await SubmitAsync("Overtime", nextMonth, nextMonth, "00:30", "02:00");
+        using var overlap = await ApproveAsync(overlapping);
+        Assert.Equal(HttpStatusCode.Conflict, overlap.StatusCode);
+        await ValueAsync(await staff.PutAsJsonAsync(root + $"/me/requests/{overlapping}/cancel", new { expectedRevision = 1 }));
+
+        foreach (var (start, expectedHours) in new[] { (month, 2m), (nextMonth, 0m) })
+        {
+            var period = (await ValueAsync(await admin.PostAsJsonAsync(root + "/admin/attendance/periods", new { startDate = start, standardDays = 1 }))).GetGuid();
+            await ValueAsync(await admin.PutAsJsonAsync(root + $"/admin/attendance/periods/{period}/lock", new { expectedRevision = 1 }));
+            var sheet = (await GetAsync(admin, root + $"/admin/attendance/periods/{period}/monthly")).EnumerateArray()
+                .Single(row => row.GetProperty("employeeId").GetGuid() == employee);
+            Assert.Equal(expectedHours, sheet.GetProperty("overtimeHours").GetDecimal());
+            if (expectedHours > 0) Assert.Equal(1, sheet.GetProperty("paidDays").GetDecimal());
+        }
+        using var locked = await staff.PostAsJsonAsync(root + "/me/requests", new
+        { kind = "Correction", subject = "Đã chốt", startDate = shiftDay, endDate = nextMonth, startTime = "22:00", endTime = "06:00", quantity = 0 });
+        Assert.Equal(HttpStatusCode.Conflict, locked.StatusCode);
+    }
+
+    [Fact]
     public async Task HrmProvisioningAndScopeKeepEmployeesAndPayslipsPrivate()
     {
         var owner = await fixture.AddUserAsync(isPlatformAdmin: true);

@@ -26,6 +26,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Data/TemplateCatalog.json" />
     <EmbeddedResource Include="Data/TemplateCatalogStyles.json" />
+    <EmbeddedResource Include="Data/Reelmark/*.json" />
   </ItemGroup>
 
 </Project>

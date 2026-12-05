@@ -70,25 +70,41 @@ function ReservationEditor({ reservation, onClose, onSaved }) {
 }
 
 export default function ReservationsPage() {
+  // #region State
   const [date, setDate] = useState(localDate);
   const [status, setStatus] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState(null);
   const [message, setMessage] = useState('');
-  const resource = useResource(signal => restaurantApi.reservations({ date, status, page }, signal), JSON.stringify([date, status, page]), 30000);
+  const resource = useResource(signal => restaurantApi.reservations({ date, status, search, page }, signal), JSON.stringify([date, status, search, page]), 30000);
+  // #endregion
 
+  // #region Handlers
   function changeDate(value) {
     setDate(value);
     setPage(1);
     setSelected(null);
   }
 
+  function submitSearch(event) {
+    event.preventDefault();
+    setSearch(searchInput.trim());
+    setPage(1);
+    setSelected(null);
+  }
+  // #endregion
+
   return <>
     <header className="admin-heading"><div><h1>{vi.admin.reservations}</h1><p>{vi.admin.reservationIntro}</p></div>
       <button className="button button-secondary" type="button" onClick={resource.refresh}><RefreshCw size={16} />{vi.common.refresh}</button>
     </header>
     <Notice success={message} />
-    <div className="admin-panel filter-panel">
+    <form className="admin-panel filter-panel" onSubmit={submitSearch} role="search">
+      <Field label={vi.admin.reservationSearch}><input type="search" value={searchInput} maxLength={100}
+        onChange={event => setSearchInput(event.target.value)} /></Field>
+      <button type="submit" className="button button-secondary">{vi.admin.findReservation}</button>
       <Field label={vi.admin.date}><input type="date" value={date} onChange={event => changeDate(event.target.value)} /></Field>
       <Field label={vi.admin.status}><select value={status} onChange={event => { setStatus(event.target.value); setPage(1); setSelected(null); }}>
         <option value="">{vi.common.all}</option>
@@ -96,7 +112,7 @@ export default function ReservationsPage() {
       </select></Field>
       <button type="button" className="button button-secondary" onClick={() => changeDate(localDate(1))}>{vi.admin.jumpTomorrow}</button>
       <button type="button" className="button button-secondary" onClick={() => changeDate('')}>{vi.admin.clearDate}</button>
-    </div>
+    </form>
     {selected && <ReservationEditor key={selected.id} reservation={selected} onClose={() => setSelected(null)} onSaved={() => {
       setSelected(null);
       setMessage(vi.common.saved);

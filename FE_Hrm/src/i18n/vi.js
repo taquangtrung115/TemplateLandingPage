@@ -23,6 +23,7 @@ export const vi = {
     Leave: 'Nghỉ phép', Overtime: 'Tăng ca', Trip: 'Công tác', Vehicle: 'Đặt xe', Welfare: 'Phúc lợi',
     Insurance: 'Chế độ bảo hiểm', Correction: 'Giải trình công',
   },
+  requestForm: { endsNextDay: 'Kết thúc vào ngày hôm sau', workDate: 'Ngày bắt đầu ca' },
   benefitTypes: { Sickness: 'Ốm đau', Maternity: 'Thai sản sinh con', Recovery: 'Dưỡng sức',
     RecoverySurgery: 'Dưỡng sức sau phẫu thuật', RecoveryLongTerm: 'Dưỡng sức bệnh dài ngày hoặc sinh nhiều con' },
   payouts: { Cash: 'Chi trực tiếp', Payroll: 'Gộp kỳ lương', Agency: 'Cơ quan bảo hiểm' },

@@ -188,7 +188,7 @@ describe('guest local drafts and account-only server actions', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /tiếp tục/i }));
     expect(await screen.findByRole('heading', { name: 'Bản Nháp Khôi Phục' })).toBeInTheDocument();
-    expect(await screen.findByText('Tiệc Khôi Phục')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Tiệc Khôi Phục' })).toBeInTheDocument();
     expect((await listDrafts(null)).filter((draft) => draft.legacyKey === 'guest_draft_tpl-wedding-01'))
       .toHaveLength(1);
   });

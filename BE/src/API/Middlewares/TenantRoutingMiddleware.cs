@@ -20,6 +20,7 @@ public sealed class TenantRoutingMiddleware(RequestDelegate next)
                 || remainder.StartsWith("/quoting", StringComparison.OrdinalIgnoreCase)
                 || remainder.StartsWith("/photoprint", StringComparison.OrdinalIgnoreCase)
                 || remainder.StartsWith("/restaurant", StringComparison.OrdinalIgnoreCase)
+                || remainder.StartsWith("/reelmark", StringComparison.OrdinalIgnoreCase)
                 || remainder.StartsWith("/hrm", StringComparison.OrdinalIgnoreCase)
                 || remainder.StartsWith("/travel", StringComparison.OrdinalIgnoreCase)
                 || remainder.StartsWith("/virtualfit", StringComparison.OrdinalIgnoreCase)
@@ -37,6 +38,8 @@ public sealed class TenantRoutingMiddleware(RequestDelegate next)
             context.Request.PathBase = $"/t/{key}";
             context.Request.Path = "/api/v1" + (!shared && appKey != "landing" ? $"/{appKey}" : "") + remainder;
         }
+        else if (path.Equals("/api/v1/reelmark", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/api/v1/reelmark/", StringComparison.OrdinalIgnoreCase))
+        { context.Response.StatusCode = 404; return; }
         else if (path.Equals("/api/v1/hrm", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/api/v1/hrm/", StringComparison.OrdinalIgnoreCase))
         { context.Response.StatusCode = 404; return; }
         else if (path.Equals("/api/v1/restaurant", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/api/v1/restaurant/", StringComparison.OrdinalIgnoreCase))

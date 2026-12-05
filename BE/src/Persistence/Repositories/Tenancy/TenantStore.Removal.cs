@@ -38,6 +38,7 @@ public sealed partial class TenantStore
                 || await ForTenant(database.HrmCandidates, tenantId).AnyAsync(cancellationToken)
                 || await ForTenant(database.TravelBookings, tenantId).AnyAsync(cancellationToken)
                 || await ForTenant(database.TravelTickets, tenantId).AnyAsync(cancellationToken)
+                || await ForTenant(database.ReelmarkInquiries, tenantId).AnyAsync(cancellationToken)
                 || await ForTenant(database.UserCustomizations, tenantId).AnyAsync(row => row.IsPublished || row.PublishedVersionId != null, cancellationToken)
                 || await ForTenant(database.CustomizationVersions, tenantId).AnyAsync(row => row.PublishedAtUtc != null, cancellationToken)))
                 return Result.Failure<bool>(TenancyErrors.HasBusinessData);
@@ -85,6 +86,10 @@ public sealed partial class TenantStore
     {
         switch (appKey)
         {
+            case TenantDefaults.ReelmarkKey:
+                await ForTenant(database.ReelmarkInquiries, tenantId).ExecuteDeleteAsync(cancellationToken);
+                await ForTenant(database.ReelmarkContents, tenantId).ExecuteDeleteAsync(cancellationToken);
+                break;
             case TenantDefaults.HrmKey:
                 await ForTenant(database.HrmScheduleEvents, tenantId).ExecuteDeleteAsync(cancellationToken);
                 await ForTenant(database.HrmAnnouncements, tenantId).ExecuteDeleteAsync(cancellationToken);

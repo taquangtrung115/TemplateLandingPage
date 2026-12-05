@@ -1,15 +1,18 @@
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import DataTable from '../../src/components/DataTable';
 import DialogModal from '../../src/components/DialogModal';
 import TimelinePage from '../../src/pages/TimelinePage';
+import { SelfRequestsPage } from '../../src/pages/me/SelfPages';
 import WorkspaceGate from '../../src/components/WorkspaceGate';
 import { hrmApi } from '../../src/api/hrm-api';
 import { useAuth } from '../../src/contexts/AuthContext';
 
-vi.mock('../../src/api/hrm-api', () => ({ hrmApi: { timeline: vi.fn() } }));
+vi.mock('../../src/api/hrm-api', () => ({ hrmApi: {
+  timeline: vi.fn(), requests: vi.fn(), vehicles: vi.fn(), benefitPolicies: vi.fn(), submitRequest: vi.fn(), assignedApprovals: vi.fn().mockResolvedValue([]),
+} }));
 vi.mock('../../src/contexts/AuthContext', () => ({ useAuth: vi.fn() }));
 afterEach(cleanup);
 
@@ -69,4 +72,27 @@ it('keeps a member outside the admin route', () => {
   </Route></Routes></MemoryRouter>);
   expect(screen.getByRole('alert').textContent).toContain('quyền quản trị');
   expect(screen.queryByText('Admin view')).toBeNull();
+});
+
+it('sends the actual next date for an overnight request at year end', async () => {
+  hrmApi.requests.mockResolvedValue([]);
+  hrmApi.assignedApprovals.mockResolvedValue([]);
+  hrmApi.vehicles.mockResolvedValue([]);
+  hrmApi.benefitPolicies.mockResolvedValue([]);
+  hrmApi.submitRequest.mockResolvedValue('request-id');
+  if (!HTMLDialogElement.prototype.showModal) HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  if (!HTMLDialogElement.prototype.close) HTMLDialogElement.prototype.close = function () { this.open = false; };
+
+  render(<MemoryRouter initialEntries={['/me/requests?kind=Correction']}><SelfRequestsPage /></MemoryRouter>);
+  const editor = within(screen.getByRole('dialog', { name: 'Tạo đơn' }));
+  fireEvent.change(editor.getByLabelText('Tiêu đề', { exact: false }), { target: { value: 'Hiệu chỉnh ca đêm' } });
+  fireEvent.change(editor.getByLabelText('Ngày bắt đầu ca', { exact: false }), { target: { value: '2026-12-31' } });
+  fireEvent.change(editor.getByLabelText('Giờ bắt đầu', { exact: false }), { target: { value: '22:00' } });
+  fireEvent.change(editor.getByLabelText('Giờ kết thúc', { exact: false }), { target: { value: '06:00' } });
+  fireEvent.click(editor.getByRole('checkbox', { name: 'Kết thúc vào ngày hôm sau' }));
+  fireEvent.click(editor.getByRole('button', { name: 'Gửi đơn' }));
+  await waitFor(() => expect(hrmApi.submitRequest).toHaveBeenCalledWith(expect.objectContaining({
+    startDate: '2026-12-31', endDate: '2027-01-01', startTime: '22:00', endTime: '06:00', kind: 'Correction',
+  }), expect.any(AbortSignal)));
+  expect(hrmApi.submitRequest.mock.lastCall[0]).not.toHaveProperty('endsNextDay');
 });

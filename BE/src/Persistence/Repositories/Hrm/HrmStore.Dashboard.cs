@@ -40,7 +40,9 @@ public sealed partial class HrmStore
             && row.Direction == "In" && active.Any(employee => employee.Id == row.EmployeeId));
         var punches = await relevantPunches.GroupBy(row => new { row.EmployeeId, row.WorkDate }).Select(group => new
         {
-            group.Key.EmployeeId, group.Key.WorkDate, FirstIn = group.Min(row => row.PunchedAtUtc)
+            group.Key.EmployeeId, group.Key.WorkDate,
+            FirstIn = group.Min(row => row.Source == CorrectionOverrideSource ? (DateTime?)row.PunchedAtUtc : null)
+                ?? group.Min(row => row.PunchedAtUtc)
         }).ToDictionaryAsync(row => (row.EmployeeId, row.WorkDate), row => row.FirstIn, ct);
         var away = await database.HrmRequests.AsNoTracking().Where(row => row.Status == "Approved" && (row.Kind == "Leave" || row.Kind == "Trip")
             && row.StartDate <= today && row.EndDate >= earliest && active.Any(employee => employee.Id == row.EmployeeId))

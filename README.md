@@ -13,6 +13,7 @@ Nền tảng nhiều công ty/workspace, dùng chung backend .NET và PostgreSQL
 | `FE_Travel` | Tour, lịch khởi hành, hướng dẫn viên và đặt chỗ | 5179 |
 | `FE_Restaurant` | Thực đơn, đặt bàn, kho và bán hàng | 5180 |
 | `FE_Hrm` | Nhân sự, chấm công, tuyển dụng và tiền lương | 5181 |
+| `FE_Reelmark` | Website TVS, danh mục công khai từ Quoting và yêu cầu liên hệ | 5182 |
 | `BE/src/Gateway` | YARP public entry point, xác thực JWT, routing, rate limit | 54612 |
 | `BE/src/API` | OnePortal API dùng chung | 54611 |
 
@@ -29,6 +30,8 @@ dotnet run --project BE/src/Gateway
 Trong từng thư mục frontend, chạy `npm ci` và `npm.cmd run dev -- --host 127.0.0.1 --strictPort` trên PowerShell. Mở `http://127.0.0.1:5176`, nhập mã workspace hoặc mở thẳng `/t/<tenant-key>/<app-key>`. Cấu hình DB và JWT qua biến môi trường hoặc user secrets trước khi chạy.
 
 Chạy `npm run dev:demo` tại `FE_PhotoPrint` để xem dữ liệu mẫu cục bộ. Chạy `npm run dev` để kết nối Gateway và PostgreSQL.
+
+Reelmark đọc sản phẩm của Quoting trong cùng workspace. Xem [cấu hình và cách chạy Reelmark](FE_Reelmark/README.md).
 
 ## Chạy kiểm thử
 

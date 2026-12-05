@@ -40,4 +40,4 @@ public record UpdateQuotationTemplateCommand(
     Guid Id,
     string Name,
     string? Description,
-    bool IsActive) : ICommand;
+    bool? IsActive = null) : ICommand;

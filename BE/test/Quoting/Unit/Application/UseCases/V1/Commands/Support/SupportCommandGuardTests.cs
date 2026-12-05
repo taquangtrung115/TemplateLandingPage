@@ -16,7 +16,7 @@ public sealed class SupportCommandGuardTests
     public async Task ChangeQuotingSupportStatusCommand_MissingRecord()
     {
         using var cancellation = new CancellationTokenSource();
-        var request = new ChangeQuotingSupportStatusCommand(Guid.NewGuid(), "Pending", 4, Guid.NewGuid());
+        var request = new ChangeQuotingSupportStatusCommand(Guid.NewGuid(), nameof(QuotingSupportStatus.InProgress), 4, Guid.NewGuid());
         var repository = new Mock<IQuotingSupportRepository>(MockBehavior.Strict);
         var unitOfWork = new Mock<IUnitOfWork>(MockBehavior.Strict);
         repository.Setup(target => target.GetByIdAsync(request.Id, cancellation.Token)).ReturnsAsync(() => null);

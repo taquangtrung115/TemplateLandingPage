@@ -8,6 +8,7 @@ export const applications = [
   { key: 'restaurant', name: 'Nhà hàng', icon: Utensils, description: 'Nhận đặt bàn, thực đơn, bán món và quản lý kho.' },
   { key: 'travel', name: 'Travel', icon: Compass, description: 'Tour, lịch hướng dẫn viên, booking và thanh toán.' },
   { key: 'hrm', name: 'HRM & Payroll', icon: UsersRound, description: 'Nhân sự, ca làm việc, chấm công GPS, lương và bảo hiểm.' },
+  { key: 'reelmark', name: 'Reelmark', icon: PanelsTopLeft, description: 'Danh mục công khai từ Quoting và yêu cầu liên hệ TVS.' },
 ];
 
 export const getApplicationName = key => applications.find(item => item.key === key)?.name ?? key;

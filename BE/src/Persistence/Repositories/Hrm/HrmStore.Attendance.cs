@@ -46,7 +46,8 @@ public sealed partial class HrmStore
                               select new { assignment.EmployeeId, assignment.WorkDate, Shift = shift }).ToListAsync(ct);
         var punches = await PunchSummaryAsync(start, end, ids, ct);
         var requests = await database.HrmRequests.AsNoTracking().Where(row => Enumerable.Contains(ids, row.EmployeeId) && row.Status == "Approved"
-            && (row.Kind == "Leave" || row.Kind == "Trip" || row.Kind == "Overtime") && row.StartDate <= end && row.EndDate >= start)
+            && (row.Kind == "Leave" || row.Kind == "Trip" || row.Kind == "Overtime") && row.StartDate <= end
+            && (row.Kind == "Overtime" ? row.StartDate >= start : row.EndDate >= start))
             .Select(row => new { row.EmployeeId, row.Kind, row.StartDate, row.EndDate, row.Quantity }).ToListAsync(ct);
         var holidays = await database.HrmHolidays.AsNoTracking().Where(row => row.HolidayDate >= start && row.HolidayDate <= end)
             .OrderBy(row => row.HolidayDate).Select(row => new HolidayView(row.Id, row.HolidayDate, row.Name, row.Revision)).ToListAsync(ct);
@@ -65,13 +66,13 @@ public sealed partial class HrmStore
                     var from = row.StartDate < start ? start : row.StartDate;
                     var until = row.EndDate > end ? end : row.EndDate;
                     return Enumerable.Range(0, until.DayNumber - from.DayNumber + 1).Select(from.AddDays);
-                })).Order().ToArray();
+                })).Union(employeeRequests.Where(row => row.Kind == "Overtime").Select(row => row.StartDate)).Order().ToArray();
 
             return new TimelineEmployeeView(employee.Id, employee.EmployeeCode, employee.FullName, employee.Department, dates.Select(day =>
             {
                 var shift = employeeShifts.GetValueOrDefault(day)?.Shift;
                 var punch = punchesByDate.GetValueOrDefault((employee.Id, day));
-                var entries = employeeRequests.Where(row => row.StartDate <= day && row.EndDate >= day).ToArray();
+                var entries = employeeRequests.Where(row => row.Kind == "Overtime" ? row.StartDate == day : row.StartDate <= day && row.EndDate >= day).ToArray();
                 var status = entries.Any(row => row.Kind == "Leave") ? "Leave" : entries.Any(row => row.Kind == "Trip") ? "Trip"
                     : holidayDates.Contains(day) ? "Holiday" : punch?.FirstInUtc is not null ? "Present" : "Scheduled";
                 return new TimelineShiftView(day, shift?.Code ?? "", shift?.StartTime ?? default, shift?.EndTime ?? default,
@@ -289,6 +290,8 @@ public sealed partial class HrmStore
     #endregion
 
     #region Attendance query helpers
+    private const string CorrectionOverrideSource = "CorrectionOverride";
+
     private async Task<DateOnly> ResolveWorkDateAsync(Guid id, DateTime timestamp, CancellationToken ct)
     {
         var local = timestamp + VietnamOffset;
@@ -312,8 +315,10 @@ public sealed partial class HrmStore
         if (ids is not null) punches = punches.Where(row => Enumerable.Contains(ids, row.EmployeeId));
         return punches.GroupBy(row => new { row.EmployeeId, row.WorkDate }).Select(group => new PunchSummary(
             group.Key.EmployeeId, group.Key.WorkDate,
-            group.Min(row => row.Direction == "In" ? (DateTime?)row.PunchedAtUtc : null),
-            group.Max(row => row.Direction == "Out" ? (DateTime?)row.PunchedAtUtc : null), group.Count())).ToListAsync(ct);
+            group.Min(row => row.Direction == "In" && row.Source == CorrectionOverrideSource ? (DateTime?)row.PunchedAtUtc : null)
+                ?? group.Min(row => row.Direction == "In" ? (DateTime?)row.PunchedAtUtc : null),
+            group.Max(row => row.Direction == "Out" && row.Source == CorrectionOverrideSource ? (DateTime?)row.PunchedAtUtc : null)
+                ?? group.Max(row => row.Direction == "Out" ? (DateTime?)row.PunchedAtUtc : null), group.Count())).ToListAsync(ct);
     }
 
     private static TimeOnly? LocalTime(DateTime? utc) => utc.HasValue ? TimeOnly.FromDateTime(utc.Value + VietnamOffset) : null;

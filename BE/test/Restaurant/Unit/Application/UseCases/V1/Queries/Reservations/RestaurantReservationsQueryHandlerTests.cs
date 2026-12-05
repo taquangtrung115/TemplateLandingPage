@@ -22,9 +22,9 @@ public sealed class RestaurantReservationsQueryHandlerTests
     [Fact]
     public Task GetReservationsQueryPreservesStoreResult()
     {
-        var request = new GetReservationsQuery(new DateOnly(2027, 1, 5), "Pending", 4);
+        var request = new GetReservationsQuery(new DateOnly(2027, 1, 5), "Pending", 4, "Minh");
         return HandlerResultAssertions.PreservesAsync<IRestaurantStore, ReservationPage>(
-            token => target => target.GetReservationsAsync(request.Date, request.Status, request.Page, token),
+            token => target => target.GetReservationsAsync(request.Date, request.Status, request.Page, request.Search, token),
             (target, token) => new GetReservationsQueryHandler(target).Handle(request, token),
             new ReservationPage([], true));
     }

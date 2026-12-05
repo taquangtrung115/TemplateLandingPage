@@ -50,7 +50,8 @@ public sealed partial class HrmStore
             : SelfEmployees();
         var employee = await employees.Select(row => new { row.Id, row.ManagerId }).SingleOrDefaultAsync(ct);
         if (employee is null) return Missing<Guid>("Tài khoản chưa được liên kết với hồ sơ nhân viên.");
-        if (AffectsAttendance(input.Kind) && await IsLockedAsync(input.StartDate, input.EndDate, ct)) return Conflict<Guid>("Kỳ công đã chốt.");
+        if (AffectsAttendance(input.Kind) && await IsLockedAsync(input.StartDate, AttendanceEndDate(input.Kind, input.StartDate, input.EndDate), ct))
+            return Conflict<Guid>("Kỳ công đã chốt.");
 
         var quantity = input.Quantity;
         if (input.Kind == "Welfare")
@@ -75,17 +76,21 @@ public sealed partial class HrmStore
         }
         if (input.Kind is "Overtime" or "Vehicle" or "Correction")
         {
-            if (!input.StartTime.HasValue || !input.EndTime.HasValue || input.StartDate.ToDateTime(input.StartTime.Value) >= input.EndDate.ToDateTime(input.EndTime.Value))
+            if (input.StartTime is not TimeOnly startTime || input.EndTime is not TimeOnly endTime)
                 return Invalid<Guid>("Nhập giờ bắt đầu và giờ kết thúc hợp lệ.");
+            var start = input.StartDate.ToDateTime(startTime);
+            var end = input.EndDate.ToDateTime(endTime);
+            if (start >= end) return Invalid<Guid>("Nhập giờ bắt đầu và giờ kết thúc hợp lệ.");
             if (input.Kind == "Vehicle" && (!input.VehicleId.HasValue || !await database.HrmVehicles.AsNoTracking()
                 .AnyAsync(row => row.Id == input.VehicleId && row.IsActive, ct))) return Invalid<Guid>("Xe không hoạt động.");
-            if (input.Kind == "Correction" && (input.StartDate != input.EndDate || input.EndDate.ToDateTime(input.EndTime.Value) > Now + VietnamOffset))
-                return Invalid<Guid>("Giải trình cần hai mốc giờ đã qua trong cùng ngày công.");
+            if (input.Kind == "Correction" && (end - start >= TimeSpan.FromDays(1)
+                || !await IsCorrectionWindowValidAsync(employee.Id, input.StartDate, end, ct)))
+                return Invalid<Guid>("Hai mốc giờ giải trình phải đã qua và thuộc cùng ngày công hoặc ca đêm đã phân.");
             if (input.Kind == "Overtime")
             {
-                if (input.StartDate != input.EndDate) return Invalid<Guid>("Đăng ký tăng ca theo từng ngày.");
-                quantity = Math.Round((decimal)(input.EndTime.Value - input.StartTime.Value).TotalHours, 2);
-                if (quantity <= 0 || quantity > 12) return Invalid<Guid>("Số giờ tăng ca phải lớn hơn 0 và tối đa 12 giờ.");
+                var duration = end - start;
+                quantity = Math.Round((decimal)duration.TotalHours, 2);
+                if (quantity <= 0 || duration > TimeSpan.FromHours(12)) return Invalid<Guid>("Số giờ tăng ca phải lớn hơn 0 và tối đa 12 giờ.");
             }
         }
 
@@ -149,7 +154,8 @@ public sealed partial class HrmStore
             return Conflict<bool>("Đơn đã xử lý và không thể hủy.");
         if (row.Status == "Approved")
         {
-            if (AffectsAttendance(row.Kind) && await IsLockedAsync(row.StartDate, row.EndDate, ct)) return Conflict<bool>("Kỳ công đã chốt.");
+            if (AffectsAttendance(row.Kind) && await IsLockedAsync(row.StartDate, AttendanceEndDate(row.Kind, row.StartDate, row.EndDate), ct))
+                return Conflict<bool>("Kỳ công đã chốt.");
             if (row.Kind == "Leave")
             {
                 var year = row.LeaveYear ?? row.StartDate.Year;
@@ -168,7 +174,8 @@ public sealed partial class HrmStore
 
     private async Task<Result<bool>> ApplyRequestAsync(HrmRequest row, CancellationToken ct)
     {
-        if (AffectsAttendance(row.Kind) && await IsLockedAsync(row.StartDate, row.EndDate, ct)) return Conflict<bool>("Kỳ công đã chốt.");
+        if (AffectsAttendance(row.Kind) && await IsLockedAsync(row.StartDate, AttendanceEndDate(row.Kind, row.StartDate, row.EndDate), ct))
+            return Conflict<bool>("Kỳ công đã chốt.");
         if ((row.Kind is "Leave" or "Trip") && await database.HrmRequests.AsNoTracking().AnyAsync(entry => entry.EmployeeId == row.EmployeeId
             && (entry.Kind == "Leave" || entry.Kind == "Trip") && entry.Status == "Approved"
             && entry.StartDate <= row.EndDate && entry.EndDate >= row.StartDate, ct))
@@ -198,19 +205,7 @@ public sealed partial class HrmStore
                 balance.Revision++;
                 break;
             case "Overtime":
-                var month = new DateOnly(row.StartDate.Year, row.StartDate.Month, 1);
-                var year = new DateOnly(row.StartDate.Year, 1, 1);
-                var through = year.AddYears(1);
-                var approved = await database.HrmRequests.AsNoTracking().Where(entry => entry.EmployeeId == row.EmployeeId
-                    && entry.Kind == "Overtime" && entry.Status == "Approved" && entry.StartDate >= year && entry.StartDate < through)
-                    .Select(entry => new { entry.StartDate, entry.StartTime, entry.EndTime, entry.Quantity }).ToListAsync(ct);
-                var sameDay = approved.Where(entry => entry.StartDate == row.StartDate).ToArray();
-                if (sameDay.Any(entry => entry.StartTime < row.EndTime && entry.EndTime > row.StartTime))
-                    return Conflict<bool>("Khung tăng ca trùng với đơn đã duyệt.");
-                if (!HrmAttendanceCalculator.IsWithinOvertimeLimit(row.Quantity,
-                    approved.Where(entry => entry.StartDate >= month && entry.StartDate < month.AddMonths(1)).Sum(entry => entry.Quantity),
-                    approved.Sum(entry => entry.Quantity))) return Conflict<bool>("Vượt giới hạn tăng ca 40 giờ/tháng hoặc 200 giờ/năm.");
-                break;
+                return await ValidateOvertimeAsync(row, ct);
             case "Vehicle":
                 if (!await database.HrmVehicles.AsNoTracking().AnyAsync(vehicle => vehicle.Id == row.VehicleId && vehicle.IsActive, ct))
                     return Conflict<bool>("Xe đã ngừng hoạt động.");
@@ -220,25 +215,83 @@ public sealed partial class HrmStore
                     return Conflict<bool>("Xe đã được đặt trong khung giờ này.");
                 break;
             case "Correction":
-                var employee = await database.HrmEmployees.AsNoTracking().Where(entry => entry.Id == row.EmployeeId)
-                    .Select(entry => new { entry.BranchId }).SingleAsync(ct);
-                var existing = await database.HrmPunches.AsNoTracking().Where(entry => entry.EmployeeId == row.EmployeeId && entry.WorkDate == row.StartDate)
-                    .Select(entry => new { entry.Direction, entry.PunchedAtUtc }).ToListAsync(ct);
-                var start = DateTime.SpecifyKind(row.StartDate.ToDateTime(row.StartTime!.Value) - VietnamOffset, DateTimeKind.Utc);
-                var end = DateTime.SpecifyKind(row.EndDate.ToDateTime(row.EndTime!.Value) - VietnamOffset, DateTimeKind.Utc);
-                if (existing.Any(entry => entry.Direction == "In" && entry.PunchedAtUtc > end || entry.Direction == "Out" && entry.PunchedAtUtc < start))
-                    return Conflict<bool>("Giờ giải trình không khớp lượt chấm công đã có.");
-                if (existing.All(entry => entry.Direction != "In")) AddCorrection("In", start);
-                if (existing.All(entry => entry.Direction != "Out")) AddCorrection("Out", end);
-                void AddCorrection(string direction, DateTime instant) => database.HrmPunches.Add(new HrmPunch
-                {
-                    EmployeeId = row.EmployeeId, BranchId = employee.BranchId, WorkDate = row.StartDate, PunchedAtUtc = instant,
-                    RequestId = Guid.NewGuid(), Direction = direction, Source = "Correction", RecordedByUserId = actor.UserId!.Value
-                });
-                break;
+                return await ApplyCorrectionAsync(row, ct);
         }
         return Result.Success(true);
     }
+
+    private async Task<Result<bool>> ValidateOvertimeAsync(HrmRequest request, CancellationToken ct)
+    {
+        var start = request.StartDate.ToDateTime(request.StartTime!.Value);
+        var end = request.EndDate.ToDateTime(request.EndTime!.Value);
+        var firstYear = new DateOnly(start.Year, 1, 1);
+        var afterLastYear = new DateOnly(end.Year + 1, 1, 1);
+        var approved = await database.HrmRequests.AsNoTracking().Where(row => row.EmployeeId == request.EmployeeId
+            && row.Kind == "Overtime" && row.Status == "Approved" && row.EndDate >= firstYear && row.StartDate < afterLastYear)
+            .Select(row => new { row.StartDate, row.StartTime, row.EndDate, row.EndTime, row.Quantity }).ToListAsync(ct);
+
+        var windows = approved.Select(row => (Start: row.StartDate.ToDateTime(row.StartTime!.Value),
+            End: row.EndDate.ToDateTime(row.EndTime!.Value), Hours: row.Quantity)).ToArray();
+        if (windows.Any(window => window.Start < end && window.End > start))
+            return Conflict<bool>("Khung tăng ca trùng với đơn đã duyệt.");
+
+        var approvedHours = windows.SelectMany(window => SplitOvertimeHours(window.Start, window.End, window.Hours)).ToArray();
+        var requestedHours = SplitOvertimeHours(start, end, request.Quantity).ToArray();
+        foreach (var month in requestedHours.GroupBy(item => (item.Date.Year, item.Date.Month)))
+        {
+            var yearHours = approvedHours.Where(item => item.Date.Year == month.Key.Year).ToArray();
+            var otherRequestedHours = requestedHours.Where(item => item.Date.Year == month.Key.Year && item.Date.Month != month.Key.Month).Sum(item => item.Hours);
+            if (!HrmAttendanceCalculator.IsWithinOvertimeLimit(month.Sum(item => item.Hours),
+                yearHours.Where(item => item.Date.Month == month.Key.Month).Sum(item => item.Hours),
+                yearHours.Sum(item => item.Hours) + otherRequestedHours))
+                return Conflict<bool>("Vượt giới hạn tăng ca 40 giờ/tháng hoặc 200 giờ/năm.");
+        }
+        return Result.Success(true);
+    }
+
+    private static IEnumerable<(DateTime Date, decimal Hours)> SplitOvertimeHours(DateTime start, DateTime end, decimal quantity)
+    {
+        var firstDayHours = start.Date == end.Date ? quantity : Math.Round((decimal)(start.Date.AddDays(1) - start).TotalHours, 2);
+        if (firstDayHours > 0) yield return (start.Date, firstDayHours);
+        if (quantity > firstDayHours) yield return (end.Date, quantity - firstDayHours);
+    }
+
+    private async Task<bool> IsCorrectionWindowValidAsync(Guid employeeId, DateOnly workDate, DateTime localEnd, CancellationToken ct)
+    {
+        if (localEnd > Now + VietnamOffset) return false;
+        return DateOnly.FromDateTime(localEnd) == workDate || await ResolveWorkDateAsync(employeeId, localEnd - VietnamOffset, ct) == workDate;
+    }
+
+    private async Task<Result<bool>> ApplyCorrectionAsync(HrmRequest request, CancellationToken ct)
+    {
+        var end = request.EndDate.ToDateTime(request.EndTime!.Value);
+        if (!await IsCorrectionWindowValidAsync(request.EmployeeId, request.StartDate, end, ct))
+            return Conflict<bool>("Ca làm đã thay đổi hoặc mốc giờ giải trình không thuộc ngày công này.");
+
+        var branchId = await database.HrmEmployees.AsNoTracking().Where(row => row.Id == request.EmployeeId)
+            .Select(row => row.BranchId).SingleAsync(ct);
+        var overrides = await database.HrmPunches.Where(row => row.EmployeeId == request.EmployeeId && row.WorkDate == request.StartDate
+            && row.Source == CorrectionOverrideSource).ToDictionaryAsync(row => row.Direction, ct);
+        SetPunch("In", request.StartDate.ToDateTime(request.StartTime!.Value));
+        SetPunch("Out", end);
+        return Result.Success(true);
+
+        void SetPunch(string direction, DateTime localTime)
+        {
+            // Keep the original punches and review history while replacing the effective pair used by attendance.
+            if (!overrides.TryGetValue(direction, out var punch))
+            {
+                punch = new HrmPunch { EmployeeId = request.EmployeeId, WorkDate = request.StartDate,
+                    RequestId = Guid.NewGuid(), Direction = direction, Source = CorrectionOverrideSource };
+                database.HrmPunches.Add(punch);
+            }
+            punch.BranchId = branchId;
+            punch.PunchedAtUtc = DateTime.SpecifyKind(localTime - VietnamOffset, DateTimeKind.Utc);
+            punch.RecordedByUserId = actor.UserId!.Value;
+        }
+    }
+
+    private static DateOnly AttendanceEndDate(string kind, DateOnly start, DateOnly end) => kind is "Correction" or "Overtime" ? start : end;
     #endregion
 
     #region Vehicles and balances

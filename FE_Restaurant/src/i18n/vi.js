@@ -54,6 +54,7 @@ export const vi = {
     guest: 'Khách đặt', time: 'Giờ đến', table: 'Bàn', action: 'Thao tác', open: 'Xử lý',
     changeTable: 'Đổi bàn', assignTable: 'Gán bàn', noAvailableTable: 'Không còn bàn phù hợp trong khung giờ này.',
     jumpTomorrow: 'Ngày mai', clearDate: 'Tất cả ngày', due: 'Khung giờ', operation: 'Cập nhật trạng thái',
+    reservationSearch: 'Tên, số điện thoại hoặc mã đặt bàn', findReservation: 'Tìm đặt bàn',
     liveUpdate: 'Danh sách tự làm mới mỗi 30 giây.',
   },
   catalog: {

@@ -86,7 +86,8 @@ public sealed partial class HrmStore
         if (period.Status != "Open" || period.EndDate >= Today) return Conflict<bool>("Chỉ chốt kỳ công sau ngày cuối kỳ.");
         if (await database.HrmRequests.AsNoTracking().AnyAsync(row => row.Status == "Pending"
             && (row.Kind == "Leave" || row.Kind == "Trip" || row.Kind == "Overtime" || row.Kind == "Correction")
-            && row.StartDate <= period.EndDate && row.EndDate >= period.StartDate, ct))
+            && row.StartDate <= period.EndDate
+            && (row.Kind == "Overtime" || row.Kind == "Correction" ? row.StartDate >= period.StartDate : row.EndDate >= period.StartDate), ct))
             return Conflict<bool>("Còn đơn ảnh hưởng bảng công đang chờ xử lý.");
         if (await CalculateAttendanceAsync(period, ct) == 0) return Conflict<bool>("Kỳ công chưa có phân ca cho nhân viên.");
         period.Status = "Locked";
@@ -120,7 +121,8 @@ public sealed partial class HrmStore
             .Select(row => row.HolidayDate).ToListAsync(ct)).ToHashSet();
         var punches = (await PunchSummaryAsync(period.StartDate, period.EndDate, ids, ct)).ToDictionary(row => (row.EmployeeId, row.Date));
         var approved = (await database.HrmRequests.AsNoTracking().Where(row => row.Status == "Approved"
-            && row.StartDate <= period.EndDate && row.EndDate >= period.StartDate && Enumerable.Contains(ids, row.EmployeeId)
+            && row.StartDate <= period.EndDate && (row.Kind == "Overtime" ? row.StartDate >= period.StartDate : row.EndDate >= period.StartDate)
+            && Enumerable.Contains(ids, row.EmployeeId)
             && (row.Kind == "Leave" || row.Kind == "Trip" || row.Kind == "Overtime"))
             .Select(row => new { row.EmployeeId, row.Kind, row.StartDate, row.EndDate, row.Quantity }).ToListAsync(ct)).ToLookup(row => row.EmployeeId);
         var sheets = await database.HrmTimesheets.Where(row => row.PeriodId == period.Id).ToDictionaryAsync(row => row.EmployeeId, ct);

@@ -132,4 +132,4 @@ public record CreateTemplateVersionRequest(
 public record UpdateQuotationTemplateRequest(
     string Name,
     string? Description,
-    bool IsActive);
+    bool? IsActive = null);

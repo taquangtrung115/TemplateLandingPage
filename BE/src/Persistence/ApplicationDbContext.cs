@@ -21,6 +21,7 @@ using OnePortal.Domain.Entities.VirtualFit;
 using OnePortal.Domain.Entities.Travel;
 using OnePortal.Domain.Entities.Restaurant;
 using OnePortal.Domain.Entities.Hrm;
+using OnePortal.Domain.Entities.Reelmark;
 
 public sealed class ApplicationDbContext : DbContext, IUnitOfWork
 {
@@ -85,6 +86,9 @@ public sealed class ApplicationDbContext : DbContext, IUnitOfWork
     public DbSet<TravelPaymentReceipt> TravelPaymentReceipts => Set<TravelPaymentReceipt>();
     public DbSet<TravelSettings> TravelSettings => Set<TravelSettings>();
     public DbSet<TravelTicket> TravelTickets => Set<TravelTicket>();
+
+    public DbSet<ReelmarkInquiry> ReelmarkInquiries => Set<ReelmarkInquiry>();
+    public DbSet<ReelmarkContent> ReelmarkContents => Set<ReelmarkContent>();
 
     public DbSet<VfitCategory> VfitCategories => Set<VfitCategory>();
     public DbSet<VfitProduct> VfitProducts => Set<VfitProduct>();
@@ -209,6 +213,7 @@ public sealed class ApplicationDbContext : DbContext, IUnitOfWork
         : type.Namespace?.Contains(".VirtualFit", StringComparison.Ordinal) == true ? "virtualfit"
         : type.Namespace?.Contains(".Restaurant", StringComparison.Ordinal) == true ? "restaurant"
         : type.Namespace?.Contains(".Hrm", StringComparison.Ordinal) == true ? "hrm"
+        : type.Namespace?.Contains(".Reelmark", StringComparison.Ordinal) == true ? TenantDefaults.ReelmarkKey
         : type.Namespace?.Contains(".Travel", StringComparison.Ordinal) == true ? "travel" : "landing";
 
     private void EnsureTenantWrites()

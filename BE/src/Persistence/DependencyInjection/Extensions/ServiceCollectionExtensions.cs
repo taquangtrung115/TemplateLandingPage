@@ -28,6 +28,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IRestaurantStore, OnePortal.Persistence.Repositories.Restaurant.RestaurantStore>();
         services.AddScoped<IHrmStore, OnePortal.Persistence.Repositories.Hrm.HrmStore>();
         services.AddScoped<ITravelStore, OnePortal.Persistence.Repositories.Travel.TravelStore>();
+        services.AddScoped<IReelmarkStore, OnePortal.Persistence.Repositories.Reelmark.ReelmarkStore>();
         services.AddSingleton<AuditableEntityInterceptor>();
 
         services.AddDbContext<ApplicationDbContext>((sp, options) =>

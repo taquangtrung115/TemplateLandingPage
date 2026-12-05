@@ -25,6 +25,7 @@ using OnePortal.Presentation.APIs.PhotoPrint;
 using OnePortal.Presentation.APIs.Travel;
 using OnePortal.Presentation.APIs.Restaurant;
 using OnePortal.Presentation.APIs.Hrm;
+using OnePortal.Presentation.APIs.Reelmark;
 using OnePortal.Presentation.Authorization;
 using OnePortal.Presentation.DependencyInjection.Extensions;
 
@@ -162,7 +163,7 @@ builder.Services.AddRateLimiter(options =>
             Window = TimeSpan.FromMinutes(1),
             QueueLimit = 0,
         }));
-    foreach (var (policy, permitLimit) in new[] { (RestaurantGuestApi.WriteRatePolicy, 25), ("virtualfit-payment", 20), ("virtualfit-checkout", 20), ("virtualfit-track", 30) })
+    foreach (var (policy, permitLimit) in new[] { (RestaurantGuestApi.WriteRatePolicy, 25), (ReelmarkApi.ContactRatePolicy, 10), ("virtualfit-payment", 20), ("virtualfit-checkout", 20), ("virtualfit-track", 30) })
         options.AddPolicy(policy, context => RateLimitPartition.GetFixedWindowLimiter(
             (context.Connection.RemoteIpAddress?.ToString(), (context.Items[TenantRoutingMiddleware.SelectionKey] as ValueTuple<string, string>?)?.Item1),
             _ => new FixedWindowRateLimiterOptions { PermitLimit = permitLimit, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));

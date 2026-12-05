@@ -19,6 +19,54 @@ using static OnePortal.Tests.Restaurant.Integration.Fixtures.RestaurantApiTestDa
 public sealed class ReservationIntegrationTests(PostgresApiFixture fixture)
 {
     [Fact]
+    public async Task ReservationSearchAndGuestAvailabilityUseCurrentWorkspaceAndRequestedSlot()
+    {
+        var owner = await fixture.AddUserAsync("User", isPlatformAdmin: true);
+        using var admin = fixture.CreateClientFor(owner.Id, "User");
+        using var guest = fixture.CreateAnonymousClient();
+        var root = await CreateWorkspaceAsync(admin, owner.Email);
+        var other = await CreateWorkspaceAsync(admin, owner.Email);
+        var catalog = await GetAsync(admin, root + "/admin/catalog");
+        var tables = catalog.GetProperty("tables").EnumerateArray().Where(row => row.GetProperty("isActive").GetBoolean()).ToArray();
+        var guests = tables.Max(row => row.GetProperty("seats").GetInt32());
+        var date = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)).AddDays(2);
+        var key = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+        const string bookingName = "Minh Test";
+        const string bookingPhone = "0912-345-678";
+        object Reservation(int startMinute) => new
+        {
+            requestId = Guid.NewGuid(), trackingKey = key, name = bookingName, phone = bookingPhone, date, startMinute, guests
+        };
+
+        string? code = null;
+        foreach (var table in tables.Where(row => row.GetProperty("seats").GetInt32() == guests))
+        {
+            var created = await SendAsync(guest, HttpMethod.Post, root + "/reservations", Reservation(1080));
+            code = created.GetProperty("code").GetString()!;
+            var found = await GetAsync(admin, root + $"/admin/reservations?search={code}&status=Pending");
+            var id = found.GetProperty("items").EnumerateArray().Should().ContainSingle().Which.GetProperty("id").GetGuid();
+            await SendAsync(admin, HttpMethod.Put, root + $"/admin/reservations/{id}", new
+            { status = "Confirmed", expectedStatus = "Pending", diningTableId = table.GetProperty("id").GetGuid() });
+        }
+
+        foreach (var search in new[] { "minh test", "0912345678", code! })
+        {
+            var found = await GetAsync(admin, root + "/admin/reservations?status=Confirmed&search=" + Uri.EscapeDataString(search));
+            found.GetProperty("items").EnumerateArray().Should().Contain(row => row.GetProperty("code").GetString() == code);
+        }
+        foreach (var query in new[] { root + "/admin/reservations?search=%25", other + $"/admin/reservations?search={code}",
+            root + $"/admin/reservations?search={code}&date={date.AddDays(1):yyyy-MM-dd}" })
+            (await GetAsync(admin, query)).GetProperty("items").GetArrayLength().Should().Be(0);
+        using var unauthorized = await guest.GetAsync(root + $"/admin/reservations?search={code}");
+        unauthorized.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        using var full = await ApiTestJson.SendJsonAsync(guest, HttpMethod.Post, root + "/reservations", Reservation(1080));
+        full.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        var earlier = await SendAsync(guest, HttpMethod.Post, root + "/reservations", Reservation(900));
+        earlier.GetProperty("status").GetString().Should().Be("Pending");
+    }
+
+    [Fact]
     public async Task FloorRejectsBookingOverlapAndSerializesWalkInsOnTheSameTable()
     {
         var owner = await fixture.AddUserAsync("User", isPlatformAdmin: true);

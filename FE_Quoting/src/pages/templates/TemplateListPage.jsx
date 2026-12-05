@@ -26,7 +26,7 @@ import {
   DocumentTextIcon,
   ClockIcon,
   CheckIcon,
-  XMarkIcon, DocumentPlusIcon, PlusIcon,
+  XMarkIcon, DocumentPlusIcon, PencilSquareIcon, PlusIcon,
 } from '@heroicons/react/24/outline';
 import { quotingTemplateApi } from '../../api/quotingTemplateApi';
 import { useAuth } from '../../contexts/AuthContext';
@@ -41,11 +41,13 @@ const SETTINGS_SECTIONS = [
 ];
 
 export default function TemplateListPage() {
+  // #region State
   const { isAdmin } = useAuth();
   const toast = useToast();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [newTemplateCode, setNewTemplateCode] = useState('');
   const [newTemplateName, setNewTemplateName] = useState('');
+  const [templateEdit, setTemplateEdit] = useState(null);
   const [selectedTemplateId, setSelectedTemplateId] = useState('');
   const [activeSection, setActiveSection] = useState('seller');
   const [templates, setTemplates] = useState([]);
@@ -64,6 +66,7 @@ export default function TemplateListPage() {
 
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState(null);
+  // #endregion
 
   const fetchTemplates = async () => {
     try {
@@ -172,6 +175,43 @@ export default function TemplateListPage() {
     finally { setSaving(false); }
   };
 
+  // #region Template information
+  const openTemplateEdit = () => {
+    setErrorMessage(null);
+    setTemplateEdit({ id: selectedTemplate.id, name: selectedTemplate.name, description: selectedTemplate.description || '' });
+  };
+
+  const saveTemplateEdit = async (event) => {
+    event.preventDefault();
+    if (saving || !isAdmin || !templateEdit) return;
+
+    const name = templateEdit.name.trim();
+    const description = templateEdit.description.trim() || null;
+    if (!name || name.length > 250 || description?.length > 1000) {
+      setErrorMessage('Nhập tên mẫu từ 1 đến 250 ký tự và mô tả tối đa 1000 ký tự.');
+      return;
+    }
+
+    setSaving(true);
+    setErrorMessage(null);
+    try {
+      await quotingTemplateApi.updateTemplate(templateEdit.id, { name, description });
+      setTemplates(current => current.map(template => template.id === templateEdit.id ? { ...template, name, description } : template));
+      setTemplateEdit(null);
+      toast({ body: 'Đã cập nhật thông tin mẫu báo giá.', type: 'info' });
+    } catch (error) {
+      setErrorMessage(error.message || 'Không thể cập nhật thông tin mẫu báo giá. Vui lòng thử lại.');
+    } finally {
+      setSaving(false);
+    }
+  };
+  const closeTemplateEdit = () => {
+    if (saving) return;
+    setTemplateEdit(null);
+    setErrorMessage(null);
+  };
+  // #endregion
+
   const versions = [...(selectedTemplate?.versions || [])].sort((first, second) => second.version - first.version);
   const versionColumns = [
       {
@@ -199,6 +239,22 @@ export default function TemplateListPage() {
 
   return (
     <VStack gap={6}>
+      {templateEdit && <Drawer isOpen onOpenChange={(open) => { if (!open) closeTemplateEdit(); }} side="end" width={520} label="Sửa thông tin mẫu">
+        <form onSubmit={saveTemplateEdit}>
+          <VStack gap={4}>
+            <DrawerHeader title="Sửa thông tin mẫu" onOpenChange={(open) => { if (!open) closeTemplateEdit(); }} />
+            <TextInput label="Tên mẫu" value={templateEdit.name} isDisabled={saving}
+              onChange={(value) => setTemplateEdit(current => ({ ...current, name: value }))} />
+            <TextArea label="Mô tả mẫu" value={templateEdit.description} isDisabled={saving}
+              onChange={(value) => setTemplateEdit(current => ({ ...current, description: value }))} />
+            {errorMessage && <Banner status="error" title="Chưa thể lưu mẫu" description={errorMessage} />}
+            <HStack gap={2} hAlign="end">
+              <Button label="Hủy" variant="secondary" isDisabled={saving} onClick={closeTemplateEdit} />
+              <Button label="Lưu thông tin mẫu" type="submit" variant="primary" isLoading={saving} />
+            </HStack>
+          </VStack>
+        </form>
+      </Drawer>}
       <Drawer isOpen={isCreateOpen} onOpenChange={(open) => { if (!saving) setIsCreateOpen(open); }} side="end" width={520} label="Thêm mẫu báo giá">
         <VStack gap={4}>
           <DrawerHeader title="Thêm mẫu báo giá" onOpenChange={(open) => { if (!saving) setIsCreateOpen(open); }} />
@@ -219,6 +275,8 @@ export default function TemplateListPage() {
         </VStack>
         <HStack gap={2} wrap="wrap">
         <Button icon={<Icon icon={PlusIcon} size="sm" />} label="Thêm mẫu" variant="secondary" isDisabled={!isAdmin || loading || saving} onClick={() => { setNewTemplateCode(''); setNewTemplateName(''); setErrorMessage(null); setIsCreateOpen(true); }} />
+        <Button icon={<Icon icon={PencilSquareIcon} size="sm" />} label="Sửa thông tin mẫu" variant="secondary"
+          isDisabled={!isAdmin || loading || saving || !selectedTemplate} onClick={openTemplateEdit} />
         <Button
           variant="primary"
           label={saving ? 'Đang lưu...' : 'Lưu phiên bản mới'}
@@ -236,7 +294,7 @@ export default function TemplateListPage() {
       {loading && <Skeleton height={80} />}
       {!loading && templates.length === 0 && <Banner status="info" title="Chưa có mẫu báo giá" description="Liên hệ quản trị viên để thêm mẫu trước khi lập báo giá." />}
       {/* Info / Status Banners */}
-      {errorMessage && (
+      {errorMessage && !templateEdit && !isCreateOpen && (
         <Banner status="error" title="Lỗi cập nhật" description={errorMessage} />
       )}
 

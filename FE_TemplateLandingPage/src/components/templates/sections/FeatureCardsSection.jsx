@@ -85,7 +85,7 @@ export default function FeatureCardsSection({
                   </div>
                   <h3 className="text-xl font-bold mb-3">{feature.title}</h3>
                   <p className="text-xs leading-relaxed opacity-75">
-                    {feature.description || feature.desc}
+                    {feature.description ?? feature.desc}
                   </p>
                 </div>
               </div>

@@ -1,17 +1,18 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import TemplateListPage from '../../src/pages/templates/TemplateListPage';
 import { quotingTemplateApi } from '../../src/api/quotingTemplateApi';
 import { template } from '../fixtures';
 const auth = vi.hoisted(() => ({ isAdmin: true }));
 vi.mock('../../src/contexts/AuthContext', () => ({ useAuth: () => auth }));
-vi.mock('../../src/api/quotingTemplateApi', () => ({ quotingTemplateApi: { getTemplates: vi.fn(), createVersion: vi.fn(), createTemplate: vi.fn() } }));
+vi.mock('../../src/api/quotingTemplateApi', () => ({ quotingTemplateApi: { getTemplates: vi.fn(), createVersion: vi.fn(), createTemplate: vi.fn(), updateTemplate: vi.fn() } }));
 beforeEach(() => {
   vi.clearAllMocks(); auth.isAdmin = true;
   quotingTemplateApi.getTemplates.mockResolvedValue([template]);
   quotingTemplateApi.createVersion.mockResolvedValue(2);
   quotingTemplateApi.createTemplate.mockResolvedValue('new-template-id');
+  quotingTemplateApi.updateTemplate.mockResolvedValue({ isSuccess: true });
 });
 async function open() {
   render(<TemplateListPage />);
@@ -52,12 +53,27 @@ describe('Versioned quotation templates', () => {
     expect(await screen.findByText('Phiên bản đã thay đổi. Vui lòng thử lại.')).toBeInTheDocument();
     expect(screen.getByLabelText('Tên đơn vị bán hàng')).toHaveValue('Chưa lưu');
   });
+  it('updates template information without publishing a version or resetting the version draft', async () => {
+    await open();
+    fireEvent.change(screen.getByLabelText('Tên đơn vị bán hàng'), { target: { value: 'Nội dung phiên bản chưa lưu' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Sửa thông tin mẫu' }));
+    const editor = within(screen.getByRole('dialog', { name: 'Sửa thông tin mẫu' }));
+    fireEvent.change(editor.getByLabelText('Tên mẫu'), { target: { value: '  Mẫu cho đại lý  ' } });
+    fireEvent.change(editor.getByLabelText('Mô tả mẫu'), { target: { value: 'Dùng cho kênh bán sỉ' } });
+    fireEvent.click(editor.getByRole('button', { name: 'Lưu thông tin mẫu' }));
+    await waitFor(() => expect(quotingTemplateApi.updateTemplate).toHaveBeenCalledWith(template.id,
+      { name: 'Mẫu cho đại lý', description: 'Dùng cho kênh bán sỉ' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Sửa thông tin mẫu' })).not.toBeInTheDocument());
+    expect(quotingTemplateApi.createVersion).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Tên đơn vị bán hàng')).toHaveValue('Nội dung phiên bản chưa lưu');
+  });
   it('shows templates read-only to non-admin users', async () => {
     auth.isAdmin = false; await open();
     expect(screen.getByLabelText('Tên đơn vị bán hàng')).toHaveAttribute('readonly');
     expect(screen.getByLabelText('Tên đơn vị bán hàng')).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByRole('button', { name: 'Lưu phiên bản mới' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Thêm mẫu' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Sửa thông tin mẫu' })).toBeDisabled();
   });
   it('does not hide load errors with demo template data', async () => {
     quotingTemplateApi.getTemplates.mockRejectedValueOnce(new Error('Không thể tải mẫu từ máy chủ'));

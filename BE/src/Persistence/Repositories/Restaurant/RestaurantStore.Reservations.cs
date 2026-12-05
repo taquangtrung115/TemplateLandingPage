@@ -24,7 +24,7 @@ public sealed partial class RestaurantStore
         return reservation is null ? Missing<GuestReservationView>() : Result.Success(GuestView(reservation));
     }
 
-    public async Task<Result<ReservationPage>> GetReservationsAsync(DateOnly? date, string? status, int page, CancellationToken ct)
+    public async Task<Result<ReservationPage>> GetReservationsAsync(DateOnly? date, string? status, int page, string? search, CancellationToken ct)
     {
         if (page is < 1 or > 10000 || date is { Year: < 2000 or > 2100 })
             return Invalid<ReservationPage>("Ngày hoặc số trang không hợp lệ.");
@@ -41,6 +41,16 @@ public sealed partial class RestaurantStore
                 return Invalid<ReservationPage>("Trạng thái đặt bàn không hợp lệ.");
             query = query.Where(row => row.Status == state);
         }
+        var keyword = search?.Trim();
+        if (!string.IsNullOrEmpty(keyword))
+        {
+            if (keyword.Length > 100) return Invalid<ReservationPage>("Từ khóa tìm kiếm tối đa 100 ký tự.");
+            var pattern = "%" + keyword.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
+            var phoneDigits = string.Concat(keyword.Where(char.IsAsciiDigit));
+            var searchPhone = phoneDigits.Length > 0 && keyword.All(character => char.IsAsciiDigit(character) || "+ .()-".Contains(character));
+            query = query.Where(row => EF.Functions.ILike(row.Name, pattern, "\\") || EF.Functions.ILike(row.Code, pattern, "\\")
+                || searchPhone && row.Phone.Replace(" ", "").Replace("+", "").Replace(".", "").Replace("(", "").Replace(")", "").Replace("-", "").Contains(phoneDigits));
+        }
 
         var rows = await (from row in query
                           join table in database.RestaurantDiningTables.AsNoTracking() on row.DiningTableId equals (Guid?)table.Id into tables
@@ -56,7 +66,7 @@ public sealed partial class RestaurantStore
         var row = await database.RestaurantReservations.AsNoTracking().SingleOrDefaultAsync(reservation => reservation.Id == id, ct);
         if (row is null) return Missing<IReadOnlyList<TableView>>();
 
-        var overlaps = OverlappingReservations(row).AsNoTracking();
+        var overlaps = OverlappingReservations(row.StartsAtUtc, row.EndsAtUtc, row.Id);
         IReadOnlyList<TableView> tables = await database.RestaurantDiningTables.AsNoTracking()
             .Where(table => table.IsActive && table.Seats >= row.Guests && !overlaps.Any(other => other.DiningTableId == table.Id))
             .OrderBy(table => table.Seats).ThenBy(table => table.Code)
@@ -96,8 +106,13 @@ public sealed partial class RestaurantStore
             if (profile is null) return Missing<GuestReservationView>();
             if (input.StartMinute < profile.OpensAtMinute || input.StartMinute + profile.BookingMinutes > profile.ClosesAtMinute)
                 return Invalid<GuestReservationView>("Khung giờ nằm ngoài giờ nhận đặt bàn.");
-            if (!await database.RestaurantDiningTables.AsNoTracking().AnyAsync(table => table.IsActive && table.Seats >= input.Guests, ct))
-                return Invalid<GuestReservationView>("Quán chưa có bàn phù hợp cho số khách đã chọn.");
+            var end = start.AddMinutes(profile.BookingMinutes);
+            var overlaps = OverlappingReservations(start, end);
+            var suitableTables = database.RestaurantDiningTables.AsNoTracking().Where(table => table.IsActive && table.Seats >= input.Guests);
+            if (!await suitableTables.AnyAsync(table => !overlaps.Any(other => other.DiningTableId == table.Id), ct))
+                return await suitableTables.AnyAsync(ct)
+                    ? Conflict<GuestReservationView>("Khung giờ này đã hết bàn phù hợp. Vui lòng chọn giờ khác.")
+                    : Invalid<GuestReservationView>("Quán chưa có bàn phù hợp cho số khách đã chọn.");
 
             var reservation = new TableReservation
             {
@@ -109,7 +124,7 @@ public sealed partial class RestaurantStore
                 Note = note,
                 Guests = input.Guests,
                 StartsAtUtc = start,
-                EndsAtUtc = start.AddMinutes(profile.BookingMinutes),
+                EndsAtUtc = end,
                 CreatedAtUtc = now,
                 Status = ReservationStatus.Pending
             };
@@ -142,7 +157,7 @@ public sealed partial class RestaurantStore
                 if (row.EndsAtUtc <= now) return Conflict<ReservationView>("Khung giờ này đã kết thúc.");
                 if (table is null || !table.IsActive || table.Seats < row.Guests)
                     return Invalid<ReservationView>("Chọn bàn đang hoạt động và đủ chỗ.");
-                if (await OverlappingReservations(row).AsNoTracking().AnyAsync(other => other.DiningTableId == table.Id, ct))
+                if (await OverlappingReservations(row.StartsAtUtc, row.EndsAtUtc, row.Id).AnyAsync(other => other.DiningTableId == table.Id, ct))
                     return Conflict<ReservationView>("Bàn đã được gán cho một lượt đặt trùng giờ.");
             }
             if (next == ReservationStatus.Seated &&
@@ -165,10 +180,10 @@ public sealed partial class RestaurantStore
     #endregion
 
     #region Reservation rules and projections
-    private IQueryable<TableReservation> OverlappingReservations(TableReservation reservation) =>
-        database.RestaurantReservations.Where(row => row.Id != reservation.Id &&
+    private IQueryable<TableReservation> OverlappingReservations(DateTime start, DateTime end, Guid? excludedId = null) =>
+        database.RestaurantReservations.AsNoTracking().Where(row => (!excludedId.HasValue || row.Id != excludedId.Value) &&
             (row.Status == ReservationStatus.Confirmed || row.Status == ReservationStatus.Seated) &&
-            row.StartsAtUtc < reservation.EndsAtUtc && row.EndsAtUtc > reservation.StartsAtUtc);
+            row.StartsAtUtc < end && row.EndsAtUtc > start);
 
     private static bool CanChange(ReservationStatus from, ReservationStatus to) => (from, to) switch
     {

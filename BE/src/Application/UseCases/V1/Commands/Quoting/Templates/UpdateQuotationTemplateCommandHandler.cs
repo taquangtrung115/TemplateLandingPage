@@ -31,7 +31,7 @@ public sealed class UpdateQuotationTemplateCommandHandler : ICommandHandler<Upda
             return Result.Failure(QuotationTemplateErrors.NotFound);
         }
 
-        template.UpdateInfo(request.Name, request.Description, request.IsActive);
+        template.UpdateInfo(request.Name, request.Description, request.IsActive ?? template.IsActive);
         _templateRepository.Update(template);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 

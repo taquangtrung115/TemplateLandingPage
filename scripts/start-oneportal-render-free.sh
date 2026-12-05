@@ -38,7 +38,7 @@ api_pid=$!
     # Gateway process, even though Render supplies one environment to PID 1.
     while IFS= read -r variable; do
         case "$variable" in
-            Jwt__PublicKeyPem|Jwt__Issuer|Jwt__Audience|Jwt__KeyId|Cors__AllowedOrigins__*|ForwardedHeaders__KnownProxies__*|RateLimits__AuthPermitLimit|Logging__LogLevel__*)
+            Jwt__PublicKeyPem|Jwt__Issuer|Jwt__Audience|Jwt__KeyId|Cors__AllowedOrigins__*|Cors__AdditionalOrigins__*|ForwardedHeaders__KnownProxies__*|RateLimits__AuthPermitLimit|Logging__LogLevel__*)
                 gateway_environment+=("$variable=${!variable}") ;;
         esac
     done < <(compgen -e)

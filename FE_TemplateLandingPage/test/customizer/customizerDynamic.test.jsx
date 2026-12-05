@@ -490,6 +490,30 @@ describe('Standalone HTML Exporter (exportStandaloneHtml)', () => {
 });
 
 describe('CustomizerSidebar Persons & Extra Sections Management', () => {
+  it('adds and removes service and feature cards while keeping the selected section editable', () => {
+    function Editor() {
+      const [config, setConfig] = React.useState({ servicesGrid: [], featureCardsGrid: [] });
+      return <CustomizerSidebar config={config} onChange={setConfig} metadata={{}} onMetadataChange={() => {}} />;
+    }
+    render(<Editor />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Dịch vụ', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm dịch vụ' }));
+    expect(screen.getByDisplayValue('Dịch vụ mới')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Xóa dịch vụ 1' }));
+    expect(screen.queryByDisplayValue('Dịch vụ mới')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Nhãn nút đặt lịch'), { target: { value: 'Chọn giờ hẹn' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Hiển thị khối đặt lịch' }));
+    expect(screen.getByRole('checkbox', { name: 'Hiển thị khối đặt lịch' })).not.toBeChecked();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tính năng', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm tính năng' }));
+    expect(screen.getByDisplayValue('Tính năng mới')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Xóa tính năng 1' }));
+    expect(screen.queryByDisplayValue('Tính năng mới')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Dịch vụ', exact: true }));
+    expect(screen.getByLabelText('Nhãn nút đặt lịch')).toHaveValue('Chọn giờ hẹn');
+  });
   it('disables delete button when only 1 person exists and enables adding new person', () => {
     const mockConfig = {
       theme: {},

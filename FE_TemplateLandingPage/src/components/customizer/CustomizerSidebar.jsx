@@ -357,21 +357,19 @@ export const CustomizerSidebar = ({
     onChange({ ...config, [key]: updated });
   };
 
-  // Services helpers
-  const handleServiceChange = (index, field, value) => {
-    onSectionEdit?.('services');
-    const updated = [...(config.servicesGrid || [])];
-    updated[index] = { ...updated[index], [field]: value };
-    onChange({ ...config, servicesGrid: updated });
+  // #region Services and features
+  const updateGrid = (section, key, update) => {
+    const rows = Array.isArray(config[key]) ? config[key] : [];
+    onSectionEdit?.(section);
+    onChange({ ...config, [key]: update(rows) });
   };
 
-  // Feature cards helpers
-  const handleFeatureChange = (index, field, value) => {
-    onSectionEdit?.('features');
-    const updated = [...(config.featureCardsGrid || [])];
-    updated[index] = { ...updated[index], [field]: value };
-    onChange({ ...config, featureCardsGrid: updated });
+  const handleGridChange = (section, key, index, field, value) => {
+    updateGrid(section, key, rows => rows.map((row, rowIndex) => rowIndex === index ? { ...row, [field]: value } : row));
   };
+
+  const removeGridItem = (section, key, index) => updateGrid(section, key, rows => rows.filter((_, rowIndex) => rowIndex !== index));
+  // #endregion
 
   // Hierarchical Cards Builder helpers
   const handleCardChange = (cardIndex, field, value) => {
@@ -1947,9 +1945,12 @@ export const CustomizerSidebar = ({
         {/* Tab 13: Services & Clinic Controls */}
         {activeTab === 'services' && (
           <div className="space-y-6">
-            <div className="pb-3 border-b border-gray-100">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-100">
               <h4 className="font-bold text-sm text-gray-900">Dịch Vụ Y Tế & Nha Khoa</h4>
-              <p className="text-xs text-gray-400">Chỉnh sửa danh mục điều trị và chi phí</p>
+              <button type="button" className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold hover:bg-gray-50"
+                onClick={() => updateGrid('services', 'servicesGrid', rows => [...rows, { id: `svc-${Date.now()}`, name: 'Dịch vụ mới' }])}>
+                <Plus size={16} aria-hidden="true" /> Thêm dịch vụ
+              </button>
             </div>
 
             {renderSectionHeadingEditor('services', true)}
@@ -1959,40 +1960,46 @@ export const CustomizerSidebar = ({
                 <div key={srv.id || idx} className="p-4 bg-gray-50 rounded-2xl border border-gray-200/80 space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-gray-700">Dịch vụ #{idx + 1}</span>
+                    <button type="button" className="rounded-lg p-2 text-gray-600 hover:bg-gray-200" aria-label={`Xóa dịch vụ ${idx + 1}`}
+                      onClick={() => removeGridItem('services', 'servicesGrid', idx)}><Trash2 size={16} aria-hidden="true" /></button>
                   </div>
                   <div>
-                    <label className="text-[11px] font-semibold text-gray-600 block mb-1">Tên dịch vụ</label>
+                    <label htmlFor={`service-name-${idx}`} className="text-[11px] font-semibold text-gray-600 block mb-1">Tên dịch vụ</label>
                     <input
+                      id={`service-name-${idx}`}
                       type="text"
                       value={srv.name || ''}
-                      onChange={(e) => handleServiceChange(idx, 'name', e.target.value)}
+                      onChange={(e) => handleGridChange('services', 'servicesGrid', idx, 'name', e.target.value)}
                       className="w-full px-3 py-2 border rounded-xl text-xs bg-white font-bold"
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] font-semibold text-gray-600 block mb-1">Chi phí từ</label>
+                    <label htmlFor={`service-price-${idx}`} className="text-[11px] font-semibold text-gray-600 block mb-1">Chi phí từ</label>
                     <input
+                      id={`service-price-${idx}`}
                       type="text"
                       value={srv.priceFrom || ''}
-                      onChange={(e) => handleServiceChange(idx, 'priceFrom', e.target.value)}
+                      onChange={(e) => handleGridChange('services', 'servicesGrid', idx, 'priceFrom', e.target.value)}
                       className="w-full px-3 py-2 border rounded-xl text-xs bg-white font-semibold"
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] font-semibold text-gray-600 block mb-1">Mô tả dịch vụ</label>
+                    <label htmlFor={`service-description-${idx}`} className="text-[11px] font-semibold text-gray-600 block mb-1">Mô tả dịch vụ</label>
                     <textarea
+                      id={`service-description-${idx}`}
                       rows={2}
                       value={srv.description || ''}
-                      onChange={(e) => handleServiceChange(idx, 'description', e.target.value)}
+                      onChange={(e) => handleGridChange('services', 'servicesGrid', idx, 'description', e.target.value)}
                       className="w-full px-3 py-2 border rounded-xl text-xs bg-white"
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] font-semibold text-gray-600 block mb-1">Đường dẫn nút dịch vụ</label>
+                    <label htmlFor={`service-link-${idx}`} className="text-[11px] font-semibold text-gray-600 block mb-1">Đường dẫn nút dịch vụ</label>
                     <input
+                      id={`service-link-${idx}`}
                       type="text"
                       value={srv.ctaUrl || ''}
-                      onChange={(e) => handleServiceChange(idx, 'ctaUrl', e.target.value)}
+                      onChange={(e) => handleGridChange('services', 'servicesGrid', idx, 'ctaUrl', e.target.value)}
                       className="w-full px-3 py-2 border rounded-xl text-xs bg-white font-mono"
                       placeholder="https://..., mailto:..., tel:... hoặc #contact"
                     />
@@ -2001,15 +2008,20 @@ export const CustomizerSidebar = ({
               ))}
             </div>
             <div className="p-4 bg-sky-50 rounded-2xl border border-sky-100 space-y-2">
-              <label className="text-xs font-semibold text-gray-700 block">Đường dẫn đặt lịch</label>
-              <input
-                type="text"
-                value={config.booking?.ctaUrl || ''}
-                onChange={(e) => updateConfig('booking', 'ctaUrl', e.target.value)}
-                className="w-full px-3 py-2 border rounded-xl text-xs bg-white font-mono"
-                placeholder="https://..., mailto:..., tel:... hoặc #contact"
-              />
-              <p className="text-[10px] text-gray-500">Đặt lịch mở đường dẫn này; trang không gửi thông tin liên hệ thay bạn.</p>
+              <label className="flex items-center gap-2 py-2 text-xs font-semibold text-gray-700">
+                <input type="checkbox" checked={config.booking?.enabled !== false}
+                  onChange={(event) => updateConfig('booking', 'enabled', event.target.checked)} />
+                Hiển thị khối đặt lịch
+              </label>
+              {[
+                ['title', 'Tiêu đề đặt lịch'], ['description', 'Mô tả đặt lịch'], ['ctaText', 'Nhãn nút đặt lịch'], ['ctaUrl', 'Đường dẫn đặt lịch'],
+              ].map(([field, label]) => <label key={field} className="block text-xs font-semibold text-gray-700">
+                {label}
+                <input type="text" value={config.booking?.[field] || ''}
+                  onChange={(event) => updateConfig('booking', field, event.target.value)}
+                  className="mt-1 w-full rounded-lg border bg-white px-3 py-2 text-xs" />
+              </label>)}
+              <p className="text-xs text-gray-600">Khối đặt lịch hiển thị khi có đường dẫn hợp lệ</p>
             </div>
           </div>
         )}
@@ -2017,9 +2029,12 @@ export const CustomizerSidebar = ({
         {/* Tab 14: Feature Cards Controls */}
         {activeTab === 'features' && (
           <div className="space-y-6">
-            <div className="pb-3 border-b border-gray-100">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-100">
               <h4 className="font-bold text-sm text-gray-900">Tính Năng Nổi Bật</h4>
-              <p className="text-xs text-gray-400">Các thẻ tính năng công nghệ hoặc năng suất</p>
+              <button type="button" className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold hover:bg-gray-50"
+                onClick={() => updateGrid('features', 'featureCardsGrid', rows => [...rows, { id: `feat-${Date.now()}`, title: 'Tính năng mới' }])}>
+                <Plus size={16} aria-hidden="true" /> Thêm tính năng
+              </button>
             </div>
 
             {renderSectionHeadingEditor('features')}
@@ -2027,22 +2042,28 @@ export const CustomizerSidebar = ({
             <div className="space-y-4">
               {(config.featureCardsGrid || []).map((feat, idx) => (
                 <div key={feat.id || idx} className="p-4 bg-gray-50 rounded-2xl border border-gray-200/80 space-y-3">
-                  <span className="text-xs font-bold text-gray-700">Tính năng #{idx + 1}</span>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-gray-700">Tính năng #{idx + 1}</span>
+                    <button type="button" className="rounded-lg p-2 text-gray-600 hover:bg-gray-200" aria-label={`Xóa tính năng ${idx + 1}`}
+                      onClick={() => removeGridItem('features', 'featureCardsGrid', idx)}><Trash2 size={16} aria-hidden="true" /></button>
+                  </div>
                   <div>
-                    <label className="text-[11px] font-semibold text-gray-600 block mb-1">Tiêu đề tính năng</label>
+                    <label htmlFor={`feature-title-${idx}`} className="text-[11px] font-semibold text-gray-600 block mb-1">Tiêu đề tính năng</label>
                     <input
+                      id={`feature-title-${idx}`}
                       type="text"
                       value={feat.title || ''}
-                      onChange={(e) => handleFeatureChange(idx, 'title', e.target.value)}
+                      onChange={(e) => handleGridChange('features', 'featureCardsGrid', idx, 'title', e.target.value)}
                       className="w-full px-3 py-2 border rounded-xl text-xs bg-white font-bold"
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] font-semibold text-gray-600 block mb-1">Mô tả tính năng</label>
+                    <label htmlFor={`feature-description-${idx}`} className="text-[11px] font-semibold text-gray-600 block mb-1">Mô tả tính năng</label>
                     <textarea
+                      id={`feature-description-${idx}`}
                       rows={2}
-                      value={feat.description || feat.desc || ''}
-                      onChange={(e) => handleFeatureChange(idx, 'description', e.target.value)}
+                      value={feat.description ?? feat.desc ?? ''}
+                      onChange={(e) => handleGridChange('features', 'featureCardsGrid', idx, 'description', e.target.value)}
                       className="w-full px-3 py-2 border rounded-xl text-xs bg-white"
                     />
                   </div>

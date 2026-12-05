@@ -12,7 +12,7 @@ public static class DatabaseInitializer
     public static IReadOnlyList<ITenantSeedStep> Steps { get; } =
         [new LandingFoundationSeed(), new QuotingFoundationSeed(), new PhotoPrintFoundationSeed(), new VirtualFitFoundationSeed(),
          new PersonalLandingCatalogSeed(), new PersonalQuotingCatalogSeed(),
-         new TravelFoundationSeed(), new KrungTravelCatalogSeed(), new RestaurantFoundationSeed(), new HrmFoundationSeed(), new HrmDemoSeed()];
+         new TravelFoundationSeed(), new KrungTravelCatalogSeed(), new RestaurantFoundationSeed(), new HrmFoundationSeed(), new HrmDemoSeed(), new ReelmarkFoundationSeed()];
     #endregion
 
     #region Initialization
@@ -54,12 +54,14 @@ public static class DatabaseInitializer
             if (appKey == "virtualfit" && !await context.Database.SqlQueryRaw<bool>("SELECT to_regclass('vfit.\"Products\"') IS NOT NULL AS \"Value\"").SingleAsync(cancellationToken)) continue;
             if (appKey == "restaurant" && !await context.Database.SqlQueryRaw<bool>("SELECT to_regclass('restaurant.\"Profiles\"') IS NOT NULL AS \"Value\"").SingleAsync(cancellationToken)) continue;
             if (appKey == TenantDefaults.HrmKey && !await context.Database.SqlQueryRaw<bool>("SELECT to_regclass('hrm.\"Employees\"') IS NOT NULL AS \"Value\"").SingleAsync(cancellationToken)) continue;
+            if (appKey == TenantDefaults.ReelmarkKey && !await context.Database.SqlQueryRaw<bool>("SELECT to_regclass('reelmark.\"Content\"') IS NOT NULL AS \"Value\"").SingleAsync(cancellationToken)) continue;
             if (appKey == "travel" && !await context.Database.SqlQueryRaw<bool>("SELECT to_regclass('travel.\"Tours\"') IS NOT NULL AS \"Value\"").SingleAsync(cancellationToken)) continue;
             context.Applications.Add(PlatformApplication.Create(appKey, appKey switch
             {
                 "landing" => "Landing Page", "quoting" => "Quoting", "photoprint" => "Photo Print", "travel" => "Travel",
                 "virtualfit" => "VirtualFit Store", "restaurant" => "Nhà hàng",
                 TenantDefaults.HrmKey => "HRM & Payroll",
+                TenantDefaults.ReelmarkKey => "Reelmark",
                 _ => throw new InvalidOperationException("Unknown application key.")
             }));
         }

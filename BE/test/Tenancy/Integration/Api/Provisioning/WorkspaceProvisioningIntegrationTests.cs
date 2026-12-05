@@ -24,7 +24,13 @@ public sealed class WorkspaceProvisioningIntegrationTests(PostgresApiFixture fix
         var tenant = await CreateAsync(client, owner.Email, "quoting"); var root = Root(tenant, "quoting");
         using var templates = await client.GetAsync(root + "/templates"); templates.EnsureSuccessStatusCode();
         var original = (await ValueAsync(templates)).EnumerateArray().Single(); var id = original.GetProperty("id").GetGuid();
-        using var edit = await ApiTestJson.SendJsonAsync(client, HttpMethod.Put, root + "/templates/" + id, new { name = "Tenant custom template", description = "Keep", isActive = false }); edit.EnsureSuccessStatusCode();
+        var editUrl = root + "/templates/" + id;
+        using var invalidEdit = await ApiTestJson.SendJsonAsync(client, HttpMethod.Put, editUrl, new { name = "  " });
+        invalidEdit.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var deactivate = await ApiTestJson.SendJsonAsync(client, HttpMethod.Put, editUrl, new { name = "Inactive template", isActive = false });
+        deactivate.EnsureSuccessStatusCode();
+        using var edit = await ApiTestJson.SendJsonAsync(client, HttpMethod.Put, editUrl, new { name = "Tenant custom template", description = "Keep" });
+        edit.EnsureSuccessStatusCode();
         foreach (var unused in Enumerable.Range(0, 2))
         {
             using var retry = await ApiTestJson.SendJsonAsync(client, HttpMethod.Put, $"/api/v1/platform/tenants/{tenant.Id}/applications/quoting", new { isEnabled = true, allowSelfRegistration = true }); retry.EnsureSuccessStatusCode();
@@ -33,7 +39,7 @@ public sealed class WorkspaceProvisioningIntegrationTests(PostgresApiFixture fix
         await fixture.WithTenantDatabaseAsync(tenant.Id, "quoting", async database =>
         {
             var saved = await database.QuotationTemplates.SingleAsync(template => template.Id == id);
-            saved.Name.Should().Be("Tenant custom template"); saved.IsActive.Should().BeFalse();
+            saved.Name.Should().Be("Tenant custom template"); saved.Description.Should().Be("Keep"); saved.IsActive.Should().BeFalse();
             (await database.TenantSeedHistory.CountAsync()).Should().Be(1);
             (await database.TenantApplications.SingleAsync()).AllowSelfRegistration.Should().BeTrue(); return true;
         });

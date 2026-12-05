@@ -73,6 +73,12 @@ const toAbsoluteHttpUrl = (value) => {
   }
 };
 
+function DraftPreview({ config, ...props }) {
+  // Mount with the loaded draft first, then defer subsequent edits to keep the inputs responsive.
+  const deferredConfig = useDeferredValue(config);
+  return <LandingPageRenderer {...props} config={deferredConfig} isPreview />;
+}
+
 export default function CustomizerPage() {
   const { templateId, customizationId, draftId: routeDraftId } = useParams();
   const navigate = useNavigate();
@@ -110,7 +116,6 @@ export default function CustomizerPage() {
   const [communitySuccess, setCommunitySuccess] = useState(false);
   const [communitySaving, setCommunitySaving] = useState(false);
 
-  const deferredConfig = useDeferredValue(config);
   const [activeEditSection, setActiveEditSection] = useState(null);
   const [editFeedbackKey, setEditFeedbackKey] = useState(0);
   const highlightTimeoutRef = useRef(null);
@@ -1052,12 +1057,14 @@ export default function CustomizerPage() {
         <div className={`flex-1 bg-gray-900/95 overflow-y-auto ${mobileTab === 'preview' ? 'flex' : 'hidden'} md:flex items-center justify-center p-2 sm:p-6 transition-all duration-300 pb-20 md:pb-6`}>
           {config && (viewport === 'desktop' ? (
             <div className="w-full h-full rounded-2xl overflow-y-auto shadow-2xl bg-white no-scrollbar">
-              <LandingPageRenderer config={deferredConfig} customizationId={currentCustomizationId} isPreview={true} activeEditSection={activeEditSection} editFeedbackKey={editFeedbackKey} />
+              <DraftPreview key={draftRecordRef.current?.draftId} config={config} customizationId={currentCustomizationId}
+                activeEditSection={activeEditSection} editFeedbackKey={editFeedbackKey} />
             </div>
           ) : (
             <div className="w-full h-full flex items-center justify-center">
               <DeviceSimulator initialOs="ios" showToolbar={true}>
-                <LandingPageRenderer config={deferredConfig} customizationId={currentCustomizationId} isPreview={true} activeEditSection={activeEditSection} editFeedbackKey={editFeedbackKey} />
+                <DraftPreview key={draftRecordRef.current?.draftId} config={config} customizationId={currentCustomizationId}
+                  activeEditSection={activeEditSection} editFeedbackKey={editFeedbackKey} />
               </DeviceSimulator>
             </div>
           ))}

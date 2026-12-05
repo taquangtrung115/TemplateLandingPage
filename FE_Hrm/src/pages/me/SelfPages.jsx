@@ -5,17 +5,18 @@ import { hrmApi } from '../../api/hrm-api';
 import { useResource } from '../../hooks/use-resource';
 import { vi } from '../../i18n/vi';
 import { paths } from '../../routes';
-import { clockText, displayDate, localClock, money, number, vietnamDate } from '../../utils/dates';
+import { clockText, displayDate, localClock, money, number, stepDate, vietnamDate } from '../../utils/dates';
 import { readScores, scoreFields, scoreValues } from '../../utils/appraisal-scorecard';
 import DataTable from '../../components/DataTable';
 import { Avatar, Badge, Filter, Pager, Panel, Resource } from '../../components/Primitives';
-import { area, date, Editor, numeric, optionsFor, optionsOf, select, text, useAction } from '../../components/Fields';
+import { area, check, date, Editor, numeric, optionsFor, optionsOf, select, text, useAction } from '../../components/Fields';
 import TimelinePage from '../TimelinePage';
 import { attendanceColumns } from '../admin/AttendancePage';
 import { PayslipDialog, PayslipTable } from '../admin/PayrollPage';
 import { RequestQueue } from '../admin/OperationsPages';
 
 const useOverview = () => useResource(hrmApi.overview, 'self-overview');
+const overnightRequestKinds = ['Overtime', 'Correction'];
 
 export function SelfHomePage() {
   const overview = useOverview();
@@ -43,7 +44,7 @@ export function CheckInPage() {
       <CheckInStation row={row} reload={overview.refresh} />
       <Panel title="Nhật ký chấm công hôm nay"><div className="panel-body stack">{row.punches.map(punch => <div className="punch-row" key={punch.id}>
         <span className={'punch-mark ' + (punch.direction === 'Out' ? 'off' : '')}>{punch.direction === 'In' ? <LogIn /> : <LogOut />}</span>
-        <div><strong>{vi.statuses[punch.direction]}</strong><p className="muted">{{ GPS: 'GPS', CardImport: 'Máy chấm công', Correction: 'Đã giải trình' }[punch.source] || punch.source}
+        <div><strong>{vi.statuses[punch.direction]}</strong><p className="muted">{{ GPS: 'GPS', CardImport: 'Máy chấm công', Correction: 'Đã giải trình', CorrectionOverride: 'Giờ đã hiệu chỉnh' }[punch.source] || punch.source}
           {punch.distanceMeters != null && ' · ' + number(punch.distanceMeters) + ' m'}</p></div><span className="digits">{localClock(punch.punchedAtUtc)}</span>
       </div>)}{!row.punches.length && <p className="muted">Chưa có lượt chấm công hôm nay</p>}</div></Panel>
     </div>}</Resource>
@@ -126,6 +127,7 @@ export function SelfSchedulePage() {
 }
 
 export function SelfRequestsPage() {
+  // #region State
   const [params, setParams] = useSearchParams();
   const [edit, setEdit] = useState(vi.requestKinds[params.get('kind')]
     ? { kind: params.get('kind'), benefitType: params.get('kind') === 'Insurance' && params.get('benefit') === 'Sickness' ? 'Sickness' : undefined } : null);
@@ -135,6 +137,18 @@ export function SelfRequestsPage() {
   const vehicles = useResource(signal => hrmApi.vehicles(true, signal), 'self-vehicles', Boolean(edit && !edit.row));
   const policies = useResource(signal => hrmApi.benefitPolicies(true, signal), 'self-policies', Boolean(edit && !edit.row));
   const done = () => { setEdit(null); setParams({}); };
+  // #endregion
+
+  // #region Handlers
+  function submitRequest({ endsNextDay, ...values }, signal) {
+    if (overnightRequestKinds.includes(values.kind)) {
+      values.endDate = endsNextDay ? stepDate(values.startDate, 'day', 1) : values.startDate;
+    } else if (values.kind === 'Welfare') {
+      values.endDate = values.startDate;
+    }
+    return hrmApi.submitRequest(values, signal);
+  }
+  // #endregion
   return <div className="stack"><header className="page-head"><h1>Đơn của tôi</h1><div className="toolbar">
     <button className="button" onClick={() => setEdit({ kind: 'Insurance', benefitType: 'Sickness' })}>Nghỉ ốm (BHXH)</button>
     <button className="button primary" onClick={() => setEdit({ kind: 'Leave' })}><Plus />Tạo đơn</button></div></header>
@@ -153,16 +167,17 @@ export function SelfRequestsPage() {
       fields={values => [
         select('kind', 'Loại đơn', optionsOf(vi.requestKinds)), text('subject', 'Tiêu đề'),
         ...(values.kind === 'Leave' ? [select('leaveType', 'Loại phép', [['Annual', 'Phép năm'], ['Compensatory', 'Phép bù']])] : []),
-        date('startDate', values.kind === 'Welfare' ? 'Ngày sự kiện' : 'Từ ngày'), ...(!['Overtime', 'Correction', 'Welfare'].includes(values.kind) ? [date('endDate', 'Đến ngày')] : []),
+        date('startDate', values.kind === 'Welfare' ? 'Ngày sự kiện' : overnightRequestKinds.includes(values.kind) ? vi.requestForm.workDate : 'Từ ngày'),
+        ...(!['Overtime', 'Correction', 'Welfare'].includes(values.kind) ? [date('endDate', 'Đến ngày')] : []),
         ...(['Overtime', 'Correction', 'Vehicle'].includes(values.kind) ? [text('startTime', 'Giờ bắt đầu', false, { type: 'time' }), text('endTime', 'Giờ kết thúc', false, { type: 'time' })] : []),
+        ...(overnightRequestKinds.includes(values.kind) ? [check('endsNextDay', vi.requestForm.endsNextDay)] : []),
         ...(values.kind === 'Vehicle' ? [select('vehicleId', 'Xe', optionsFor(vehicles.data))] : []),
         ...(values.kind === 'Welfare' ? [select('benefitPolicyId', 'Chế độ phúc lợi', (policies.data || []).map(row => [row.id, row.name + ' · ' + money(row.amount)]))] : []),
         ...(values.kind === 'Insurance' ? [select('benefitType', 'Chế độ bảo hiểm', optionsOf(vi.benefitTypes)),
           ...(values.benefitType === 'Maternity' ? [] : [numeric('quantity', 'Số ngày đề nghị', .5, 366, '.5')])] : []),
         area('note', 'Nội dung', true),
       ]}
-      onSave={(values, signal) => hrmApi.submitRequest({ ...values,
-        endDate: ['Overtime', 'Correction', 'Welfare'].includes(values.kind) ? values.startDate : values.endDate }, signal)}
+      onSave={submitRequest}
       onClose={done} onDone={requests.refresh} />}
     {edit?.row && <Editor title={edit.row.subject} drawer={false} fields={[]} submit={canCancel(edit.row) ? 'Hủy đơn' : 'Đóng'}
       onClose={done} onDone={requests.refresh} onSave={(_, signal) => canCancel(edit.row) ? hrmApi.cancelRequest(edit.row.id, { expectedRevision: edit.row.revision }, signal) : Promise.resolve()}>

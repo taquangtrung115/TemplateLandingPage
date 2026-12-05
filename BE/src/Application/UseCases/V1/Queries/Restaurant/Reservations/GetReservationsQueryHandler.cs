@@ -10,5 +10,5 @@ public sealed class GetReservationsQueryHandler(IRestaurantStore store) : IQuery
     private readonly IRestaurantStore _store = store;
 
     public Task<Result<ReservationPage>> Handle(GetReservationsQuery request, CancellationToken cancellationToken) =>
-        _store.GetReservationsAsync(request.Date, request.Status, request.Page, cancellationToken);
+        _store.GetReservationsAsync(request.Date, request.Status, request.Page, request.Search, cancellationToken);
 }

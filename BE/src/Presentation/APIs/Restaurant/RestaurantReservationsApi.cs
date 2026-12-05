@@ -21,8 +21,8 @@ public sealed class RestaurantReservationsApi : IEndpoint
         });
         group.MapPost("/floor/walk-ins", async (SeatWalkInInput input, ISender sender, HttpContext context, CancellationToken ct) =>
             RestaurantResponse.From(await sender.Send(new SeatWalkInCommand(input), ct), context));
-        group.MapGet("/reservations", async (DateOnly? date, string? status, int? page, ISender sender, HttpContext context, CancellationToken ct) =>
-            RestaurantResponse.From(await sender.Send(new GetReservationsQuery(date, status, page ?? 1), ct), context));
+        group.MapGet("/reservations", async (DateOnly? date, string? status, int? page, string? search, ISender sender, HttpContext context, CancellationToken ct) =>
+            RestaurantResponse.From(await sender.Send(new GetReservationsQuery(date, status, page ?? 1, search), ct), context));
 
         group.MapGet("/reservations/{id:guid}/available-tables", async (Guid id, ISender sender, HttpContext context, CancellationToken ct) =>
             RestaurantResponse.From(await sender.Send(new GetAvailableTablesQuery(id), ct), context));
