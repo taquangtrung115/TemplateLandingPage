@@ -6,6 +6,9 @@ using System.Text.RegularExpressions;
 
 public sealed class SaveReelmarkContentCommandValidator : AbstractValidator<SaveReelmarkContentCommand>
 {
+    private static readonly string[] ZaloHosts = ["zalo.me", "www.zalo.me", "oa.zalo.me", "chat.zalo.me"];
+    private static readonly string[] FacebookHosts = ["facebook.com", "www.facebook.com", "m.facebook.com", "web.facebook.com", "fb.com", "www.fb.com", "fb.me"];
+
     public SaveReelmarkContentCommandValidator()
     {
         RuleFor(command => command.ExpectedRevision).GreaterThan(0).WithMessage("Tải lại nội dung trước khi lưu.");
@@ -18,6 +21,16 @@ public sealed class SaveReelmarkContentCommandValidator : AbstractValidator<Save
         RuleFor(command => command.ProductImages).Must(images => images is { Count: <= 2000 }
             && images.All(entry => entry.Key != Guid.Empty && Text(entry.Value, 1000) && IsImageUrl(entry.Value)))
             .WithMessage("Ảnh riêng của sản phẩm cần URL HTTPS hoặc đường dẫn ảnh thuộc website.");
+        When(command => command.ContactChannels is not null, () =>
+        {
+            RuleFor(command => command.ContactChannels!.ZaloUrl).Must(value => IsChannelUrl(value, ZaloHosts))
+                .WithMessage("Liên kết Zalo cần URL HTTPS của Zalo.");
+            RuleFor(command => command.ContactChannels!.ZaloQrImageUrl)
+                .Must(value => string.IsNullOrWhiteSpace(value) || IsHttpsUrl(value.Trim(), out _))
+                .WithMessage("Ảnh QR Zalo cần URL ảnh HTTPS hợp lệ.");
+            RuleFor(command => command.ContactChannels!.FacebookUrl).Must(value => IsChannelUrl(value, FacebookHosts))
+                .WithMessage("Trang Facebook cần URL HTTPS của Facebook.");
+        });
     }
 
     private static bool ValidRecipe(RecipeContent? entry) => entry is not null && Key(entry.Slug) && Text(entry.Title, 200)
@@ -44,6 +57,17 @@ public sealed class SaveReelmarkContentCommandValidator : AbstractValidator<Save
         if (value.Length > 1000 || value.Any(char.IsControl) || value.Contains('\\')) return false;
         if (value.StartsWith("/assets/images/", StringComparison.Ordinal))
             return !value.Contains('%') && !value.Split('/').Any(part => part is ".." or ".");
-        return Uri.TryCreate(value, UriKind.Absolute, out var url) && url.Scheme == Uri.UriSchemeHttps && string.IsNullOrEmpty(url.UserInfo);
+        return IsHttpsUrl(value, out _);
+    }
+
+    private static bool IsChannelUrl(string? value, IReadOnlyList<string> hosts) => string.IsNullOrWhiteSpace(value)
+        || IsHttpsUrl(value.Trim(), out var url) && url!.IsDefaultPort && hosts.Contains(url.Host, StringComparer.OrdinalIgnoreCase);
+
+    private static bool IsHttpsUrl(string value, out Uri? url)
+    {
+        url = null;
+        return value.Length <= 1000 && !value.Any(char.IsControl) && !value.Contains('\\')
+            && Uri.TryCreate(value, UriKind.Absolute, out url) && url.Scheme == Uri.UriSchemeHttps
+            && url.Host.Length > 0 && string.IsNullOrEmpty(url.UserInfo);
     }
 }

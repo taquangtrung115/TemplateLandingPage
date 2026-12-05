@@ -14,6 +14,8 @@ Lần đầu bật Reelmark, OnePortal seed ba bài viết và ba mục hợp t�
 
 Trang nhượng quyền hiển thị phần mô tả và danh sách nội dung từ mục **Vận hành chuỗi**. Form công khai cho khách chọn tư vấn sản phẩm hoặc tư vấn nhượng quyền. Các yêu cầu trước đây vẫn hiển thị theo chủ đề đã ghi nhận trong hộp thư quản trị.
 
+Trong **Quản trị Reelmark → Kênh liên hệ**, nhập link Zalo, URL HTTPS trực tiếp của ảnh QR Zalo hoặc URL trang Facebook. Trang khách hiện nút ở góc dưới cho từng kênh đã cấu hình. Nút Zalo ưu tiên mở link, hoặc hiện mã để quét khi chỉ có ảnh QR. Điền cả link và ảnh nếu muốn khách vừa mở Zalo trực tiếp vừa quét mã trên trang **Liên hệ**. Xóa giá trị rồi lưu để ẩn kênh tương ứng. Áp dụng migration `AddReelmarkContactChannels` trước khi chạy backend mới.
+
 Vite mặc định chuyển request API tới Gateway ở `http://127.0.0.1:54612`. Có thể đặt `ONEPORTAL_API_PROXY_TARGET` cho Vite khi Gateway chạy ở cổng khác.
 
 ## Cấu hình môi trường triển khai

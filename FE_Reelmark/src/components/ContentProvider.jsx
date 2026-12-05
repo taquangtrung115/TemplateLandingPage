@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { reelmarkService } from "../services/reelmark-service.js";
 
-const initial = { partners: [], loading: false, error: "" };
+const initial = { partners: [], contactChannels: null, loading: false, error: "" };
 export const ContentContext = createContext(initial);
 export const useContent = () => useContext(ContentContext);
 
@@ -19,7 +19,7 @@ export function ContentProvider({ children }) {
   }, []);
 
   function publishPreview(value) {
-    setContent({ partners: value.partners, loading: false, error: "" });
+    setContent({ partners: value.partners, contactChannels: value.contactChannels ?? null, loading: false, error: "" });
   }
 
   return <ContentContext.Provider value={{ ...content, publishPreview }}>{children}</ContentContext.Provider>;

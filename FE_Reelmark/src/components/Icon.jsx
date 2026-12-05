@@ -1,6 +1,7 @@
 const paths = {
   arrow: <path d="M4 12h16m-6-6 6 6-6 6" />,
   external: <path d="M5 19 19 5M5 5h14v14" />,
+  facebook: <path fill="currentColor" stroke="none" d="M14 21v-8h2.8l.4-3H14V8.1c0-.9.3-1.5 1.6-1.5h1.8V3.9c-.3-.1-1.4-.2-2.6-.2-2.6 0-4.3 1.5-4.3 4.3v2H8v3h2.5v8z" />,
   chevron: <path d="m9 5 7 7-7 7" />,
   search: (
     <>

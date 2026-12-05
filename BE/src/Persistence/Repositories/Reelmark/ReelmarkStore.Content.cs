@@ -45,6 +45,12 @@ public sealed partial class ReelmarkStore
         row.RecipesJson = JsonSerializer.Serialize(request.Recipes, ContentJson);
         row.PartnersJson = JsonSerializer.Serialize(request.Partners, ContentJson);
         row.ProductImagesJson = JsonSerializer.Serialize(request.ProductImages, ContentJson);
+        if (request.ContactChannels is { } channels)
+        {
+            row.ZaloUrl = string.IsNullOrWhiteSpace(channels.ZaloUrl) ? null : channels.ZaloUrl.Trim();
+            row.ZaloQrImageUrl = string.IsNullOrWhiteSpace(channels.ZaloQrImageUrl) ? null : channels.ZaloQrImageUrl.Trim();
+            row.FacebookUrl = string.IsNullOrWhiteSpace(channels.FacebookUrl) ? null : channels.FacebookUrl.Trim();
+        }
         row.Revision++;
         try { await database.SaveChangesAsync(cancellationToken); }
         catch (DbUpdateConcurrencyException) { return Result.Failure<ReelmarkContentView>(ContentConflict); }
@@ -59,5 +65,6 @@ public sealed partial class ReelmarkStore
     private static ReelmarkContentView ToContentView(ReelmarkContent row, bool admin) => new(
         JsonSerializer.Deserialize<RecipeContent[]>(row.RecipesJson, ContentJson) ?? [],
         JsonSerializer.Deserialize<PartnerContent[]>(row.PartnersJson, ContentJson) ?? [],
-        admin ? ReadProductImages(row.ProductImagesJson) : null, row.Revision);
+        admin ? ReadProductImages(row.ProductImagesJson) : null, row.Revision,
+        new ReelmarkContactChannelsDto(row.ZaloUrl, row.ZaloQrImageUrl, row.FacebookUrl));
 }

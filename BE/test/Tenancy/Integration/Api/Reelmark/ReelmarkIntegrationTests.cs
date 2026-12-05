@@ -104,6 +104,9 @@ public sealed class ReelmarkIntegrationTests(PostgresApiFixture fixture)
             return await ValueAsync(result);
         }
         var content = await GetAsync(firstRoot + "/content");
+        content.GetProperty("contactChannels").GetProperty("zaloUrl").ValueKind.Should().Be(JsonValueKind.Null);
+        content.GetProperty("contactChannels").GetProperty("zaloQrImageUrl").ValueKind.Should().Be(JsonValueKind.Null);
+        content.GetProperty("contactChannels").GetProperty("facebookUrl").ValueKind.Should().Be(JsonValueKind.Null);
         var recipes = content.GetProperty("recipes").EnumerateArray().ToArray();
         recipes.Select(row => row.GetProperty("slug").GetString()).Should().Equal("air-fryer-fish-balls", "spring-roll-family-story", "beef-ball-meal-ideas");
         recipes.Should().OnlyContain(row => row.GetProperty("content").GetArrayLength() > 0 && row.GetProperty("products").GetArrayLength() > 0);
@@ -118,22 +121,46 @@ public sealed class ReelmarkIntegrationTests(PostgresApiFixture fixture)
             ? new { slug = row.GetProperty("slug").GetString(), title = "Bài viết mới", category = row.GetProperty("category").GetString(),
                 description = row.GetProperty("description").GetString(), hero = row.GetProperty("hero").GetString(),
                 content = row.GetProperty("content"), products = row.GetProperty("products") } : (object)row).ToArray();
-        object Payload(int revision, Dictionary<Guid, string> images) => new { expectedRevision = revision, recipes = changed, partners, productImages = images };
-        using var anonymous = await ApiTestJson.SendJsonAsync(guest, HttpMethod.Put, firstRoot + "/admin/content", Payload(1, []));
+        object Payload(int revision, Dictionary<Guid, string> images, object? contactChannels = null) =>
+            new { expectedRevision = revision, recipes = changed, partners, productImages = images, contactChannels };
+        const string zaloQr = "https://example.test/zalo-qr.png";
+        const string zalo = "https://zalo.me/tvs-qa";
+        const string facebook = "https://www.facebook.com/tvs-qa";
+        var channels = new { zaloUrl = zalo, zaloQrImageUrl = zaloQr, facebookUrl = facebook };
+        using var anonymous = await ApiTestJson.SendJsonAsync(guest, HttpMethod.Put, firstRoot + "/admin/content", Payload(1, [], channels));
         anonymous.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        using var invalidLinks = await ApiTestJson.SendJsonAsync(admin, HttpMethod.Put, firstRoot + "/admin/content", Payload(1, [],
+            new { zaloUrl = "https://zalo.me.example.test/tvs", zaloQrImageUrl = "http://example.test/qr.png", facebookUrl = "https://www.facebook.com.example.test/tvs" }));
+        invalidLinks.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var invalidLinksBody = await ApiTestJson.ReadAsync(invalidLinks);
+        var validationErrors = invalidLinksBody.RootElement.GetProperty("errors").EnumerateArray();
+        validationErrors.Select(error => error.GetProperty("message").GetString()).Should().BeEquivalentTo(
+            ["Liên kết Zalo cần URL HTTPS của Zalo.", "Ảnh QR Zalo cần URL ảnh HTTPS hợp lệ.", "Trang Facebook cần URL HTTPS của Facebook."]);
         using var outside = await ApiTestJson.SendJsonAsync(admin, HttpMethod.Put, firstRoot + "/admin/content", Payload(1, new() { [secondProduct] = "https://example.test/override.png" }));
         outside.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        var update = Payload(1, new() { [firstProduct] = "https://example.test/override.png" });
+        var update = Payload(1, new() { [firstProduct] = "https://example.test/override.png" }, channels);
         using var saved = await ApiTestJson.SendJsonAsync(admin, HttpMethod.Put, firstRoot + "/admin/content", update);
         saved.StatusCode.Should().Be(HttpStatusCode.OK, await saved.Content.ReadAsStringAsync());
         using var stale = await ApiTestJson.SendJsonAsync(admin, HttpMethod.Put, firstRoot + "/admin/content", update);
         stale.StatusCode.Should().Be(HttpStatusCode.Conflict);
         var publicContent = await GetAsync(firstRoot + "/content");
         publicContent.GetProperty("recipes")[0].GetProperty("title").GetString().Should().Be("Bài viết mới");
-        (await GetAsync(secondRoot + "/content")).GetProperty("recipes")[0].GetProperty("title").GetString().Should().Be(recipes[0].GetProperty("title").GetString());
+        publicContent.GetProperty("contactChannels").GetProperty("zaloUrl").GetString().Should().Be(zalo);
+        publicContent.GetProperty("contactChannels").GetProperty("zaloQrImageUrl").GetString().Should().Be(zaloQr);
+        publicContent.GetProperty("contactChannels").GetProperty("facebookUrl").GetString().Should().Be(facebook);
+        var otherContent = await GetAsync(secondRoot + "/content");
+        otherContent.GetProperty("recipes")[0].GetProperty("title").GetString().Should().Be(recipes[0].GetProperty("title").GetString());
+        otherContent.GetProperty("contactChannels").GetProperty("zaloQrImageUrl").ValueKind.Should().Be(JsonValueKind.Null);
         (await GetAsync(firstRoot + "/products")).GetProperty("items")[0].GetProperty("imageUrl").GetString().Should().Be("https://example.test/override.png");
         using var inherit = await ApiTestJson.SendJsonAsync(admin, HttpMethod.Put, firstRoot + "/admin/content", Payload(2, []));
         inherit.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await ValueAsync(inherit)).GetProperty("contactChannels").GetProperty("facebookUrl").GetString().Should().Be(facebook);
         (await GetAsync(firstRoot + "/products")).GetProperty("items")[0].GetProperty("imageUrl").GetString().Should().Be("https://example.test/qa-image.png");
+        using var clear = await ApiTestJson.SendJsonAsync(admin, HttpMethod.Put, firstRoot + "/admin/content", Payload(3, [], new { facebookUrl = " " }));
+        clear.StatusCode.Should().Be(HttpStatusCode.OK);
+        var clearedChannels = (await GetAsync(firstRoot + "/content")).GetProperty("contactChannels");
+        clearedChannels.GetProperty("facebookUrl").ValueKind.Should().Be(JsonValueKind.Null);
+        clearedChannels.GetProperty("zaloQrImageUrl").ValueKind.Should().Be(JsonValueKind.Null);
+        clearedChannels.GetProperty("zaloUrl").ValueKind.Should().Be(JsonValueKind.Null);
     }
 }

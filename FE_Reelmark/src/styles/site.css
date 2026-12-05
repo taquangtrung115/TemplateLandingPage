@@ -886,6 +886,68 @@ p {
   font-size: 13px;
   font-family: var(--font-body);
 }
+.contact-channels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: flex-start;
+  margin-top: 24px;
+}
+.contact-channel-links {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+.contact-widget {
+  position: fixed;
+  inset-inline-end: max(14px, env(safe-area-inset-right));
+  inset-block-end: max(14px, env(safe-area-inset-bottom));
+  z-index: 40;
+  display: grid;
+  gap: 8px;
+}
+.contact-widget-button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 2px solid var(--color-white);
+  border-radius: 50%;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--color-ink) 20%, transparent);
+  color: var(--color-white);
+}
+.contact-widget-zalo { background: #0057d9; }
+.contact-widget-zalo span {
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  padding: 1px 4px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.contact-widget-facebook { background: #0866ff; }
+.contact-widget-facebook svg { width: 28px; height: 28px; }
+.contact-widget-dialog { width: min(320px, calc(100% - 32px)); padding-top: 56px; }
+.contact-widget-dialog .zalo-qr { justify-items: center; }
+.zalo-qr {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+.zalo-qr img {
+  width: 176px;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  box-sizing: content-box;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-white);
+}
 .contact-form {
   border: 1px solid var(--color-border);
   border-radius: 32px;

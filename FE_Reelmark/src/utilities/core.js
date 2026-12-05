@@ -67,6 +67,16 @@ function inquiryContext(params, productSlugs) {
   };
 }
 
+function publicContactUrl(value) {
+  if (typeof value !== "string" || /[\\\u0000-\u001f\u007f]/.test(value.trim())) return "";
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === "https:" && !url.username && !url.password ? url.href : "";
+  } catch {
+    return "";
+  }
+}
+
 // #endregion
 
 // #region Carousel geometry and physics
@@ -167,6 +177,7 @@ export {
   paginate,
   catalogQuery,
   inquiryContext,
+  publicContactUrl,
   roundedQuad,
   carouselGeometry,
   advanceCarousel,

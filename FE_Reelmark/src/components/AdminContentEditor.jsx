@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useCatalog } from "./CatalogProvider.jsx";
 import { useContent } from "./ContentProvider.jsx";
+import ZaloQrImage from "./ZaloQrImage.jsx";
 import { reelmarkService } from "../services/reelmark-service.js";
+import { publicContactUrl } from "../utilities/core.js";
 
 const recipeFields = [["slug", "Mã đường dẫn"], ["title", "Tiêu đề"], ["category", "Chuyên mục"], ["description", "Mô tả", true], ["hero", "URL ảnh bìa"]];
 const partnerFields = [["key", "Mã mục"], ["label", "Tên mục"], ["description", "Mô tả", true], ["button", "Nhãn nút liên hệ"], ["image", "URL ảnh"], ["alt", "Mô tả ảnh"]];
@@ -63,11 +65,19 @@ export default function AdminContentEditor({ token, section }) {
     setNotice("");
     setError("");
     try {
-      const result = await reelmarkService.saveContent({ recipes, partners, productImages, expectedRevision: draft.revision }, token, controller.signal);
+      const payload = { recipes, partners, productImages, expectedRevision: draft.revision };
+      if (isContactChannels) {
+        payload.contactChannels = {
+          zaloUrl: draft.contactChannels?.zaloUrl?.trim() || null,
+          zaloQrImageUrl: draft.contactChannels?.zaloQrImageUrl?.trim() || null,
+          facebookUrl: draft.contactChannels?.facebookUrl?.trim() || null,
+        };
+      }
+      const result = await reelmarkService.saveContent(payload, token, controller.signal);
       if (controller.signal.aborted) return;
       setDraft(result);
       publishPreview?.(result);
-      refresh?.();
+      if (!isContactChannels) refresh?.();
       setNotice("Đã lưu và cập nhật website.");
     } catch (failure) {
       if (!controller.signal.aborted) setError(failure.message);
@@ -80,7 +90,9 @@ export default function AdminContentEditor({ token, section }) {
 
   const isImages = section === "images";
   const isRecipes = section === "recipes";
-  const rows = draft?.[section] || [];
+  const isContactChannels = section === "contactChannels";
+  const title = { images: "Nguồn ảnh sản phẩm", recipes: "Bài viết món ngon", partners: "Thông tin hợp tác", contactChannels: "Kênh liên hệ" }[section];
+  const rows = isRecipes || section === "partners" ? draft?.[section] ?? [] : [];
   const index = Math.min(selection[section] ?? 0, rows.length - 1);
   const record = rows[index];
   function moveSelected(offset) {
@@ -101,12 +113,12 @@ export default function AdminContentEditor({ token, section }) {
   }
 
   return <form className="contact-form" onSubmit={save}>
-    <h2>{isImages ? "Nguồn ảnh sản phẩm" : isRecipes ? "Bài viết món ngon" : "Thông tin hợp tác"}</h2>
+    <h2>{title}</h2>
     {!draft && !error && <p role="status">Đang tải nội dung…</p>}
     {error && <div><p className="form-error" role="alert">{error}</p><button className="text-link" type="button"
       onClick={() => { setDraft(null); setAttempt(value => value + 1); }}>Tải lại nội dung</button></div>}
     {draft && <fieldset disabled={pending} className="content-fields">
-      {isImages ? <>
+      {isContactChannels ? <ContactChannelsFields key={draft.revision} channels={draft.contactChannels} change={changeSection} /> : isImages ? <>
         <label className="field">Sản phẩm<select aria-label="Sản phẩm" value={productId} onChange={event => selectProduct(event.target.value)}>
           <option value="">Chọn sản phẩm Quoting</option>
           {products.map(product => <option key={product.id} value={product.id}>{product.code} · {product.name}</option>)}
@@ -150,6 +162,32 @@ export default function AdminContentEditor({ token, section }) {
     </fieldset>}
     <p className="contact-status" role="status">{notice}</p>
   </form>;
+}
+
+function ContactChannelsFields({ channels, change }) {
+  const [preview, setPreview] = useState(() => publicContactUrl(channels?.zaloQrImageUrl));
+
+  return <>
+    <label className="field">
+      URL Zalo
+      <input type="url" maxLength={1000} value={channels?.zaloUrl ?? ""} placeholder="https://zalo.me/…"
+        onChange={event => change(current => ({ ...current, zaloUrl: event.target.value }))} />
+    </label>
+    <label className="field">
+      URL ảnh QR Zalo
+      <input type="url" maxLength={1000} value={channels?.zaloQrImageUrl ?? ""}
+        placeholder="https://…" onChange={event => change(current => ({ ...current, zaloQrImageUrl: event.target.value }))}
+        onBlur={event => setPreview(publicContactUrl(event.target.value))} />
+    </label>
+    {preview && preview === publicContactUrl(channels?.zaloQrImageUrl) && <ZaloQrImage key={preview} src={preview} preview />}
+    <label className="field">
+      URL Facebook
+      <input type="url" maxLength={1000} value={channels?.facebookUrl ?? ""} placeholder="https://www.facebook.com/…"
+        onChange={event => change(current => ({ ...current, facebookUrl: event.target.value }))} />
+    </label>
+    <p className="form-note">Nút Zalo mở liên kết nếu có URL Zalo, hoặc mở ảnh QR nếu chỉ có URL ảnh. Để trống cả hai ô để ẩn Zalo.</p>
+    <p className="form-note">Để trống URL Facebook để ẩn nút Facebook.</p>
+  </>;
 }
 
 function EditorField({ label, value, change, multiline, required }) {

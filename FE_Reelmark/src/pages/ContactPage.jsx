@@ -1,14 +1,20 @@
 import { useSearchParams } from "react-router-dom";
 import { useCatalog } from "../components/CatalogProvider.jsx";
+import { useContent } from "../components/ContentProvider.jsx";
 import ContactForm from "../components/ContactForm.jsx";
 import Icon from "../components/Icon.jsx";
-import { inquiryContext } from "../utilities/core.js";
+import ZaloQrImage from "../components/ZaloQrImage.jsx";
+import { inquiryContext, publicContactUrl } from "../utilities/core.js";
 import { usePageMeta } from "../hooks/usePageMeta.js";
 
 const ContactPage = () => {
   usePageMeta("Liên hệ TVS");
   const [params] = useSearchParams();
   const { products } = useCatalog();
+  const { contactChannels } = useContent();
+  const zaloUrl = publicContactUrl(contactChannels?.zaloUrl);
+  const zaloQr = publicContactUrl(contactChannels?.zaloQrImageUrl);
+  const facebookUrl = publicContactUrl(contactChannels?.facebookUrl);
   const context = inquiryContext(
     params,
     products.map((product) => product.slug),
@@ -56,6 +62,17 @@ const ContactPage = () => {
             </div>
           </div>
         </div>
+        {(zaloUrl || zaloQr || facebookUrl) && <div className="contact-channels">
+          {zaloQr && <ZaloQrImage key={zaloQr} src={zaloQr} />}
+          {(zaloUrl || facebookUrl) && <div className="contact-channel-links">
+            {zaloUrl && <a className="pill pill--outline" href={zaloUrl} target="_blank" rel="noopener noreferrer">
+              Nhắn qua Zalo <Icon name="external" />
+            </a>}
+            {facebookUrl && <a className="pill pill--outline" href={facebookUrl} target="_blank" rel="noopener noreferrer">
+              Xem trang Facebook <Icon name="external" />
+            </a>}
+          </div>}
+        </div>}
       </div>
       <div data-enter>
         <ContactForm context={context} />

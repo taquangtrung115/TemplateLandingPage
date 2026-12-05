@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import Header from "./components/Header.jsx";
 import Footer from "./components/Footer.jsx";
+import ContactWidget from "./components/ContactWidget.jsx";
 import HomePage from "./pages/HomePage.jsx";
 import AboutPage from "./pages/AboutPage.jsx";
 import ProductsPage from "./pages/ProductsPage.jsx";
@@ -17,6 +18,7 @@ const App = () => {
   const { pathname } = useLocation();
   const ref = useRef(null);
   const home = pathname === "/";
+  const admin = pathname === routes.admin || pathname.startsWith(`${routes.admin}/`);
   usePageMotion(ref, pathname, !home);
   useLayoutEffect(() => {
     document.body.dataset.page = home ? "home" : "inner";
@@ -54,6 +56,7 @@ const App = () => {
           <Footer />
         </>
       )}
+      {!admin && <ContactWidget />}
     </div>
   );
 };

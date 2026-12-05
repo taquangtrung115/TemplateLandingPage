@@ -13,6 +13,9 @@ public sealed class ReelmarkContentConfiguration : IEntityTypeConfiguration<Reel
         builder.Property(row => row.RecipesJson).HasColumnType("jsonb");
         builder.Property(row => row.PartnersJson).HasColumnType("jsonb");
         builder.Property(row => row.ProductImagesJson).HasColumnType("jsonb");
+        builder.Property(row => row.ZaloQrImageUrl).HasMaxLength(1000);
+        builder.Property(row => row.ZaloUrl).HasMaxLength(1000);
+        builder.Property(row => row.FacebookUrl).HasMaxLength(1000);
         builder.Property(row => row.Revision).IsConcurrencyToken();
     }
 }

@@ -4,6 +4,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import App from "../src/App.jsx";
 import { CatalogContext, CatalogProvider } from "../src/components/CatalogProvider.jsx";
+import { ContentContext, ContentProvider } from "../src/components/ContentProvider.jsx";
 import ContactForm from "../src/components/ContactForm.jsx";
 import AdminContentEditor from "../src/components/AdminContentEditor.jsx";
 import { productImageUrl, reelmarkService, scopeRequest, workspaceBase } from "../src/services/reelmark-service.js";
@@ -67,4 +68,64 @@ test("admin defaults a product to Quoting and can save and clear a Reelmark imag
   fireEvent.change(screen.getByLabelText("Nguồn ảnh"), { target: { value: "quoting" } });
   fireEvent.click(screen.getByRole("button", { name: "Lưu nội dung" }));
   await waitFor(() => expect(save.mock.calls[1]?.[0]).toMatchObject({ productImages: {}, expectedRevision: 2 }));
+});
+
+test("admin can preview, save and clear public contact channels", async () => {
+  const zaloUrl = "https://zalo.me/tvs-qa";
+  const zaloQrImageUrl = "https://example.test/zalo-qr.png";
+  const facebookUrl = "https://www.facebook.com/tvs-qa";
+  vi.spyOn(reelmarkService, "adminContent").mockResolvedValue({ ...editorial, revision: 1, productImages: {} });
+  const save = vi.spyOn(reelmarkService, "saveContent").mockImplementation(async ({ expectedRevision, ...payload }) => ({ ...payload, revision: expectedRevision + 1 }));
+  render(<AdminContentEditor token="test-admin" section="contactChannels" />);
+  const zalo = await screen.findByLabelText("URL ảnh QR Zalo");
+  fireEvent.change(screen.getByLabelText("URL Zalo"), { target: { value: zaloUrl } });
+  fireEvent.change(zalo, { target: { value: zaloQrImageUrl } });
+  fireEvent.blur(zalo);
+  expect(screen.getByRole("img", { name: "Mã QR Zalo" })).toHaveAttribute("src", zaloQrImageUrl);
+  fireEvent.change(screen.getByLabelText("URL Facebook"), { target: { value: facebookUrl } });
+  fireEvent.click(screen.getByRole("button", { name: "Lưu nội dung" }));
+  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Đã lưu"));
+  expect(save.mock.calls[0][0]).toMatchObject({ contactChannels: { zaloUrl, zaloQrImageUrl, facebookUrl }, expectedRevision: 1 });
+  fireEvent.change(screen.getByLabelText("URL Zalo"), { target: { value: "" } });
+  fireEvent.change(screen.getByLabelText("URL ảnh QR Zalo"), { target: { value: "" } });
+  fireEvent.change(screen.getByLabelText("URL Facebook"), { target: { value: "" } });
+  fireEvent.click(screen.getByRole("button", { name: "Lưu nội dung" }));
+  await waitFor(() => expect(save.mock.calls[1]?.[0]).toMatchObject({ contactChannels: { zaloUrl: null, zaloQrImageUrl: null, facebookUrl: null }, expectedRevision: 2 }));
+});
+
+test("public contact shows the saved channels with a safe Facebook link", async () => {
+  const zaloUrl = "https://zalo.me/tvs-qa";
+  const zaloQrImageUrl = "https://example.test/zalo-qr.png";
+  const facebookUrl = "https://www.facebook.com/tvs-qa";
+  vi.spyOn(reelmarkService, "content").mockResolvedValue({ partners: [], contactChannels: { zaloUrl, zaloQrImageUrl, facebookUrl } });
+  render(<MemoryRouter initialEntries={["/contact"]}><ContentProvider><App /></ContentProvider></MemoryRouter>);
+  expect(await screen.findByRole("img", { name: "Mã QR Zalo" })).toHaveAttribute("src", zaloQrImageUrl);
+  const link = screen.getByRole("link", { name: "Xem trang Facebook" });
+  expect(link).toHaveAttribute("href", facebookUrl);
+  expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  expect(screen.getByRole("link", { name: "Mở Facebook" })).toHaveAttribute("href", facebookUrl);
+  expect(screen.getByRole("link", { name: "Mở Zalo" })).toHaveAttribute("href", zaloUrl);
+  expect(screen.queryByRole("button", { name: "Xem mã QR Zalo" })).not.toBeInTheDocument();
+});
+
+test("public contact omits missing or invalid channel URLs", () => {
+  render(<MemoryRouter initialEntries={["/contact"]}><ContentContext.Provider value={{ contactChannels: { facebookUrl: "javascript:alert(1)" } }}>
+    <App />
+  </ContentContext.Provider></MemoryRouter>);
+  expect(screen.queryByRole("img", { name: "Mã QR Zalo" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Xem trang Facebook" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("complementary", { name: "Liên hệ nhanh" })).not.toBeInTheDocument();
+});
+
+test("corner Zalo button opens and closes the QR when only its image is configured", async () => {
+  const zaloQrImageUrl = "https://example.test/zalo-qr.png";
+  render(<MemoryRouter initialEntries={["/products"]}><ContentContext.Provider value={{ contactChannels: { zaloQrImageUrl } }}>
+    <App />
+  </ContentContext.Provider></MemoryRouter>);
+  expect(screen.queryByRole("link", { name: "Mở Facebook" })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Xem mã QR Zalo" }));
+  expect(screen.getByRole("dialog", { name: "Mã QR Zalo" })).toHaveAttribute("open");
+  expect(screen.getByRole("img", { name: "Mã QR Zalo" })).toHaveAttribute("src", zaloQrImageUrl);
+  await userEvent.click(screen.getByRole("button", { name: "Đóng mã QR Zalo" }));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });

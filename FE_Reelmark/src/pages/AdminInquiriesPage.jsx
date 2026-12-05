@@ -99,7 +99,7 @@ export default function AdminInquiriesPage() {
     </form> : <>
       <button className="pill pill--outline" type="button" onClick={logout}>Đăng xuất</button>
       <div className="category-tabs" aria-label="Quản trị Reelmark">
-        {[["inquiries", "Yêu cầu"], ["recipes", "Bài viết"], ["partners", "Hợp tác"], ["images", "Ảnh sản phẩm"]].map(([key, label]) =>
+        {[["inquiries", "Yêu cầu"], ["recipes", "Bài viết"], ["partners", "Hợp tác"], ["images", "Ảnh sản phẩm"], ["contactChannels", "Kênh liên hệ"]].map(([key, label]) =>
           <button key={key} type="button" aria-pressed={section === key} onClick={() => setSection(key)}>{label}</button>)}
       </div>
       {section !== "inquiries" && <AdminContentEditor token={token} section={section} />}
