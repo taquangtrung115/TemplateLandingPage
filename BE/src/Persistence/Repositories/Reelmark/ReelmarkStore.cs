@@ -102,7 +102,7 @@ public sealed partial class ReelmarkStore(ApplicationDbContext database, IReques
                     : Result.Failure<InquiryReceipt>(new Error("Reelmark.Conflict", "Mã gửi đã được sử dụng cho một yêu cầu khác."));
             }
 
-            if (inquiry.Need is not ("products" or "distribution" or "market-development" or "chain-operations" or "other"))
+            if (inquiry.Need is not ("products" or "franchise" or "distribution" or "market-development" or "chain-operations" or "other"))
             {
                 var partnerJson = await database.ReelmarkContents.AsNoTracking().Select(row => row.PartnersJson).SingleOrDefaultAsync(cancellationToken);
                 if (partnerJson is null || JsonSerializer.Deserialize<PartnerContent[]>(partnerJson, ContentJson)?.Any(partner => partner.Key == inquiry.Need) != true)

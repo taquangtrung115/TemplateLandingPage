@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useCatalog } from "../components/CatalogProvider.jsx";
-import { Badge, Callout, ProductGrid } from "../components/Shared.jsx";
+import { Callout, ProductGrid } from "../components/Shared.jsx";
 import Icon from "../components/Icon.jsx";
 import { routes } from "../utilities/routes.js";
 import { catalogQuery, filterProducts, paginate } from "../utilities/core.js";
@@ -9,7 +9,7 @@ import { usePageMeta } from "../hooks/usePageMeta.js";
 
 const ProductsPage = () => {
   // #region State and derived catalogue
-  usePageMeta("Mỗi món ngon, một niềm vui");
+  usePageMeta("Danh mục sản phẩm");
   const { products, loading, error } = useCatalog();
   const [params, setParams] = useSearchParams();
   const [limit, setLimit] = useState(12);
@@ -44,22 +44,8 @@ const ProductsPage = () => {
     <>
       <section className="page-intro">
         <div data-enter>
-          <Badge heart>Một thực đơn, nhiều niềm vui</Badge>
-          <h1>
-            Mỗi món ngon,
-            <br />
-            <span className="display-accent">một niềm vui.</span>
-          </h1>
-          <p>
-            Từ viên giòn dai, dimsum đến chả giò vàng ruộm.
-            <br />
-            Chọn món bạn thích, để Tân Việt Sin góp vị cho bữa ăn.
-          </p>
-        </div>
-        <div className="handnote" aria-hidden="true" data-enter>
-          Hôm nay,
-          <br />
-          nhà mình ăn gì? ↙
+          <h1>Danh mục sản phẩm</h1>
+          <p>Tìm theo tên, mã hoặc nhóm sản phẩm để xem quy cách và thông tin chi tiết.</p>
         </div>
       </section>
       <section aria-label="Danh mục sản phẩm">
@@ -171,10 +157,8 @@ const ProductsPage = () => {
           </div>
         )}
       </section>
-      <Callout label="Nhờ TVS tư vấn" to={routes.contact}>
-        Bạn lên thực đơn.
-        <br />
-        TVS cùng bạn chọn món.
+      <Callout label="Liên hệ TVS" to={routes.contact}>
+        Cần thêm thông tin về sản phẩm?
       </Callout>
     </>
   );

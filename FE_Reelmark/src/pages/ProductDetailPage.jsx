@@ -84,7 +84,7 @@ const ProductDetailPage = () => {
         <div className="product-copy" data-enter>
           <Badge>{product.categoryName}</Badge>
           <h1>{product.name}</h1>
-          <p>{product.description}</p>
+          {product.description && <p>{product.description}</p>}
           <dl className="product-facts">
             <div>
               <dt>Quy cách</dt>
@@ -103,44 +103,15 @@ const ProductDetailPage = () => {
           <p className="product-fineprint">
             Liên hệ TVS để được tư vấn quy cách, giá và nơi mua phù hợp.
           </p>
-          <div className="handnote" aria-hidden="true">
-            Món này,
-            <br />
-            phải thử mới biết! ↖
-          </div>
         </div>
-      </section>
-      <section
-        className="detail-tabs"
-        aria-label="Thông tin sản phẩm"
-        data-reveal
-      >
-        <details open>
-          <summary>Thành phần</summary>
-          <p className="detail-content">Vui lòng tham khảo thông tin thành phần trên bao bì sản phẩm.</p>
-        </details>
-        <details>
-          <summary>Gợi ý chế biến</summary>
-          <p className="detail-content">Chế biến theo hướng dẫn ghi trên bao bì sản phẩm.</p>
-        </details>
-        <details>
-          <summary>Bảo quản &amp; lưu ý</summary>
-          <p className="detail-content">
-            Kiểm tra nhiệt độ bảo quản, ngày sản xuất, hạn dùng và hướng dẫn sử
-            dụng trên bao bì. Thành phần và quy cách có thể thay đổi theo phiên
-            bản sản phẩm; ưu tiên thông tin trên nhãn của sản phẩm bạn đang sử
-            dụng. Không dùng khi mẫn cảm với thành phần sản phẩm.
-          </p>
-        </details>
       </section>
       <section className="section">
         <div className="section-head" data-reveal>
           <div>
-            <h2>Thêm món, thêm vui.</h2>
-            <p>Biết đâu, món yêu thích tiếp theo đang ở đây.</p>
+            <h2>Sản phẩm liên quan</h2>
           </div>
           <Link className="text-link" to={routes.products}>
-            Tất cả món ngon <Icon name="arrow" />
+            Xem danh mục <Icon name="arrow" />
           </Link>
         </div>
         <ProductGrid products={related} />

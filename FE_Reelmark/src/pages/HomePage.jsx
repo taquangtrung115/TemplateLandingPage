@@ -27,11 +27,8 @@ const HomePage = () => {
                 <span>trọn yêu thương.</span>
               </h1>
               <p className="subline">
-                <span>Từ bò viên, cá viên đến chả giò và dimsum,</span>{" "}
-                <span>
-                  Tân Việt Sin mang món ngon tiện lợi đến từng bữa ăn.
-                </span>{" "}
-                <span>Để mỗi lần quây quần, thêm một lần ngon.</span>
+                <span>Xem danh mục sản phẩm Tân Việt Sin</span>{" "}
+                <span>và tìm hiểu nhượng quyền TVS Fast Food.</span>
               </p>
             </div>
             <svg
@@ -67,20 +64,20 @@ const HomePage = () => {
             <div className="hero-action">
               <div className="cta-ring">
                 <Link className="pill pill--green" to={routes.products}>
-                  Khám phá món ngon
+                  Xem danh mục sản phẩm
                   <Icon name="arrow" />
                 </Link>
               </div>
               <Link className="partner-link" to={routes.partners}>
-                Bạn muốn phân phối thực phẩm? Kết nối cùng TVS ↗
+                Tìm hiểu nhượng quyền TVS Fast Food ↗
               </Link>
             </div>
           </main>
           <footer className="footer">
-            <span>Tân Việt Sin Foods · Người bạn đồng hành của mọi nhà</span>
+            <span>Tân Việt Sin Foods</span>
             <div className="footer-links">
-              <Link to={routes.about}>Câu chuyện TVS</Link>
-              <Link to={routes.contact}>Kết nối cùng chúng tôi ↗</Link>
+              <Link to={routes.about}>Về TVS</Link>
+              <Link to={routes.contact}>Liên hệ ↗</Link>
             </div>
           </footer>
         </div>

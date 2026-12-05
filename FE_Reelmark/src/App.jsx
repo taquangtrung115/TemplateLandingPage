@@ -1,13 +1,11 @@
 import { useLayoutEffect, useRef } from "react";
-import { Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import Header from "./components/Header.jsx";
 import Footer from "./components/Footer.jsx";
 import HomePage from "./pages/HomePage.jsx";
 import AboutPage from "./pages/AboutPage.jsx";
 import ProductsPage from "./pages/ProductsPage.jsx";
 import ProductDetailPage from "./pages/ProductDetailPage.jsx";
-import RecipesPage from "./pages/RecipesPage.jsx";
-import RecipeDetailPage from "./pages/RecipeDetailPage.jsx";
 import PartnersPage from "./pages/PartnersPage.jsx";
 import ContactPage from "./pages/ContactPage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
@@ -33,8 +31,7 @@ const App = () => {
         path={`${routes.products}/:slug`}
         element={<ProductDetailPage />}
       />
-      <Route path={routes.recipes} element={<RecipesPage />} />
-      <Route path={`${routes.recipes}/:slug`} element={<RecipeDetailPage />} />
+      <Route path={routes.legacyRecipes} element={<Navigate to={routes.products} replace />} />
       <Route path={routes.partners} element={<PartnersPage />} />
       <Route path={routes.contact} element={<ContactPage />} />
       <Route path={routes.admin} element={<AdminInquiriesPage />} />

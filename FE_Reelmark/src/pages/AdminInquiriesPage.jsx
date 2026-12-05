@@ -7,7 +7,13 @@ import AdminContentEditor from "../components/AdminContentEditor.jsx";
 import { useContent } from "../components/ContentProvider.jsx";
 
 const formatTime = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" });
-const purposeLabels = new Map(purposes);
+const purposeLabels = new Map([
+  ...purposes,
+  ["distribution", "Hợp tác phân phối thực phẩm"],
+  ["market-development", "Phát triển thị trường"],
+  ["chain-operations", "Vận hành chuỗi"],
+  ["other", "Nội dung khác"],
+]);
 function storedToken(key, value) {
   try {
     if (value === undefined) return sessionStorage.getItem(key) || "";

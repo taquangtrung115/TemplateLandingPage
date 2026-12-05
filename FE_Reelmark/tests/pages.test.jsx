@@ -18,17 +18,13 @@ const show = (route) =>
       <CatalogContext.Provider value={catalog}><ContentContext.Provider value={editorial}><App /></ContentContext.Provider></CatalogContext.Provider>
     </MemoryRouter>,
   );
-const allowed = /^\/(?:about|products|recipes|partners|contact)(?:\/|\?|$)/;
+const allowed = /^\/(?:about|products|partners|contact)(?:\/|\?|$)/;
 
-const pageRoutes = [...publicRoutes, ...editorial.recipes.map(recipe => routes.recipe(recipe.slug))];
-
-test("retains six site routes and three seeded article routes", () => {
-  expect(pageRoutes).toHaveLength(9);
-  expect(new Set(pageRoutes).size).toBe(9);
-  for (const route of publicRoutes) expect(route === "/" || allowed.test(route)).toBe(true);
+test("exposes only the public product and franchise website routes", () => {
+  expect(publicRoutes).toEqual(["/", "/about", "/products", "/partners", "/contact"]);
 });
 
-for (const route of [...pageRoutes, "/this-page-does-not-exist"]) {
+for (const route of [...publicRoutes, "/this-page-does-not-exist"]) {
   test(`React page renders local images and English links: ${route}`, () => {
     const { container } = show(route);
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
@@ -40,7 +36,7 @@ for (const route of [...pageRoutes, "/this-page-does-not-exist"]) {
     for (const image of container.querySelectorAll("img")) {
       expect(image.alt).not.toBe("");
       if (image.getAttribute("src").startsWith("https://example.test/quoting/")) continue;
-      expect(image.getAttribute("src")).toMatch(/^\/assets\/images\//);
+      expect(image.getAttribute("src")).toBe("/assets/images/brand/tvs-logo.png");
       expect(
         fs.existsSync(path.join(root, "public", image.getAttribute("src"))),
       ).toBe(true);

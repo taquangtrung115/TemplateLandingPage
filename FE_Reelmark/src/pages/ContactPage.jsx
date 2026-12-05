@@ -1,40 +1,23 @@
 import { useSearchParams } from "react-router-dom";
 import { useCatalog } from "../components/CatalogProvider.jsx";
-import { useContent } from "../components/ContentProvider.jsx";
 import ContactForm from "../components/ContactForm.jsx";
-import { Badge } from "../components/Shared.jsx";
 import Icon from "../components/Icon.jsx";
 import { inquiryContext } from "../utilities/core.js";
 import { usePageMeta } from "../hooks/usePageMeta.js";
 
 const ContactPage = () => {
-  usePageMeta("Một lời chào, nhiều kết nối");
+  usePageMeta("Liên hệ TVS");
   const [params] = useSearchParams();
   const { products } = useCatalog();
-  const { partners } = useContent();
   const context = inquiryContext(
     params,
     products.map((product) => product.slug),
-    partners.map(partner => partner.key),
   );
   return (
     <section className="contact-layout">
       <div className="contact-info" data-enter>
-        <Badge heart>Chúng tôi đang lắng nghe</Badge>
-        <h1>
-          Một lời chào.
-          <br />
-          <span className="display-accent">Nhiều kết nối.</span>
-        </h1>
-        <p>
-          Bạn muốn hỏi về một món ngon, tìm nơi mua hay trao đổi cơ hội hợp tác?
-          Kể TVS nghe nhé.
-        </p>
-        <div className="handnote" aria-hidden="true">
-          Chuyện gì cũng bắt đầu
-          <br />
-          từ một lời chào.
-        </div>
+        <h1>Liên hệ TVS</h1>
+        <p>Gửi câu hỏi về sản phẩm hoặc tìm hiểu mô hình nhượng quyền TVS Fast Food.</p>
         <div className="contact-lines">
           <div className="contact-line">
             <Icon name="phone" />
@@ -53,7 +36,7 @@ const ContactPage = () => {
           <div className="contact-line">
             <Icon name="phone" />
             <div>
-              <small>Hợp tác cùng TVS Fast Food</small>
+              <small>Tư vấn nhượng quyền TVS Fast Food</small>
               <a href="tel:0903090090">0903 090 090</a>
               <br />
               <a className="secondary-email" href="mailto:bod@tvsfastfood.com">
@@ -76,10 +59,6 @@ const ContactPage = () => {
       </div>
       <div data-enter>
         <ContactForm context={context} />
-        <p className="form-note contact-faq">
-          Bạn cần trao đổi trực tiếp? Gọi hotline ở bên cạnh để kết nối với đúng
-          bộ phận.
-        </p>
       </div>
     </section>
   );

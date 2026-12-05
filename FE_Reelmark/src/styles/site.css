@@ -728,43 +728,6 @@ p {
 .product-fineprint {
   font-size: 11px !important;
 }
-.detail-tabs {
-  max-width: 840px;
-  margin: 72px auto 0;
-}
-details {
-  border-bottom: 1px solid var(--color-border);
-}
-details summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  cursor: pointer;
-  list-style: none;
-  padding: 24px 0;
-  gap: 18px;
-  font-family: var(--font-display);
-  font-size: 22px;
-}
-details summary::-webkit-details-marker {
-  display: none;
-}
-details summary::after {
-  content: "+";
-  color: var(--color-accent);
-  font-family: var(--font-body);
-  font-size: 24px;
-  font-weight: 400;
-}
-details[open] summary::after {
-  content: "−";
-}
-details .detail-content {
-  padding: 0 32px 25px 0;
-  font-size: 14px;
-  line-height: 1.8;
-  color: var(--color-muted);
-}
 .photo-dialog {
   width: min(800px, calc(100% - 32px));
   padding: 40px 20px 20px;
@@ -805,100 +768,26 @@ details .detail-content {
 }
 /* #endregion */
 
-/* #region About and partnership */
-.story-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-  align-items: center;
-  gap: 64px;
-  padding-top: 55px;
-}
-.story-copy h1 {
-  margin: 22px 0;
-  font-size: clamp(46px, 5.1vw, 72px);
-}
-.story-copy > p {
-  max-width: 475px;
-  font-size: 16px;
-}
-.story-copy > .pill {
+/* #region Franchise and shared callouts */
+.intro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
   margin-top: 28px;
 }
-.story-visual {
-  position: relative;
-  padding: 18px 12px 50px 28px;
+.franchise-details {
+  max-width: 740px;
+  padding: clamp(24px, 5vw, 48px);
+  margin: 0 0 72px;
+  border-radius: var(--radius-card);
+  background: var(--color-mint-soft);
 }
-.story-image {
-  width: 100%;
-  aspect-ratio: 0.93;
-  object-fit: cover;
-  border-radius: 220px 220px 32px 32px;
-  transform: rotate(3deg);
+.franchise-details h2 {
+  font-size: clamp(26px, 3vw, 36px);
 }
-.story-small {
-  position: absolute;
-  width: 44%;
-  aspect-ratio: 1;
-  object-fit: cover;
-  border: 7px solid var(--color-paper);
-  border-radius: 50%;
-  bottom: 0;
-  left: -32px;
-}
-.story-visual .handnote {
-  position: absolute;
-  right: -10px;
-  bottom: 5px;
-  font-size: 30px;
-}
-.story-statement {
-  margin: 90px auto 0;
-  max-width: 870px;
-  text-align: center;
-}
-.story-statement h2 {
-  font-size: clamp(32px, 3.4vw, 48px);
-  line-height: 1.2;
-}
-.story-statement p {
-  margin: 24px auto 0;
-  max-width: 600px;
-}
-.values-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.1fr);
-  gap: 100px;
-  align-items: center;
-}
-.values-visual {
-  border-radius: 28px;
-  overflow: clip;
-  aspect-ratio: 0.92;
-}
-.values-visual img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.values-list {
-  margin-top: 28px;
-}
-.values-title {
-  margin-top: 20px;
-}
-.value-item {
-  padding: 25px 0;
-  border-bottom: 1px solid var(--color-border);
-}
-.value-item:first-child {
-  padding-top: 4px;
-}
-.value-item h3 {
-  font-size: 24px;
-  margin-bottom: 10px;
-}
-.value-item p {
-  font-size: 14px;
+.franchise-details p {
+  margin-top: 16px;
+  font-size: 15px;
 }
 .quote-block {
   background: var(--color-mint);
@@ -916,103 +805,9 @@ details .detail-content {
 .quote-block > a {
   flex: none;
 }
-.partner-hero {
-  text-align: center;
-  padding: 55px 0 0;
-}
-.partner-hero h1 {
-  margin-top: 22px;
-}
-.partner-hero > p {
-  max-width: 650px;
-  margin: 24px auto 0;
-  font-size: 17px;
-}
-.partner-ribbon {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 22px;
-  height: 330px;
-  margin-top: 32px;
-}
-.partner-ribbon figure {
-  width: 225px;
-  height: 260px;
-  margin: 0;
-  overflow: clip;
-  border-radius: 100px 100px 22px 22px;
-}
-.partner-ribbon figure:nth-child(1) {
-  transform: rotate(-9deg) translateY(15px);
-}
-.partner-ribbon figure:nth-child(2) {
-  transform: translateY(-4px);
-  width: 260px;
-  height: 290px;
-  border-radius: 28px;
-}
-.partner-ribbon figure:nth-child(3) {
-  transform: rotate(9deg) translateY(15px);
-}
-.partner-ribbon img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.partner-ribbon .handnote {
-  position: absolute;
-  right: 10px;
-  top: 40px;
-  text-align: left;
-  font-size: 29px;
-}
-.partner-selector {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 0 0 36px;
-}
-.partner-selector button {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-pill);
-  min-height: 48px;
-  padding: 0 24px;
-  background: transparent;
-  font-size: 14px;
-}
-.partner-selector button[aria-selected="true"] {
-  background: var(--color-accent);
-  color: var(--color-white);
-  border-color: var(--color-accent);
-}
-.partner-panel {
-  display: grid;
-  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1fr);
-  gap: 60px;
-  align-items: center;
-  border-radius: 32px;
-  padding: 48px;
-  background: var(--color-mint-soft);
-}
-.partner-panel > img {
-  width: 100%;
-  aspect-ratio: 1.1;
-  object-fit: cover;
-  border-radius: 22px;
-}
-.partner-panel h2 {
-  font-size: 44px;
-}
-.partner-panel p {
-  margin: 20px 0;
-  font-size: 15px;
-}
 .check-list {
   padding: 0;
-  margin: 20px 0 30px;
+  margin: 20px 0 0;
   list-style: none;
   display: grid;
   gap: 15px;
@@ -1026,190 +821,10 @@ details .detail-content {
 }
 .check-list svg {
   width: 18px;
+  flex: none;
   height: 18px;
   color: var(--color-accent);
   margin-top: 2px;
-}
-.steps-row {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 40px;
-  margin-top: 38px;
-}
-.step {
-  border-top: 1px solid var(--color-border);
-  padding-top: 22px;
-}
-.step-number {
-  display: block;
-  font-family: var(--font-note);
-  font-size: 35px;
-  color: var(--color-accent);
-  margin-bottom: 16px;
-}
-.step h3 {
-  font-size: 25px;
-  margin-bottom: 12px;
-}
-.step p {
-  font-size: 14px;
-}
-.faq {
-  max-width: 800px;
-  margin-inline: auto;
-}
-.faq > h2 {
-  margin-bottom: 25px;
-}
-.faq summary {
-  font-family: var(--font-body);
-  font-size: 16px;
-  line-height: 1.5;
-}
-/* #endregion */
-
-/* #region Magazine and article */
-.magazine-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr);
-  gap: 68px;
-  align-items: center;
-  margin-top: 55px;
-}
-.magazine-hero h1 {
-  margin: 23px 0;
-}
-.magazine-hero > div > p {
-  max-width: 450px;
-}
-.magazine-hero .handnote {
-  margin: 28px 0 0 90px;
-}
-.recipe-feature {
-  display: block;
-  position: relative;
-}
-.recipe-feature .recipe-image {
-  aspect-ratio: 1.18;
-  border-radius: 200px 200px 26px 26px;
-}
-.recipe-image {
-  position: relative;
-  overflow: clip;
-  background: var(--color-photo);
-  border-radius: 24px;
-  aspect-ratio: 1.4;
-}
-.recipe-image img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 700ms var(--ease-out);
-}
-.recipe-feature:hover img,
-.recipe-card:hover img {
-  transform: scale(1.045);
-}
-.recipe-feature .round-stamp {
-  position: absolute;
-  bottom: 23px;
-  left: -24px;
-}
-.round-stamp {
-  width: 110px;
-  height: 110px;
-  border-radius: 50%;
-  display: grid;
-  place-content: center;
-  text-align: center;
-  background: var(--color-accent);
-  color: var(--color-white);
-  font-family: var(--font-note);
-  font-size: 27px;
-  line-height: 1;
-  transform: rotate(-12deg);
-  border: 7px solid var(--color-paper);
-}
-.recipe-list {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 30px;
-}
-.recipe-card .recipe-meta {
-  margin: 20px 0 12px;
-  font-size: 11px;
-  color: var(--color-accent);
-}
-.recipe-card h3 {
-  font-size: 27px;
-  line-height: 1.2;
-}
-.recipe-card p {
-  margin: 14px 0;
-  font-size: 13px;
-}
-.recipe-card .text-link {
-  font-size: 12px;
-}
-.article-head {
-  max-width: 920px;
-  margin: 25px auto 38px;
-  text-align: center;
-}
-.article-head h1 {
-  font-size: clamp(39px, 5vw, 66px);
-  margin-top: 20px;
-}
-.article-head p {
-  margin: 24px auto 0;
-  max-width: 650px;
-  font-size: 16px;
-}
-.article-hero {
-  width: min(960px, 100%);
-  max-height: 560px;
-  object-fit: cover;
-  aspect-ratio: 1.85;
-  margin: auto;
-  border-radius: 30px;
-}
-.article-body {
-  max-width: 740px;
-  margin: 54px auto 0;
-}
-.article-body h2 {
-  font-size: 31px;
-  margin: 32px 0 16px;
-  line-height: 1.2;
-}
-.article-body p,
-.article-body li {
-  font-size: 15px;
-  line-height: 1.9;
-  color: var(--color-muted);
-}
-.article-body ul,
-.article-body ol {
-  padding-left: 22px;
-}
-.article-body li {
-  padding-left: 5px;
-  margin-bottom: 12px;
-}
-.article-note {
-  background: var(--color-mint-soft);
-  border-radius: 20px;
-  padding: 25px 28px;
-  margin-top: 32px;
-}
-.article-note p {
-  font-size: 13px;
-}
-.article-actions {
-  margin-top: 40px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
 }
 /* #endregion */
 
@@ -1360,9 +975,6 @@ details .detail-content {
 .content-fields { display: grid; gap: 1rem; border: 0; padding: 0; min-width: 0; }
 .content-fields .pill { justify-self: start; }
 .content-block { min-width: 0; border: 1px solid var(--color-border); border-radius: 12px; padding: 12px; }
-.contact-faq {
-  margin-top: 40px;
-}
 .site-footer {
   width: min(1200px, calc(100% - 80px));
   margin: 100px auto 0;
@@ -1443,17 +1055,6 @@ details .detail-content {
   opacity: 0;
   transform: translateY(22px);
 }
-.image-drift {
-  animation: image-drift 7s var(--ease-in-out) infinite alternate;
-}
-@keyframes image-drift {
-  from {
-    transform: translateY(0) rotate(-3deg);
-  }
-  to {
-    transform: translateY(-10px) rotate(-1deg);
-  }
-}
 @media (min-width: 1500px) {
   .site-header {
     padding-inline: 50px;
@@ -1475,9 +1076,6 @@ details .detail-content {
   }
   .product-detail {
     gap: 44px;
-  }
-  .story-hero {
-    gap: 38px;
   }
   .contact-layout {
     gap: 44px;
@@ -1503,41 +1101,14 @@ details .detail-content {
     bottom: 70px;
     font-size: 27px;
   }
-  .story-hero,
-  .values-layout,
   .contact-layout {
     gap: 36px;
-  }
-  .story-copy h1 {
-    font-size: 53px;
-  }
-  .story-copy > p {
-    font-size: 14px;
-  }
-  .story-small {
-    left: -14px;
-  }
-  .values-layout {
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
   }
   .quote-block {
     padding: 40px;
   }
   .quote-block h2 {
     font-size: 35px;
-  }
-  .partner-ribbon .handnote {
-    display: none;
-  }
-  .partner-panel {
-    gap: 35px;
-    padding: 32px;
-  }
-  .partner-panel h2 {
-    font-size: 36px;
-  }
-  .magazine-hero {
-    gap: 40px;
   }
   .contact-form {
     padding: 26px;
@@ -1618,39 +1189,8 @@ details .detail-content {
   .product-copy .handnote {
     display: none;
   }
-  .detail-tabs {
-    margin-top: 44px;
-  }
-  .story-hero,
-  .values-layout,
-  .magazine-hero,
-  .contact-layout,
-  .partner-panel {
+  .contact-layout {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .story-hero {
-    padding-top: 38px;
-  }
-  .story-copy h1 {
-    font-size: clamp(43px, 8vw, 60px);
-  }
-  .story-visual {
-    max-width: 500px;
-    width: 100%;
-    margin: auto;
-    padding: 14px 30px 44px;
-  }
-  .story-small {
-    left: 0;
-  }
-  .story-statement {
-    margin-top: 60px;
-  }
-  .story-statement p {
-    font-size: 14px;
-  }
-  .values-visual {
-    aspect-ratio: 1.3;
   }
   .quote-block {
     flex-direction: column;
@@ -1660,92 +1200,6 @@ details .detail-content {
   }
   .quote-block h2 {
     font-size: 35px;
-  }
-  .partner-hero {
-    padding-top: 38px;
-  }
-  .partner-hero h1 {
-    font-size: clamp(42px, 8.5vw, 64px);
-  }
-  .partner-hero p {
-    font-size: 14px;
-  }
-  .partner-ribbon {
-    gap: 12px;
-    height: 270px;
-  }
-  .partner-ribbon figure {
-    width: 29%;
-    height: 200px;
-  }
-  .partner-ribbon figure:nth-child(2) {
-    width: 34%;
-    height: 235px;
-  }
-  .partner-selector {
-    gap: 8px;
-  }
-  .partner-selector button {
-    padding: 0 16px;
-    font-size: 12px;
-  }
-  .partner-panel > img {
-    aspect-ratio: 1.5;
-  }
-  .steps-row {
-    gap: 24px;
-  }
-  .step h3 {
-    font-size: 22px;
-  }
-  .step p {
-    font-size: 12px;
-  }
-  .magazine-hero {
-    margin-top: 36px;
-    gap: 32px;
-  }
-  .magazine-hero h1 {
-    font-size: 60px;
-  }
-  .magazine-hero .handnote {
-    display: none;
-  }
-  .recipe-feature {
-    width: min(500px, 100%);
-    margin: auto;
-  }
-  .recipe-feature .recipe-image {
-    aspect-ratio: 1.3;
-    border-radius: 130px 130px 24px 24px;
-  }
-  .recipe-feature .round-stamp {
-    left: 0;
-  }
-  .recipe-list {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 38px;
-  }
-  .recipe-card {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 22px;
-    align-items: center;
-  }
-  .recipe-card .recipe-image {
-    aspect-ratio: 1;
-  }
-  .recipe-card .recipe-meta {
-    margin-top: 0;
-  }
-  .recipe-card h3 {
-    font-size: 24px;
-  }
-  .article-hero {
-    aspect-ratio: 1.4;
-  }
-  .article-body {
-    margin-top: 35px;
   }
   .contact-layout {
     padding-top: 35px;
@@ -1871,92 +1325,6 @@ details .detail-content {
   .quote-block .pill {
     font-size: 12px;
     padding-inline: 18px;
-  }
-  .values-list {
-    margin-top: 24px;
-  }
-  .value-item h3 {
-    font-size: 23px;
-  }
-  .partner-hero h1 {
-    font-size: 42px;
-  }
-  .partner-ribbon {
-    height: 220px;
-    margin-top: 20px;
-  }
-  .partner-ribbon figure {
-    height: 160px;
-  }
-  .partner-ribbon figure:nth-child(2) {
-    height: 195px;
-  }
-  .partner-selector {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .partner-panel {
-    padding: 22px;
-    border-radius: 24px;
-    gap: 28px;
-  }
-  .partner-panel h2 {
-    font-size: 32px;
-  }
-  .partner-panel p {
-    font-size: 13px;
-  }
-  .partner-panel .pill {
-    font-size: 12px;
-    padding-inline: 17px;
-  }
-  .steps-row {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 28px;
-  }
-  .step {
-    display: grid;
-    grid-template-columns: 40px minmax(0, 1fr);
-    column-gap: 15px;
-  }
-  .step-number {
-    grid-row: span 2;
-  }
-  .step p {
-    font-size: 13px;
-  }
-  .magazine-hero h1 {
-    font-size: 49px;
-  }
-  .magazine-hero p {
-    font-size: 14px;
-  }
-  .recipe-card {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
-  }
-  .recipe-card .recipe-image {
-    aspect-ratio: 1.5;
-  }
-  .recipe-card p {
-    font-size: 14px;
-  }
-  .article-head h1 {
-    font-size: 39px;
-  }
-  .article-head p {
-    font-size: 14px;
-  }
-  .article-body p,
-  .article-body li {
-    font-size: 14px;
-  }
-  .article-body h2 {
-    font-size: 28px;
-  }
-  .article-actions {
-    flex-direction: column;
-    align-items: stretch;
   }
   .contact-info h1 {
     font-size: 48px;

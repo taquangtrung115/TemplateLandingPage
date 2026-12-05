@@ -94,41 +94,34 @@ test("mobile menu opens, closes with Escape, and navigates to another React page
     "false",
   );
   await userEvent.click(screen.getByRole("button", { name: "Mở menu" }));
+  const mobileMenu = screen.getByRole("navigation", { name: "Điều hướng điện thoại" });
+  expect(within(mobileMenu).queryByRole("link", { name: "Món ngon mỗi ngày" })).not.toBeInTheDocument();
   await userEvent.click(
-    within(
-      screen.getByRole("navigation", { name: "Điều hướng điện thoại" }),
-    ).getByRole("link", { name: "Sản phẩm", exact: true }),
+    within(mobileMenu).getByRole("link", { name: "Sản phẩm", exact: true }),
   );
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-    "Mỗi món ngon,",
+    "Danh mục sản phẩm",
   );
 });
-test("partnership tabs support mouse and keyboard and preserve contact purpose", async () => {
-  show("/partners");
-  await userEvent.click(screen.getByRole("tab", { name: "Vận hành chuỗi" }));
-  expect(screen.getByRole("tabpanel")).toHaveAttribute(
-    "id",
-    "panel-chain-operations",
-  );
-  await userEvent.keyboard("{ArrowLeft}");
-  expect(
-    screen.getByRole("tab", { name: "Phát triển thị trường" }),
-  ).toHaveAttribute("aria-selected", "true");
+test("franchise page surfaces chain information and selects a franchise inquiry", async () => {
+  show("/partners?channel=distribution");
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Nhượng quyền TVS Fast Food");
+  expect(screen.getByText("Chia sẻ mô hình và định hướng kinh doanh.")).toBeInTheDocument();
+  expect(screen.queryByText("Nhà phân phối", { exact: true })).not.toBeInTheDocument();
   await userEvent.click(
-    screen.getByRole("link", { name: "Kết nối phát triển thị trường" }),
+    screen.getByRole("link", { name: "Nhận tư vấn nhượng quyền" }),
   );
   expect(screen.getByLabelText("Bạn quan tâm đến")).toHaveValue(
-    "market-development",
+    "franchise",
   );
+  expect(within(screen.getByLabelText("Bạn quan tâm đến")).getAllByRole("option")).toHaveLength(2);
 });
-test("recipe actions search the current product catalogue inside React", async () => {
-  show("/recipes/spring-roll-family-story");
-  await userEvent.click(
-    screen.getByRole("link", { name: "Chọn món cho bữa ăn này" }),
-  );
-  expect(screen.getByRole("searchbox")).toHaveValue("chả giò");
+test.each(["/recipes", "/recipes/spring-roll-family-story"])("%s redirects to the current product catalogue", (route) => {
+  show(route);
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Danh mục sản phẩm");
+  expect(screen.getByRole("searchbox")).toBeInTheDocument();
 });
-test("unknown product and recipe paths render a usable not-found page", () => {
+test("unknown product paths render a usable not-found page", () => {
   show("/products/missing");
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
     "Trang này chưa có món.",

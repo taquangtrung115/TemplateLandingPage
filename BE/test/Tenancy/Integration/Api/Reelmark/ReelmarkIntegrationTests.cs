@@ -51,6 +51,15 @@ public sealed class ReelmarkIntegrationTests(PostgresApiFixture fixture)
         firstInbox.StatusCode.Should().Be(HttpStatusCode.OK);
         var stored = (await ValueAsync(firstInbox)).GetProperty("items").EnumerateArray().Should().ContainSingle().Which;
         stored.GetProperty("productName").GetString().Should().Be("Sản phẩm workspace A");
+        var franchiseRequest = new { requestId = Guid.NewGuid(), name = "Khách nhượng quyền", email = "franchise@example.test", need = "franchise" };
+        using var franchise = await ApiTestJson.SendJsonAsync(guest, HttpMethod.Post, firstRoot + "/inquiries", franchiseRequest);
+        franchise.StatusCode.Should().Be(HttpStatusCode.Created);
+        var franchiseId = (await ValueAsync(franchise)).GetProperty("id").GetGuid();
+        using var franchiseInbox = await admin.GetAsync(firstRoot + "/admin/inquiries");
+        var storedFranchise = (await ValueAsync(franchiseInbox)).GetProperty("items").EnumerateArray()
+            .Should().ContainSingle(item => item.GetProperty("id").GetGuid() == franchiseId).Which;
+        storedFranchise.GetProperty("need").GetString().Should().Be("franchise");
+        storedFranchise.GetProperty("productId").ValueKind.Should().Be(JsonValueKind.Null);
         using var secondInbox = await admin.GetAsync(secondRoot + "/admin/inquiries");
         secondInbox.StatusCode.Should().Be(HttpStatusCode.OK);
         (await ValueAsync(secondInbox)).GetProperty("items").GetArrayLength().Should().Be(0);

@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { reelmarkService } from "../services/reelmark-service.js";
 
-const initial = { recipes: [], partners: [], loading: false, error: "" };
+const initial = { partners: [], loading: false, error: "" };
 export const ContentContext = createContext(initial);
 export const useContent = () => useContext(ContentContext);
 
@@ -11,7 +11,7 @@ export function ContentProvider({ children }) {
   useEffect(() => {
     const controller = new AbortController();
     reelmarkService.content(controller.signal).then(value => {
-      if (!controller.signal.aborted) setContent({ ...value, loading: false, error: "" });
+      if (!controller.signal.aborted) publishPreview(value);
     }).catch(() => {
       if (!controller.signal.aborted) setContent({ ...initial, error: "Chưa tải được nội dung. Vui lòng tải lại trang." });
     });
@@ -19,7 +19,7 @@ export function ContentProvider({ children }) {
   }, []);
 
   function publishPreview(value) {
-    setContent({ recipes: value.recipes, partners: value.partners, loading: false, error: "" });
+    setContent({ partners: value.partners, loading: false, error: "" });
   }
 
   return <ContentContext.Provider value={{ ...content, publishPreview }}>{children}</ContentContext.Provider>;

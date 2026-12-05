@@ -1,6 +1,6 @@
 # Reelmark · TVS Foods
 
-Source được nhập từ Reelmarkv2 tại commit `6a07a8f`. Các trang giới thiệu, bài viết, hợp tác và bố cục storefront dùng giao diện hiện có. Danh mục, nhóm, chi tiết và ảnh lấy từ sản phẩm đang hoạt động trong Quoting của cùng workspace. Trang chi tiết dùng ID sản phẩm để URL ổn định khi đổi tên hoặc mã. API công khai trả trường cần hiển thị và bỏ giá nội bộ.
+Source được nhập từ Reelmarkv2 tại commit `6a07a8f`. Website tập trung vào danh mục sản phẩm và tư vấn nhượng quyền TVS Fast Food. Danh mục, nhóm, chi tiết và ảnh mặc định lấy từ sản phẩm đang hoạt động trong Quoting của cùng workspace. Trang chi tiết dùng ID sản phẩm để URL ổn định khi đổi tên hoặc mã. Các URL bài viết cũ chuyển về danh mục. API công khai trả trường cần hiển thị và bỏ giá nội bộ.
 
 Form gửi bảy trường hiện có tới OnePortal. PostgreSQL lưu các yêu cầu mới tại `reelmark."Inquiries"`. Tên sản phẩm được lưu theo thời điểm gửi để lịch sử vẫn đọc được sau khi đổi tên hoặc gỡ sản phẩm. Quản trị viên của Reelmark xem yêu cầu tại `/t/<workspace>/admin`. Dữ liệu lịch sử trong Google Sheets vẫn nằm ở nguồn cũ.
 
@@ -11,6 +11,8 @@ Form gửi bảy trường hiện có tới OnePortal. PostgreSQL lưu các yêu
 3. Tại `FE_Reelmark`, chạy `npm ci`, `npm test` và `npm run dev`. Mở `http://127.0.0.1:5182/t/<workspace>/`. Trang quản trị ở `http://127.0.0.1:5182/t/<workspace>/admin`.
 
 Lần đầu bật Reelmark, OnePortal seed ba bài viết và ba mục hợp tác từ hai JSON gốc được đóng gói trong `BE/src/Persistence/Data/Reelmark`. Trang quản trị có các mục **Bài viết**, **Hợp tác**, **Ảnh sản phẩm** và **Yêu cầu**. Dùng **Ảnh từ Quoting** để kế thừa ảnh danh mục hoặc **Ảnh Reelmark tự thêm** và nhập URL ảnh để đặt riêng cho website. Mỗi workspace có nội dung và cấu hình ảnh riêng.
+
+Trang nhượng quyền hiển thị phần mô tả và danh sách nội dung từ mục **Vận hành chuỗi**. Form công khai cho khách chọn tư vấn sản phẩm hoặc tư vấn nhượng quyền. Các yêu cầu trước đây vẫn hiển thị theo chủ đề đã ghi nhận trong hộp thư quản trị.
 
 Vite mặc định chuyển request API tới Gateway ở `http://127.0.0.1:54612`. Có thể đặt `ONEPORTAL_API_PROXY_TARGET` cho Vite khi Gateway chạy ở cổng khác.
 

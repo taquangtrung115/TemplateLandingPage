@@ -15,13 +15,6 @@ export const ButtonLink = ({ children, to, variant = "green" }) => (
     <Icon name="arrow" />
   </Link>
 );
-export const HeadingLines = ({ lines }) =>
-  lines.map((line, index) => (
-    <Fragment key={line}>
-      {index > 0 && <br />}
-      {line}
-    </Fragment>
-  ));
 export const Breadcrumbs = ({ items }) => (
   <nav className="breadcrumb" aria-label="Đường dẫn">
     <Link to={routes.home}>Trang chủ</Link>

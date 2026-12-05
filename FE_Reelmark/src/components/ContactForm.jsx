@@ -2,14 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { purposes } from "../utilities/routes.js";
 import { reelmarkService } from "../services/reelmark-service.js";
 import { useCatalog } from "./CatalogProvider.jsx";
-import { useContent } from "./ContentProvider.jsx";
 import Icon from "./Icon.jsx";
 
 const ContactForm = ({ context }) => {
   // #region Form state and lifecycle
   const { products } = useCatalog();
-  const { partners } = useContent();
-  const options = [...purposes, ...partners.filter(partner => !purposes.some(([key]) => key === partner.key)).map(partner => [partner.key, partner.label])];
   const [need, setNeed] = useState(context.need);
   const [productId, setProductId] = useState(context.product);
   const [pending, setPending] = useState(false);
@@ -60,12 +57,11 @@ const ContactForm = ({ context }) => {
   // #endregion
 
   return <form className="contact-form" id="contact-form" onSubmit={submit} onChange={clearFeedback} onInvalid={() => setInvalid(true)}>
-    <h2>TVS có thể giúp gì cho bạn?</h2>
-    <p>Chia sẻ nhu cầu của bạn để TVS có thông tin tư vấn và kết nối.</p>
+    <h2>Gửi yêu cầu tư vấn</h2>
     <div className="field">
       <label htmlFor="contact-need">Bạn quan tâm đến</label>
       <select id="contact-need" name="need" value={need} disabled={pending} onChange={event => setNeed(event.target.value)}>
-        {options.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        {purposes.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
       </select>
     </div>
     <div className="field-row">
@@ -77,9 +73,9 @@ const ContactForm = ({ context }) => {
     <ContactInput name="company" label={<>Đơn vị / khu vực <span>(không bắt buộc)</span></>} maxLength={150} autoComplete="organization"
       placeholder="Ví dụ: Cửa hàng của bạn, TP. Hồ Chí Minh" readOnly={pending} />
     <div className="field">
-      <label htmlFor="contact-product">Món ngon bạn quan tâm</label>
+      <label htmlFor="contact-product">Sản phẩm bạn quan tâm</label>
       <select id="contact-product" name="productId" value={productId} disabled={pending} onChange={event => setProductId(event.target.value)}>
-        <option value="">Mong TVS gợi ý thêm</option>
+        <option value="">Chưa chọn sản phẩm</option>
         {products.map(product => <option key={product.id} value={product.id}>{product.name}</option>)}
       </select>
     </div>

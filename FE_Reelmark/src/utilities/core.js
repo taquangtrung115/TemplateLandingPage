@@ -1,3 +1,5 @@
+import { franchisePurpose, purposes } from "./routes.js";
+
 // #region Catalogue
 function normalizeSearch(text) {
   return String(text ?? "")
@@ -53,19 +55,14 @@ function catalogQuery(state) {
 // #endregion
 
 // #region Contact URL context
-const NEED_LABELS = Object.freeze({
-  products: "Tư vấn sản phẩm & nơi mua",
-  distribution: "Hợp tác phân phối thực phẩm",
-  "market-development": "Phát triển thị trường",
-  "chain-operations": "Vận hành chuỗi",
-  other: "Nội dung khác",
-});
+const legacyPartnerPurposes = new Set(["distribution", "market-development", "chain-operations"]);
 
-function inquiryContext(params, productSlugs, partnerKeys = []) {
-  const need = params.get("purpose");
+function inquiryContext(params, productSlugs) {
+  const requestedPurpose = params.get("purpose");
+  const need = legacyPartnerPurposes.has(requestedPurpose) ? franchisePurpose : requestedPurpose;
   const product = params.get("product");
   return {
-    need: Object.hasOwn(NEED_LABELS, need) || partnerKeys.includes(need) ? need : "products",
+    need: purposes.some(([key]) => key === need) ? need : "products",
     product: productSlugs.includes(product) ? product : "",
   };
 }

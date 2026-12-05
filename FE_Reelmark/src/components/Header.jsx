@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { navigation, routes } from "../utilities/routes.js";
+import { franchisePurpose, navigation, routes } from "../utilities/routes.js";
 import Icon from "./Icon.jsx";
 
 const Header = ({ home = false }) => {
@@ -69,9 +69,9 @@ const Header = ({ home = false }) => {
         </a>
         <Link
           className="pill pill--green"
-          to={routes.inquiry("", "distribution")}
+          to={routes.inquiry("", franchisePurpose)}
         >
-          Cùng hợp tác <Icon name="external" />
+          Tư vấn nhượng quyền <Icon name="external" />
         </Link>
         <button
           ref={buttonRef}

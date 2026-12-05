@@ -173,11 +173,16 @@ test("catalogue URLs omit missing properties and unsupported sorting", () => {
 test("draft context accepts a known product and need", () => {
   assert.deepEqual(
     core.inquiryContext(
-      new URLSearchParams("product=beef-balls&purpose=distribution"),
+      new URLSearchParams("product=beef-balls&purpose=franchise"),
       products.map((product) => product.slug),
     ),
-    { product: "beef-balls", need: "distribution" },
+    { product: "beef-balls", need: "franchise" },
   );
+});
+test("former partnership links use the franchise contact form", () => {
+  for (const purpose of ["distribution", "market-development", "chain-operations"]) {
+    assert.equal(core.inquiryContext(new URLSearchParams({ purpose }), []).need, "franchise");
+  }
 });
 test("draft context ignores unknown, missing and prototype keys", () => {
   for (const query of [
