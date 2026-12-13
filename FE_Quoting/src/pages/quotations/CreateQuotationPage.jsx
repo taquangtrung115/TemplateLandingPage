@@ -58,6 +58,7 @@ export default function CreateQuotationPage() {
   const [selectedCustomerId, setSelectedCustomerId] = useState('');
   const [isGenericCustomer, setIsGenericCustomer] = useState(true);
   const [selectedTemplateId, setSelectedTemplateId] = useState('');
+  const [revision, setRevision] = useState(0);
   const [savedTemplateVersion, setSavedTemplateVersion] = useState(null);
   const [issueDate, setIssueDate] = useState(new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10));
   const [validUntil, setValidUntil] = useState('');
@@ -89,6 +90,7 @@ export default function CreateQuotationPage() {
       setSelectedTemplateId(draft?.templateId || templateList?.[0]?.id || '');
       if (draft) {
         setSelectedCustomerId(draft.customerId || ''); setIsGenericCustomer(!draft.customerId);
+        setRevision(draft.revision ?? 0);
         setSavedTemplateVersion(draft.templateVersion); setIssueDate(draft.issueDate.slice(0, 10));
         setValidUntil(draft.validUntil?.slice(0, 10) || ''); setDiscountPercent(draft.discountPercent);
         setIncludeVat(draft.taxPercent > 0); setTaxPercent(draft.taxPercent || 10); setNotes(draft.notes || '');
@@ -194,7 +196,7 @@ export default function CreateQuotationPage() {
     setSubmitting(true); setErrorMessage('');
     try {
       if (isEditing) {
-        await quotationApi.updateQuotation(id, payload); navigate(`/quotations/${id}`);
+        await quotationApi.updateQuotation(id, { ...payload, expectedRevision: revision }); navigate(`/quotations/${id}`);
       } else {
         const createdId = await quotationApi.createQuotation(payload);
         if (!createdId || typeof createdId !== 'string') throw new Error('Máy chủ chưa trả về mã báo giá hợp lệ.');

@@ -70,10 +70,18 @@ public sealed class InteractionApi : IEndpoint
             var result = await sender.Send(command);
             return HandleResult(result, () => Results.Created($"/api/v1/guestbook/{result.Value}", result));
         })
+        .RequireRateLimiting("guestbook-write")
         .WithName("SubmitGuestbook")
         .Produces<Result<Guid>>(StatusCodes.Status201Created)
         .Produces<ValidationResult>(StatusCodes.Status400BadRequest)
         .Produces(StatusCodes.Status404NotFound);
+
+        guestbookGroup.MapPut("{customizationId:guid}/versions/{versionId:guid}/entries/{entryId:guid}/visibility", async (
+            Guid customizationId, Guid versionId, Guid entryId, GuestbookVisibilityInput input, ClaimsPrincipal user, ISender sender, CancellationToken ct) =>
+        {
+            var result = await sender.Send(new SetGuestbookVisibilityCommand(customizationId, versionId, entryId, input.Hidden, TryGetUserId(user), user.IsInRole("Admin")), ct);
+            return HandleResult(result, () => Results.Ok(result));
+        }).RequireAuthorization();
 
         guestbookGroup.MapGet("{customizationId:guid}", async (
             Guid customizationId,

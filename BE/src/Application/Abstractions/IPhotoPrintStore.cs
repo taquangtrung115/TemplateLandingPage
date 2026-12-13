@@ -11,6 +11,7 @@ using OnePortal.Contract.Abstractions.Shared;
 
 public interface IPhotoPrintStore
 {
+    Task RegisterUploadAsync(string fileName, int width, int height, CancellationToken ct);
     Task<bool> IsPublishedUploadAsync(string fileName, CancellationToken cancellationToken);
     Task<Result<object>> GetCategoriesAsync(bool includeInactive, CancellationToken cancellationToken);
     Task<Result<object>> SearchProductsAsync(PhotoCatalogFilter filter, CancellationToken cancellationToken);

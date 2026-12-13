@@ -10,6 +10,25 @@ using static OnePortal.Tests.VirtualFit.Integration.Fixtures.VirtualFitApiTestDa
 [Collection(PostgresApiCollection.Name)]
 public sealed class CheckoutIntegrationTests(PostgresApiFixture fixture)
 {
+    [Theory]
+    [InlineData("MoMo")]
+    [InlineData("BankVietQr")]
+    public async Task UnpaidPrepaidOrderCannotShip(string channel)
+    {
+        var (root, admin) = await InstallAsync(fixture);
+        using var owner = admin;
+        using var guest = fixture.CreateAnonymousClient();
+        var skuId = (await SkuAsync(root, guest)).GetProperty("id").GetGuid();
+        var order = await ValueAsync(await guest.PostAsJsonAsync(root + "/orders", Checkout(skuId, 1, channel, "0910000111")));
+        order = await SetStatusAsync(admin, root, order, "Confirmed");
+        order = await SetStatusAsync(admin, root, order, "Packing");
+        var before = await ReadStockAsync(admin, root, skuId);
+        using var response = await admin.PutAsJsonAsync($"{root}/orders/{order.GetProperty("id").GetGuid()}/status",
+            new { status = "Shipping", expectedRevision = order.GetProperty("revision").GetInt32() });
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal(before, await ReadStockAsync(admin, root, skuId));
+    }
+
     [Fact]
     public async Task Checkout_ConcurrentStockUpdates_Idempotency_AndCancelAfterShipping()
     {

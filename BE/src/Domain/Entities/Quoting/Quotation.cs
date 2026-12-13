@@ -41,6 +41,7 @@ public sealed class Quotation : AggregateRoot<Guid>, IAuditableEntity, ISoftDele
     public bool IsDeleted { get; set; }
     public DateTime? DeletedAtUtc { get; set; }
     public DateTime CreatedAtUtc { get; set; }
+    public int Revision { get; private set; }
     public DateTime? ModifiedAtUtc { get; set; }
 
     public IReadOnlyCollection<QuotationItem> Items => _items.AsReadOnly();
@@ -199,6 +200,7 @@ public sealed class Quotation : AggregateRoot<Guid>, IAuditableEntity, ISoftDele
         DiscountPercent = discountPercent;
         TaxPercent = taxPercent;
         Notes = notes?.Trim();
+        Revision++;
         ModifiedAtUtc = DateTime.UtcNow;
 
         RecalculateTotals();
@@ -265,6 +267,7 @@ public sealed class Quotation : AggregateRoot<Guid>, IAuditableEntity, ISoftDele
         var oldStatus = Status;
         if (oldStatus == normalizedStatus) return;
         Status = normalizedStatus;
+        Revision++;
         ModifiedAtUtc = DateTime.UtcNow;
 
         var desc = $"Chuyển trạng thái từ {oldStatus} sang {normalizedStatus}" +

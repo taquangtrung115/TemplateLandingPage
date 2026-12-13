@@ -46,7 +46,7 @@ public record QuotationDetailResponse(
     bool ShowDiscount = true,
     bool ShowQuantity = true,
     bool ShowSubTotal = true,
-    bool ShowGrandTotal = true);
+    bool ShowGrandTotal = true, int Revision = 0);
 
 public record QuotationItemResponse(
     Guid Id,

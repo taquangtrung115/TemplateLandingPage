@@ -14,12 +14,12 @@ import NotFoundPage from "./NotFoundPage.jsx";
 
 const ProductDetailPage = () => {
   const { slug } = useParams();
-  const { products, loading, error } = useCatalog();
+  const { products, loading, error, retry } = useCatalog();
   const product = products.find((item) => item.slug === slug);
   const [imageIndex, setImageIndex] = useState(0);
   const dialogRef = useRef(null);
   usePageMeta(product?.name || "Không tìm thấy sản phẩm", product?.description);
-  if (loading || error) return <p role="status">{error || "Đang tải sản phẩm…"}</p>;
+  if (!product && (loading || error)) return <p role="status">{error || "Đang tải sản phẩm…"} {error && <button onClick={retry}>Thử lại</button>}</p>;
   if (!product) return <NotFoundPage />;
   const related = products
     .filter((item) => item.slug !== slug)

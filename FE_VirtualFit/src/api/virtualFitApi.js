@@ -34,7 +34,7 @@ export const inventoryApi = {
 export const orderApi = {
   validateCart: items => add('/cart/validate', { items }),
   checkout: data => add('/orders', data),
-  track: (orderCode, phone, signal) => get('/orders/track', { orderCode, phone }, signal),
+  track: (orderCode, phone, signal) => request('post', '/orders/track', { data: { orderCode, phone }, signal }),
   list: (params, signal) => get('/orders', params, signal),
   detail: (id, signal) => get('/orders/' + id, null, signal),
   setStatus: (id, data) => save('/orders/' + id + '/status', data),
@@ -42,7 +42,7 @@ export const orderApi = {
 };
 
 export const billApi = {
-  track: (params, signal) => get('/bills/track', params, signal),
+  track: (params, signal) => request('post', '/bills/track', { data: params, signal }),
   list: (params, signal) => get('/bills', params, signal),
   detail: (id, signal) => get('/bills/' + id, null, signal),
   issue: orderId => add('/bills/issue-from-order/' + orderId, null),

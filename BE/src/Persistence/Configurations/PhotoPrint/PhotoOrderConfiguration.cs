@@ -9,6 +9,8 @@ public sealed class PhotoOrderConfiguration : IEntityTypeConfiguration<PhotoOrde
     public void Configure(EntityTypeBuilder<PhotoOrder> builder)
     {
         builder.ToTable("Orders", "photo");
+        builder.HasIndex(entity => new { entity.TenantId, entity.CheckoutRequestId }).IsUnique();
+        builder.Property(entity => entity.CheckoutFingerprint).HasMaxLength(64);
         builder.HasIndex(entity => new { entity.TenantId, entity.OrderCode }).IsUnique();
         builder.HasIndex(entity => new { entity.TenantId, entity.Status, entity.CreatedAtUtc });
         builder.Property(entity => entity.Revision).IsConcurrencyToken();

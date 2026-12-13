@@ -64,7 +64,7 @@ export default function Operations() {
     <section className="ops-main" key={section}>
       <div className="ops-heading"><div><p className="eyebrow">Điều hành Travel</p><h1>{selected?.[1] || 'Không tìm thấy trang'}</h1></div></div>
       {['tours', 'guides', 'departures'].includes(section) && <AdminCatalog section={section} />}
-      {['bookings', 'payments', 'tickets'].includes(section) && <AdminQueue section={section} />}
+      {['bookings', 'payments', 'tickets'].includes(section) && <AdminQueue key={section} section={section} />}
       {section === 'schedule' && <AdminSchedule />}
       {section === 'dispatch' && <AdminDeparturesBoard />}
       {section === 'settings' && <AdminSettings />}

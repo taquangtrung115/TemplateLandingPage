@@ -10,7 +10,7 @@ import { usePageMeta } from "../hooks/usePageMeta.js";
 const ProductsPage = () => {
   // #region State and derived catalogue
   usePageMeta("Danh mục sản phẩm");
-  const { products, loading, error } = useCatalog();
+  const { products, loading, error, retry } = useCatalog();
   const [params, setParams] = useSearchParams();
   const [limit, setLimit] = useState(12);
   const query = params.get("q") || "";
@@ -122,6 +122,7 @@ const ProductsPage = () => {
               ? `Đang xem ${page.shown} / ${page.total} món ngon`
               : "Chưa tìm thấy món phù hợp")}
           </span>
+          {error && <button type="button" onClick={retry}>Thử lại</button>}
           {(query || category !== "all" || sort !== "default") && (
             <button type="button" onClick={clear}>
               Xóa bộ lọc

@@ -11,6 +11,8 @@ public sealed class ReelmarkInquiryConfiguration : IEntityTypeConfiguration<Reel
         builder.ToTable("Inquiries", "reelmark");
         builder.HasIndex(row => new { row.TenantId, row.RequestId }).IsUnique();
         builder.HasIndex(row => new { row.TenantId, row.CreatedAtUtc, row.Id });
+        builder.Property(row => row.Status).HasMaxLength(16).HasDefaultValue("New");
+        builder.Property(row => row.Revision).IsConcurrencyToken();
         builder.Property(row => row.Name).HasMaxLength(100);
         builder.Property(row => row.Email).HasMaxLength(150);
         builder.Property(row => row.Phone).HasMaxLength(20);

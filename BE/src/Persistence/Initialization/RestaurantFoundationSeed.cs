@@ -3,7 +3,7 @@ namespace OnePortal.Persistence.Initialization;
 using Microsoft.EntityFrameworkCore;
 using OnePortal.Domain.Entities.Restaurant;
 
-public sealed class RestaurantFoundationSeed : ITenantSeedStep
+public sealed class RestaurantFoundationSeed(bool includeSamples = false) : ITenantSeedStep
 {
     public string AppKey => "restaurant";
     public string Key => "restaurant-demo";
@@ -14,6 +14,11 @@ public sealed class RestaurantFoundationSeed : ITenantSeedStep
     {
         if (await context.RestaurantProfiles.AnyAsync(cancellationToken)) return;
 
+        if (!includeSamples)
+        {
+            context.RestaurantProfiles.Add(new RestaurantProfile { Name = tenantName });
+            return;
+        }
         context.RestaurantProfiles.Add(new RestaurantProfile { Name = "Bếp Than", Address = "TP. Hồ Chí Minh · Chi nhánh mẫu" });
         var categories = new[]
         {

@@ -9,5 +9,5 @@ public sealed class GetInquiriesQueryHandler(IReelmarkStore store) : IQueryHandl
     private readonly IReelmarkStore _store = store;
 
     public Task<Result<InquiryPage>> Handle(GetInquiriesQuery request, CancellationToken cancellationToken) =>
-        _store.GetInquiriesAsync(request.Page, cancellationToken);
+        _store.GetInquiriesAsync(request.Page, cancellationToken, request.Status);
 }

@@ -7,7 +7,7 @@ using Npgsql;
 using OnePortal.Application.Abstractions;
 using OnePortal.Contract.Abstractions.Shared;
 
-public sealed partial class PhotoPrintStore(ApplicationDbContext database, IRequestActor actor, ITenantContext scope) : IPhotoPrintStore
+public sealed partial class PhotoPrintStore(ApplicationDbContext database, IRequestActor actor, ITenantContext scope, IPhotoFileStorage storage) : IPhotoPrintStore
 {
     private readonly ApplicationDbContext _database = database;
     private readonly IRequestActor _actor = actor;

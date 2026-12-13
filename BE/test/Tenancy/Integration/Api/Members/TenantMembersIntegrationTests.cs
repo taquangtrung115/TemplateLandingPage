@@ -30,6 +30,19 @@ public sealed class TenantMembersIntegrationTests(PostgresApiFixture fixture)
         using var landing = await member.GetAsync(Root(tenant, "landing") + "/auth/me"); landing.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         using var duplicate = await ApiTestJson.SendJsonAsync(admin, HttpMethod.Post, Root(tenant, "quoting") + "/members", new { email, fullName = "Overwrite", password = "Replacement-123!", role = "User" }); duplicate.StatusCode.Should().Be(HttpStatusCode.Conflict);
         using var login = await ApiTestJson.SendJsonAsync(fixture.CreateAnonymousClient(), HttpMethod.Post, "/api/v1/auth/login", new { email, password = "Synthetic-password-123!" }); login.EnsureSuccessStatusCode();
+        using var reset = await ApiTestJson.SendJsonAsync(admin, HttpMethod.Put,
+            $"/api/v1/platform/tenants/{tenant.Id}/applications/quoting/members/{id}",
+            new { fullName = "Scoped Admin", newPassword = "New-synthetic-password-123!" });
+        reset.EnsureSuccessStatusCode();
+        using var expiredSession = await member.GetAsync(Root(tenant, "quoting") + "/members");
+        expiredSession.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        using var nextLogin = await ApiTestJson.SendJsonAsync(fixture.CreateAnonymousClient(), HttpMethod.Post, "/api/v1/auth/login",
+            new { email, password = "New-synthetic-password-123!" });
+        nextLogin.EnsureSuccessStatusCode();
+        using var freshSession = fixture.CreateAnonymousClient();
+        freshSession.DefaultRequestHeaders.Authorization = new("Bearer", (await ValueAsync(nextLogin)).GetProperty("token").GetString());
+        using var active = await freshSession.GetAsync(Root(tenant, "quoting") + "/members");
+        active.EnsureSuccessStatusCode();
         await fixture.WithTenantDatabaseAsync(tenant.Id, "quoting", async database => {
             var account = await database.Users.AsNoTracking().SingleAsync(user => user.Id == id); account.FullName.Should().Be("Scoped Admin"); account.Role.Should().Be("User"); account.IsPlatformAdmin.Should().BeFalse();
             (await database.TenantMemberships.CountAsync(membership => membership.UserId == id)).Should().Be(1); return true;

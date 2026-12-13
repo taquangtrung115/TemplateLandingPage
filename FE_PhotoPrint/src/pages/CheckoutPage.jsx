@@ -1,7 +1,7 @@
 import { CheckCircle2, CreditCard, ImageUp, Mail, MapPin, NotebookPen, Pencil, Phone, Search, Send, Truck, UserRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { UiverseButton, UiverseInput } from '@oneportal/uiverse-ui';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useCart } from '../contexts/CartContext';
 import { useContactConfig } from '../contexts/ContactConfigContext';
 import PageHeading from '../components/common/PageHeading';
@@ -16,6 +16,7 @@ import { paths, withQuery } from '../routes/paths';
 import { canUseVietQr, paymentStatuses } from '../utils/vietQr';
 
 export default function CheckoutPage() {
+  const attempt = useRef(null);
   const [delivery, setDelivery] = useState('Pickup');
   const [order, setOrder] = useState(null);
   const [phone, setPhone] = useState('');
@@ -35,13 +36,24 @@ export default function CheckoutPage() {
       if (!phone) throw new Error('Nhập số điện thoại hợp lệ.');
       if (!data.customerName.trim()) throw new Error('Nhập họ và tên.');
       if (delivery !== 'Pickup' && !data.deliveryAddress.trim()) throw new Error('Nhập địa chỉ giao ảnh.');
-      const result = await photoOrderApi.create({ ...data, customerPhone: phone, items: items.map(orderItemPayload) }, signal);
+      const payload = { ...data, customerPhone: phone, items: items.map(orderItemPayload) };
+      const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(payload)));
+      const key = 'photo-checkout:' + location.pathname + ':' + Array.from(new Uint8Array(hash)).join('-');
+      if (attempt.current?.key !== key) {
+        let id;
+        try { id = sessionStorage.getItem(key); } catch { /* Storage may be disabled. */ }
+        attempt.current = { key, id: id || crypto.randomUUID() };
+        try { sessionStorage.setItem(key, attempt.current.id); } catch { /* Keep the in-memory key. */ }
+      }
+      const result = await photoOrderApi.create({ ...payload, checkoutRequestId: attempt.current.id }, signal);
       if (signal.aborted) return;
       if (!result?.orderCode) throw new Error('Máy chủ chưa trả về mã đơn.');
       setOrder(result);
       setPhone(phone);
       setPaymentOpen(data.paymentMethod === 'VietQr' && result.canPayVietQr);
       cart.removeOrdered(items);
+      attempt.current = null;
+      try { sessionStorage.removeItem(key); } catch { /* No persisted key. */ }
     });
   }
 

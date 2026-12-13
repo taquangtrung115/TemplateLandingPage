@@ -121,6 +121,15 @@ public sealed class QuotingFullFlowIntegrationTests(PostgresApiFixture fixture)
         ApiTestJson.StringValue(detailBody.RootElement, "value", "status").Should().Be("Draft");
         ApiTestJson.StringValue(detailBody.RootElement, "value", "customerName").Should().Be("Đại Lý Ăn Vặt Hà Nội");
 
+        var edit = new { quotationPayload.customerId, quotationPayload.issueDate, quotationPayload.validUntil,
+            quotationPayload.discountPercent, quotationPayload.taxPercent, quotationPayload.notes, quotationPayload.items,
+            expectedRevision = ApiTestJson.IntValue(detailBody.RootElement, "value", "revision") };
+        var editPath = $"/api/v1/quoting/quotations/{quotationId}";
+        using var savedEdit = await ApiTestJson.SendJsonAsync(client, HttpMethod.Put, editPath, edit);
+        savedEdit.EnsureSuccessStatusCode();
+        using var staleEdit = await ApiTestJson.SendJsonAsync(client, HttpMethod.Put, editPath, edit);
+        staleEdit.StatusCode.Should().Be(HttpStatusCode.Conflict);
+
         // 6. Xem Preview HTML Báo Giá
         using var previewRes = await client.GetAsync($"/api/v1/quoting/quotations/{quotationId}/preview");
         previewRes.StatusCode.Should().Be(HttpStatusCode.OK);

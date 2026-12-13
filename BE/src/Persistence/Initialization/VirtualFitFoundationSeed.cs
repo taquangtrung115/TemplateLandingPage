@@ -8,7 +8,7 @@ using OnePortal.Domain.Abstractions;
 using OnePortal.Domain.Entities.VirtualFit;
 using OnePortal.Persistence.Repositories.VirtualFit;
 
-public sealed class VirtualFitFoundationSeed : ITenantSeedStep
+public sealed class VirtualFitFoundationSeed(bool includeSamples = false) : ITenantSeedStep
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private static readonly DateTime DemoDate = new(2026, 11, 28, 2, 0, 0, DateTimeKind.Utc);
@@ -21,6 +21,12 @@ public sealed class VirtualFitFoundationSeed : ITenantSeedStep
 
     public async Task ApplyAsync(ApplicationDbContext context, string tenantName, CancellationToken cancellationToken)
     {
+        if (!includeSamples)
+        {
+            if (!await context.VfitStorePaymentConfigs.AnyAsync(cancellationToken))
+                context.VfitStorePaymentConfigs.Add(Own(context, new VfitStorePaymentConfig { StoreName = tenantName, UpdatedAtUtc = DateTime.UtcNow }));
+            return;
+        }
         if (!await context.VfitStorePaymentConfigs.AsNoTracking().AnyAsync(cancellationToken))
             context.VfitStorePaymentConfigs.Add(Own(context, new VfitStorePaymentConfig
             {

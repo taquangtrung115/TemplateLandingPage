@@ -126,7 +126,7 @@ public sealed partial class VirtualFitStore
 
     private static void UpdateBillPayment(VfitBill bill, VfitOrder order)
     {
-        var paidAmount = order.PaymentStatus == "Paid" ? order.GrandTotal : 0;
+        var paidAmount = order.PaymentStatus is "Paid" or "RefundPending" ? order.GrandTotal : 0;
         if (bill.PaymentStatus == order.PaymentStatus && bill.PaidAmount == paidAmount) return;
         bill.PaymentStatus = order.PaymentStatus;
         bill.PaidAmount = paidAmount;

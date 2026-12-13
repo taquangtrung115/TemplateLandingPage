@@ -15,6 +15,8 @@ function OrderEditor({ id, close, saved }) {
   const action = useAction();
   const [latest, setLatest] = useState(null);
   const order = latest || result.data;
+  const needsPayment = order && ['Packing', 'Shipping'].includes(order.orderStatus)
+    && order.paymentMethod !== 'Cod' && order.paymentStatus !== 'Paid';
   return <Modal title="Chi tiết đơn hàng" onClose={close} locked={action.busy} wide>
     <RequestState result={result}>
       {order && <div className="stack">
@@ -22,6 +24,19 @@ function OrderEditor({ id, close, saved }) {
           {order.shippingAddress && <p>{order.shippingAddress}</p>}{order.notes && <p>Ghi chú khách · {order.notes}</p>}
           {order.isDemo && <p className="notice">Đơn mẫu</p>}</div>
         <OrderSummary order={order} />
+        {order.refundReference && <p>Mã hoàn tiền · {order.refundReference}</p>}
+        {order.paymentStatus === 'RefundPending' && <form className="stack" onSubmit={event => {
+          event.preventDefault();
+          const note = new FormData(event.currentTarget).get('reference');
+          void action.run(async () => {
+            setLatest(await orderApi.setStatus(id, { status: 'Refunded', note, expectedRevision: order.revision }));
+            saved();
+          });
+        }}>
+          <Field label="Mã giao dịch hoàn tiền"><input name="reference" maxLength={100} required /></Field>
+          <label><input type="checkbox" required /> Đã hoàn đủ {money(order.grandTotal)} ngoài hệ thống</label>
+          <button className="button primary" disabled={action.busy}>Ghi nhận đã hoàn tiền</button>
+        </form>}
         {transitions[order.orderStatus] && <form className="stack" key={order.revision} onSubmit={event => {
           event.preventDefault();
           const form = new FormData(event.currentTarget);
@@ -31,9 +46,12 @@ function OrderEditor({ id, close, saved }) {
             saved();
           });
         }}>
+          {needsPayment && <p className="notice">Cần xác minh đã nhận đủ tiền trước khi giao hàng.</p>}
           <div className="form-grid">
-            <Field label="Chuyển trạng thái"><select name="status"><option value={transitions[order.orderStatus]}>{orderStates[transitions[order.orderStatus]]}</option>
-              <option value="Cancelled">Hủy đơn</option></select></Field>
+            <Field label="Chuyển trạng thái"><select name="status" required defaultValue={needsPayment ? '' : transitions[order.orderStatus]}>
+              {needsPayment && <option value="" disabled>Chờ xác minh thanh toán</option>}
+              <option disabled={needsPayment} value={transitions[order.orderStatus]}>{orderStates[transitions[order.orderStatus]]}</option>
+              <option disabled={order.paymentStatus === 'PendingVerify'} value="Cancelled">Hủy đơn</option></select></Field>
             <Field label="Đơn vị vận chuyển"><select name="carrier" defaultValue={order.shippingCarrier}>
               {deliveries[order.deliveryMethod]?.carriers.map(carrier => <option key={carrier}>{carrier}</option>)}
             </select></Field>

@@ -33,8 +33,10 @@ public sealed class ReelmarkApi : IEndpoint
             Respond(await sender.Send(request, cancellationToken), context, StatusCodes.Status201Created))
             .AllowAnonymous().RequireRateLimiting(ContactRatePolicy);
 
-        group.MapGet("/admin/inquiries", async (int? page, ISender sender, HttpContext context, CancellationToken cancellationToken) =>
-            Respond(await sender.Send(new GetInquiriesQuery(page ?? 1), cancellationToken), context))
+        group.MapPut("/admin/inquiries/{id:guid}", async (Guid id, SetInquiryStatusCommand request, ISender sender, HttpContext context, CancellationToken ct) =>
+            Respond(await sender.Send(request with { Id = id }, ct), context)).RequireAuthorization(AuthorizationPolicies.AdminOnly);
+        group.MapGet("/admin/inquiries", async (int? page, string? status, ISender sender, HttpContext context, CancellationToken cancellationToken) =>
+            Respond(await sender.Send(new GetInquiriesQuery(page ?? 1, status), cancellationToken), context))
             .RequireAuthorization(AuthorizationPolicies.AdminOnly);
     }
 

@@ -19,5 +19,9 @@ public sealed class TravelBooking : TenantEntity<Guid>
     public string Status { get; set; } = TravelStates.Held;
     public DateTime CreatedAtUtc { get; set; }
     public DateTime ExpiresAtUtc { get; set; }
+    public string? CancellationReason { get; set; }
+    public Guid? CancelledBy { get; set; }
+    public DateTime? CancelledAtUtc { get; set; }
+    public long CancellationFee { get; set; }
     public string SnapshotJson { get; set; } = "{}";
 }

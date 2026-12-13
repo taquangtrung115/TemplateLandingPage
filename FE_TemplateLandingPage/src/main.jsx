@@ -1,3 +1,4 @@
+import '../../packages/portal-ready.js';
 import { workspaceBasename } from './utils/tenantScope';
 import React from 'react';
 import ReactDOM from 'react-dom/client';

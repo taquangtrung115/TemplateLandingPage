@@ -12,6 +12,7 @@ public sealed class QuotationConfiguration : IEntityTypeConfiguration<Quotation>
         builder.ToTable(TableNames.Quotations, TableNames.QuotingSchema);
 
         builder.HasKey(q => q.Id);
+        builder.Property(q => q.Revision).IsConcurrencyToken();
         builder.Property(q => q.Id).ValueGeneratedNever();
 
         builder.Property(q => q.QuotationNumber)

@@ -164,7 +164,7 @@ builder.Services.AddRateLimiter(options =>
             Window = TimeSpan.FromMinutes(1),
             QueueLimit = 0,
         }));
-    foreach (var (policy, permitLimit) in new[] { (RestaurantGuestApi.WriteRatePolicy, 25), (ReelmarkApi.ContactRatePolicy, 10), ("virtualfit-payment", 20), ("virtualfit-checkout", 20), ("virtualfit-track", 30) })
+    foreach (var (policy, permitLimit) in new[] { (RestaurantGuestApi.WriteRatePolicy, 25), (ReelmarkApi.ContactRatePolicy, 10), ("virtualfit-payment", 20), ("virtualfit-checkout", 20), ("virtualfit-track", 30), ("guestbook-write", 15) })
         options.AddPolicy(policy, context => RateLimitPartition.GetFixedWindowLimiter(
             (context.Connection.RemoteIpAddress?.ToString(), (context.Items[TenantRoutingMiddleware.SelectionKey] as ValueTuple<string, string>?)?.Item1),
             _ => new FixedWindowRateLimiterOptions { PermitLimit = permitLimit, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
@@ -188,6 +188,7 @@ builder.Services.AddApplication();
 builder.Services.AddPersistence(builder.Configuration);
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddPresentation();
+builder.Services.AddHostedService<OnePortal.API.VirtualFitHoldWorker>();
 
 var app = builder.Build();
 // Validate key material after host/test configuration is complete and before accepting traffic.

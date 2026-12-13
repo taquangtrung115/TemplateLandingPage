@@ -143,6 +143,7 @@ public sealed partial class TenantStore
                 await ForTenant(database.TravelSettings, tenantId).ExecuteDeleteAsync(cancellationToken);
                 break;
             case "photoprint":
+                await ForTenant(database.PhotoUploads, tenantId).ExecuteDeleteAsync(cancellationToken);
                 await ForTenant(database.PhotoPaymentTransactions, tenantId).ExecuteDeleteAsync(cancellationToken);
                 await ForTenant(database.PhotoOrderItems, tenantId).ExecuteDeleteAsync(cancellationToken);
                 await ForTenant(database.PhotoOrders, tenantId).ExecuteDeleteAsync(cancellationToken);

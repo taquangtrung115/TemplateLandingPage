@@ -37,7 +37,7 @@ services:
     name: oneportal-gateway
     runtime: docker
     dockerfilePath: ./BE/src/Gateway/Dockerfile
-    healthCheckPath: /health/live
+    healthCheckPath: /health/ready
     envVars:
       - key: Jwt__PublicKeyPem
         sync: false

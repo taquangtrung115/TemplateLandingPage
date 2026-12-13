@@ -41,6 +41,9 @@ public sealed class UpdateQuotationCommandHandler : ICommandHandler<UpdateQuotat
             return Result.Failure(QuotationErrors.CannotEditNonDraft);
         }
 
+        if (request.ExpectedRevision != quotation.Revision)
+            return Result.Failure(QuotationErrors.Stale);
+
         QuotingCustomer? customer = null;
         if (request.CustomerId.HasValue)
         {

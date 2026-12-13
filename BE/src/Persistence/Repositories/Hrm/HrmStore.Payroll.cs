@@ -85,14 +85,14 @@ public sealed partial class HrmStore
         var dependents = await database.HrmEmployeeDependents.AsNoTracking().Where(row => Enumerable.Contains(ids, row.EmployeeId) && row.IsApprovedForTax
             && row.EffectiveFrom <= attendance.EndDate && (row.EffectiveTo == null || row.EffectiveTo >= attendance.StartDate))
             .GroupBy(row => row.EmployeeId).ToDictionaryAsync(group => group.Key, group => group.Count(), ct);
-        var holidays = (await database.HrmHolidays.AsNoTracking().Where(row => row.HolidayDate >= attendance.StartDate && row.HolidayDate <= attendance.EndDate)
+        var holidays = (await database.HrmHolidays.AsNoTracking().Where(row => row.HolidayDate >= attendance.StartDate && row.HolidayDate <= attendance.EndDate.AddDays(1))
             .Select(row => row.HolidayDate).ToListAsync(ct)).ToHashSet();
         var overtime = (await database.HrmRequests.AsNoTracking().Where(row => Enumerable.Contains(ids, row.EmployeeId) && row.Kind == "Overtime"
             && row.Status == "Approved" && row.StartDate >= attendance.StartDate && row.StartDate <= attendance.EndDate)
-            .Select(row => new { row.EmployeeId, row.StartDate, row.StartTime, row.EndTime }).ToListAsync(ct)).ToLookup(row => row.EmployeeId);
+            .Select(row => new { row.EmployeeId, row.StartDate, row.EndDate, row.StartTime, row.EndTime }).ToListAsync(ct)).ToLookup(row => row.EmployeeId);
         var shifts = (await (from row in database.HrmShiftAssignments.AsNoTracking()
                              join definition in database.HrmShiftDefinitions.AsNoTracking() on row.ShiftId equals definition.Id
-                             where Enumerable.Contains(ids, row.EmployeeId) && row.WorkDate >= attendance.StartDate && row.WorkDate <= attendance.EndDate
+                             where Enumerable.Contains(ids, row.EmployeeId) && row.WorkDate >= attendance.StartDate && row.WorkDate <= attendance.EndDate.AddDays(1)
                              select new { row.EmployeeId, row.WorkDate, definition.StartTime, definition.EndTime, definition.BreakMinutes }).ToListAsync(ct))
             .ToLookup(row => row.EmployeeId);
         var welfare = (await database.HrmRequests.AsNoTracking().Where(row => Enumerable.Contains(ids, row.EmployeeId)
@@ -119,13 +119,18 @@ public sealed partial class HrmStore
             var overtimeRows = overtime[employee.Id].ToArray();
             if (overtimeRows.Any(entry => !entry.StartTime.HasValue || !entry.EndTime.HasValue))
                 return Conflict<Guid>($"Nhân viên {employee.EmployeeCode} có giờ tăng ca chưa hợp lệ.");
-            var dailyHours = scheduled.Values.Select(entry => ((decimal)(entry.EndTime - entry.StartTime).TotalMinutes - entry.BreakMinutes) / 60m).Distinct().ToArray();
+            var dailyHours = scheduled.Values.Where(entry => entry.WorkDate <= attendance.EndDate).Select(entry => ((decimal)(entry.EndTime - entry.StartTime).TotalMinutes - entry.BreakMinutes) / 60m).Distinct().ToArray();
             if (row.Sheet.OvertimeHours > 0 && dailyHours.Length != 1)
                 return Conflict<Guid>($"Nhân viên {employee.EmployeeCode} có ca nhiều độ dài và cần đối soát đơn giá tăng ca.");
+            if (overtimeRows.Any(entry => entry.EndDate != entry.StartDate.AddDays(entry.EndTime < entry.StartTime ? 1 : 0)
+                || entry.StartTime == entry.EndTime))
+                return Conflict<Guid>($"Kiểm tra ngày và giờ tăng ca của {employee.EmployeeCode}.");
             var weighted = overtimeRows.Sum(entry => HrmPayrollCalculator.WeightedOvertimeHours(entry.StartTime!.Value, entry.EndTime!.Value,
-                holidays.Contains(entry.StartDate), !scheduled.ContainsKey(entry.StartDate), overtimeRows.Any(earlier =>
-                    earlier.StartDate == entry.StartDate && earlier.StartTime < new TimeOnly(22, 0) && earlier.EndTime > new TimeOnly(6, 0)
-                    && entry.EndTime > new TimeOnly(22, 0))));
+                holidays.Contains(entry.StartDate), !scheduled.ContainsKey(entry.StartDate),
+                overtimeRows.Any(day => day.StartDate == entry.StartDate && day.StartTime < new TimeOnly(22, 0)
+                    && (day.EndDate > day.StartDate || day.EndTime > new TimeOnly(6, 0))
+                    && (entry.EndDate > entry.StartDate || entry.EndTime > new TimeOnly(22, 0))),
+                holidays.Contains(entry.EndDate), !scheduled.ContainsKey(entry.EndDate)));
             var salary = addendum?.BaseSalary ?? contract.BaseSalary;
             var insuranceSalary = row.InsuranceStatus is "Participating" or "Suspended"
                 ? addendum?.InsuranceSalary ?? contract.InsuranceSalary : 0;
@@ -136,7 +141,7 @@ public sealed partial class HrmStore
                 row.InsuranceRegion, dependents.GetValueOrDefault(employee.Id), contract.TaxMethod, row.Sheet.UnpaidDays,
                 row.Sheet.OvertimeHours, 1), weighted, dailyHours.Length == 1 ? dailyHours[0] : 8, taxableWelfare, exemptWelfare,
                 insuranceSuspended: row.InsuranceStatus == "Suspended");
-            if (estimate.Net < 0) return Conflict<Guid>($"Nhân viên {employee.EmployeeCode} có lương thực nhận âm cần đối soát.");
+            if (estimate.OvertimePay < 0 || estimate.Net < 0) return Conflict<Guid>($"Nhân viên {employee.EmployeeCode} có lương thực nhận âm cần đối soát.");
 
             if (!slips.Remove(employee.Id, out var slip))
             {
@@ -185,7 +190,7 @@ public sealed partial class HrmStore
                     return Conflict<bool>("Chỉ duyệt kỳ lương sau khi kỳ công đã chốt.");
                 var slips = database.HrmPayslips.Where(slip => slip.PeriodId == row.Id);
                 if (!await slips.AnyAsync(ct) || await slips.AnyAsync(slip =>
-                    database.HrmEmployees.Any(employee => employee.Id == slip.EmployeeId && employee.IsDemo), ct))
+                    slip.OvertimePay < 0 || database.HrmEmployees.Any(employee => employee.Id == slip.EmployeeId && employee.IsDemo), ct))
                     return Conflict<bool>("Kỳ lương cần có phiếu lương nghiệp vụ và không chứa phiếu lương demo.");
                 row.Status = "Approved";
                 row.ApprovedAtUtc = Now;
@@ -194,7 +199,7 @@ public sealed partial class HrmStore
             case ("Approved", "mark-paid"):
                 if (!await database.HrmAttendancePeriods.AnyAsync(period => period.Id == row.AttendancePeriodId && period.Status == "Locked", ct)
                     || await database.HrmPayslips.AnyAsync(slip => slip.PeriodId == row.Id &&
-                        database.HrmEmployees.Any(employee => employee.Id == slip.EmployeeId && employee.IsDemo), ct))
+                        (slip.OvertimePay < 0 || database.HrmEmployees.Any(employee => employee.Id == slip.EmployeeId && employee.IsDemo)), ct))
                     return Conflict<bool>("Không thể ghi nhận đã chi cho kỳ công chưa chốt hoặc kỳ lương demo.");
                 row.Status = "Paid";
                 break;

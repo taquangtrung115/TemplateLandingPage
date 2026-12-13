@@ -80,6 +80,18 @@ export const WishesSection = React.memo(function WishesSection({
 
   if ((isPreview && wishes?.enabled === false) || (!isPreview && wishes?.enabled !== true)) return null;
 
+  const moderate = async entry => {
+    setGuestbookSubmitting(true);
+    try {
+      await interactionApi.setGuestbookVisibility(customizationId, customizationVersionId, entry.id, !entry.isHidden);
+      setRefreshKey(value => value + 1);
+    } catch {
+      setGuestbookError('Không cập nhật được lời chúc. Vui lòng thử lại.');
+    } finally {
+      setGuestbookSubmitting(false);
+    }
+  };
+
   const handleGuestbookSubmit = async (e) => {
     e.preventDefault();
     if (guestbookSubmitting || !canInteract) return;
@@ -203,6 +215,9 @@ export const WishesSection = React.memo(function WishesSection({
                     </span>
                   </div>
                   <p className="text-xs text-gray-600 leading-relaxed italic">“{entry.message}”</p>
+                  {entry.id && <button type="button" className="text-xs underline" disabled={guestbookSubmitting} onClick={() => moderate(entry)}>
+                    {entry.isHidden ? 'Đã ẩn · Hiện lại' : 'Ẩn lời chúc'}
+                  </button>}
                 </div>
               ))}
             </div>

@@ -15,6 +15,27 @@ public sealed class PhotoFileStorage(HttpClient client, IConfiguration configura
     private readonly string _bucket = configuration["PhotoPrint:Storage:Bucket"] ?? "photoprint";
     private readonly string? _localPath = configuration["PhotoPrint:Storage:LocalPath"];
 
+    public (int Width, int Height)? Inspect(Stream content)
+    {
+        // Read the encoded header without allocating the uncompressed bitmap.
+        using var stream = new SkiaSharp.SKManagedStream(content, false);
+        using var codec = SkiaSharp.SKCodec.Create(stream);
+        if (codec is null || codec.Info.Width is < 1 or > 50000 || codec.Info.Height is < 1 or > 50000) return null;
+        return (int)codec.EncodedOrigin >= 5
+            ? (codec.Info.Height, codec.Info.Width) : (codec.Info.Width, codec.Info.Height);
+    }
+
+    public async Task<bool> ExistsAsync(Guid tenantId, string fileName, CancellationToken cancellationToken)
+    {
+        if (UseLocalStorage()) return File.Exists(LocalPath(tenantId, fileName));
+        using var request = CreateRequest(HttpMethod.Get, tenantId, fileName);
+        request.Headers.Range = new RangeHeaderValue(0, 0);
+        using var response = await _client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        if (await IsMissingObjectAsync(response, cancellationToken)) return false;
+        response.EnsureSuccessStatusCode();
+        return true;
+    }
+
     public async Task SaveAsync(Guid tenantId, string fileName, string contentType, Stream content, long length, CancellationToken cancellationToken)
     {
         if (UseLocalStorage())

@@ -63,7 +63,10 @@ export const reelmarkService = {
   products: (page, signal) => request(`/products?page=${page}`, { signal }),
   sendInquiry: (data, signal) => request("/inquiries", { data, signal }),
   login: (data, signal) => request("/auth/login", { data, signal }),
-  inquiries: (page, token, signal) => request(`/admin/inquiries?page=${page}`, { signal, token }),
+  inquiries: (page, token, signal, status = "") => request(`/admin/inquiries?page=${page}${status ? "&status=" + encodeURIComponent(status) : ""}`, { signal, token }),
+  setInquiryStatus: (item, status, token) => request(`/admin/inquiries/${item.id}`, {
+    method: "PUT", token, data: { status, expectedRevision: item.revision },
+  }),
   content: signal => request("/content", { signal }),
   adminContent: (token, signal) => request("/admin/content", { signal, token }),
   saveContent: (data, token, signal) => request("/admin/content", { data, token, signal, method: "PUT" }),

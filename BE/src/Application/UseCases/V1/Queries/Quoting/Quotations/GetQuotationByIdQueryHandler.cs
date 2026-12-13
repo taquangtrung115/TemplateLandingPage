@@ -84,7 +84,7 @@ public sealed class GetQuotationByIdQueryHandler : IQueryHandler<GetQuotationByI
             quotation.ModifiedAtUtc,
             items,
             histories,
-            files, quotation.ShowDiscount, quotation.ShowQuantity, quotation.ShowSubTotal, quotation.ShowGrandTotal);
+            files, quotation.ShowDiscount, quotation.ShowQuantity, quotation.ShowSubTotal, quotation.ShowGrandTotal, quotation.Revision);
 
         return Result.Success(response);
     }

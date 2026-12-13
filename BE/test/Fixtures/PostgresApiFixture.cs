@@ -264,6 +264,7 @@ public sealed class PostgresApiFixture : IAsyncLifetime
                     ["Jwt:Issuer"] = Issuer,
                     ["Jwt:Audience"] = Audience,
                     ["SeedData:Enabled"] = "false",
+                    ["SeedData:SampleOperations"] = "true",
                     ["Travel:Merchants:krung-travel:FrontendOrigin"] = "https://travel.integration.test",
                     ["Travel:Merchants:krung-travel:GatewayOrigin"] = "https://gateway.integration.test",
                     ["Travel:Merchants:krung-travel:payos:ClientId"] = "synthetic-client",

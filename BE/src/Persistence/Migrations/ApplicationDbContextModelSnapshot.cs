@@ -1909,10 +1909,19 @@ namespace OnePortal.Persistence.Migrations
                     b.Property<Guid?>("CustomizationVersionId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("IsHidden")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Message")
                         .IsRequired()
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime?>("ModeratedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ModeratedBy")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("SenderName")
                         .IsRequired()
@@ -2289,6 +2298,13 @@ namespace OnePortal.Persistence.Migrations
                     b.Property<string>("AdminNote")
                         .HasColumnType("text");
 
+                    b.Property<string>("CheckoutFingerprint")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid?>("CheckoutRequestId")
+                        .HasColumnType("uuid");
+
                     b.Property<decimal>("ComboDiscountTotal")
                         .HasColumnType("numeric");
 
@@ -2387,6 +2403,9 @@ namespace OnePortal.Persistence.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "CheckoutRequestId")
+                        .IsUnique();
 
                     b.HasIndex("TenantId", "OrderCode")
                         .IsUnique();
@@ -2768,6 +2787,40 @@ namespace OnePortal.Persistence.Migrations
                     b.ToTable("SupportRequests", "photo");
                 });
 
+            modelBuilder.Entity("OnePortal.Domain.Entities.PhotoPrint.PhotoUpload", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(48)
+                        .HasColumnType("character varying(48)");
+
+                    b.Property<int>("HeightPx")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TenantId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("WidthPx")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "FileName")
+                        .IsUnique();
+
+                    b.ToTable("Uploads", "photo");
+                });
+
             modelBuilder.Entity("OnePortal.Domain.Entities.Products.Product", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2880,6 +2933,10 @@ namespace OnePortal.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
 
                     b.Property<bool>("ShowDiscount")
                         .HasColumnType("boolean");
@@ -3533,6 +3590,9 @@ namespace OnePortal.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("AssigneeId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Company")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -3576,9 +3636,23 @@ namespace OnePortal.Persistence.Migrations
                     b.Property<Guid>("RequestId")
                         .HasColumnType("uuid");
 
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("New");
+
                     b.Property<Guid>("TenantId")
                         .IsConcurrencyToken()
                         .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
 
@@ -4423,6 +4497,18 @@ namespace OnePortal.Persistence.Migrations
                     b.Property<long>("Amount")
                         .HasColumnType("bigint");
 
+                    b.Property<long>("CancellationFee")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("CancellationReason")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("CancelledAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CancelledBy")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasColumnType("text");
@@ -4628,6 +4714,9 @@ namespace OnePortal.Persistence.Migrations
 
                     b.Property<string>("Reference")
                         .HasColumnType("text");
+
+                    b.Property<long>("RefundedAmount")
+                        .HasColumnType("bigint");
 
                     b.Property<string>("ReviewNote")
                         .HasColumnType("text");
@@ -4926,6 +5015,9 @@ namespace OnePortal.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
+
+                    b.Property<int>("SessionVersion")
+                        .HasColumnType("integer");
 
                     b.HasKey("Id");
 
@@ -5282,6 +5374,9 @@ namespace OnePortal.Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<DateTime?>("HoldUntilUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<bool>("IsDemo")
                         .HasColumnType("boolean");
 
@@ -5307,6 +5402,16 @@ namespace OnePortal.Persistence.Migrations
                     b.Property<string>("PaymentStatus")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<string>("RefundReference")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime?>("RefundedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("RefundedBy")
+                        .HasColumnType("uuid");
 
                     b.Property<int>("Revision")
                         .IsConcurrencyToken()
@@ -5337,9 +5442,12 @@ namespace OnePortal.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("TenantId", "CheckoutRequestId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("IX_Orders_TenantId_CheckoutRequestId1");
 
                     b.HasIndex("TenantId", "CreatedAtUtc");
+
+                    b.HasIndex("TenantId", "HoldUntilUtc");
 
                     b.HasIndex("TenantId", "OrderCode")
                         .IsUnique()
@@ -6659,6 +6767,15 @@ namespace OnePortal.Persistence.Migrations
                 });
 
             modelBuilder.Entity("OnePortal.Domain.Entities.PhotoPrint.PhotoSupportRequest", b =>
+                {
+                    b.HasOne("OnePortal.Domain.Entities.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("OnePortal.Domain.Entities.PhotoPrint.PhotoUpload", b =>
                 {
                     b.HasOne("OnePortal.Domain.Entities.Tenancy.Tenant", null)
                         .WithMany()

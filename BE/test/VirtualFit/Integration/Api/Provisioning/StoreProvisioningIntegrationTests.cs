@@ -32,14 +32,14 @@ public sealed class StoreProvisioningIntegrationTests(PostgresApiFixture fixture
 
         var receipts = await ValueAsync(await admin.GetAsync(root + "/inventory/receipts"));
         Assert.Equal("Completed", receipts.GetProperty("items")[0].GetProperty("status").GetString());
-        var bill = await ValueAsync(await guest.GetAsync(root + "/bills/track?billNumber=HD-20261128-0001&phone=0900000001"));
+        var bill = await ValueAsync(await guest.PostAsJsonAsync(root + "/bills/track", new { billNumber = "HD-20261128-0001", phone = "0900000001" }));
         Assert.Equal("Paid", bill.GetProperty("paymentStatus").GetString());
         Assert.Equal(2, bill.GetProperty("details").GetArrayLength());
         Assert.Equal("MOMO-DEMO-0001", bill.GetProperty("payments")[0].GetProperty("providerTransId").GetString());
 
         using var denied = await guest.GetAsync(root + "/inventory/skus");
         Assert.Equal(HttpStatusCode.Unauthorized, denied.StatusCode);
-        using var wrongPhone = await guest.GetAsync(root + "/orders/track?orderCode=VF-20261128-0001&phone=0900000002");
+        using var wrongPhone = await guest.PostAsJsonAsync(root + "/orders/track", new { orderCode = "VF-20261128-0001", phone = "0900000002" });
         Assert.Equal(HttpStatusCode.NotFound, wrongPhone.StatusCode);
         using var wrongTenant = await guest.GetAsync("/t/landing-default/api/v1/virtualfit/categories");
         Assert.Equal(HttpStatusCode.NotFound, wrongTenant.StatusCode);

@@ -5,6 +5,7 @@ using OnePortal.Contract.Abstractions.Shared;
 
 public static class QuotationErrors
 {
+    public static readonly Error Stale = new("Quotation.Stale", "Báo giá đã thay đổi. Hãy mở bản mới trong tab khác để đối chiếu trước khi lưu.");
     public static readonly Error NotFound = new("Quotation.NotFound", "Báo giá không tồn tại trong hệ thống.");
     public static readonly Error FileNotFound = new("Quotation.FileNotFound", "Không tìm thấy tệp đã xuất của báo giá này.");
     public static readonly Error InvalidStatus = new("Quotation.InvalidStatus", "Trạng thái báo giá không hợp lệ.");
@@ -60,7 +61,7 @@ public record UpdateQuotationCommand(
     bool? ShowDiscount = null,
     bool? ShowQuantity = null,
     bool? ShowSubTotal = null,
-    bool? ShowGrandTotal = null) : ICommand;
+    bool? ShowGrandTotal = null, int ExpectedRevision = 0) : ICommand;
 
 public record ChangeQuotationStatusCommand(
     Guid Id,

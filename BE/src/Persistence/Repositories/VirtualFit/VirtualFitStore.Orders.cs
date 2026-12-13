@@ -131,6 +131,7 @@ public sealed partial class VirtualFitStore
                 DeliveryMethod = input.DeliveryMethod, ShippingCarrier = input.ShippingCarrier ?? DefaultCarrier(input.DeliveryMethod),
                 ShippingFee = input.DeliveryMethod == "StandardShipping" ? 25_000 : input.DeliveryMethod == "ExpressSameDay" ? 45_000 : 0,
                 PaymentMethod = input.PaymentMethod, Notes = Clean(input.Notes), CreatedAtUtc = now, CreatedByUserId = actor.UserId,
+                HoldUntilUtc = input.PaymentMethod == "Cod" ? null : now.AddMinutes(HoldMinutes),
                 IsDemo = config.IsDemo && input.PaymentMethod != "Cod",
             });
             foreach (var line in lines)
@@ -155,67 +156,93 @@ public sealed partial class VirtualFitStore
         }, cancellationToken, requireAdmin: false);
 
     public Task<Result<VfitOrderView>> SetOrderStatusAsync(Guid id, VfitOrderStatusInput input, CancellationToken cancellationToken) =>
-        WriteAsync<VfitOrderView>(async () =>
+        WriteAsync(() => ChangeStatusAsync(id, input, false, cancellationToken), cancellationToken);
+
+    public Task<Result<VfitOrderView>> ExpireHoldAsync(Guid id, int revision, CancellationToken cancellationToken) =>
+        WriteAsync(() => ChangeStatusAsync(id, new VfitOrderStatusInput("Cancelled", null, null,
+            "Đã hết thời gian giữ hàng. Nếu đã chuyển tiền, vui lòng liên hệ cửa hàng.", revision), true, cancellationToken),
+            cancellationToken, requireAdmin: false);
+
+    private async Task<Result<VfitOrderView>> ChangeStatusAsync(Guid id, VfitOrderStatusInput input, bool automatic, CancellationToken cancellationToken)
+    {
+        var row = await OrderDetails(database.VfitOrders).SingleOrDefaultAsync(order => order.Id == id, cancellationToken);
+        if (row is null) return Missing<VfitOrderView>();
+        if (automatic && (row.HoldUntilUtc is null || row.HoldUntilUtc > DateTime.UtcNow || row.PaymentMethod == "Cod"
+            || row.PaymentStatus is not ("Unpaid" or "Failed") || row.OrderStatus is not ("Pending" or "Confirmed" or "Packing")))
+            return Conflict<VfitOrderView>();
+        if (row.Revision != input.ExpectedRevision) return Conflict<VfitOrderView>();
+        if (input.Status == "Refunded")
         {
-            var row = await OrderDetails(database.VfitOrders).SingleOrDefaultAsync(order => order.Id == id, cancellationToken);
-            if (row is null) return Missing<VfitOrderView>();
-            if (row.Revision != input.ExpectedRevision) return Conflict<VfitOrderView>();
-            if (!CanTransition(row.OrderStatus, input.Status))
-                return Conflict<VfitOrderView>("Không thể chuyển sang trạng thái giao hàng này.");
-            var carrier = Clean(input.ShippingCarrier) ?? row.ShippingCarrier;
-            var tracking = Clean(input.TrackingNumber) ?? row.TrackingNumber;
-            if (!CarrierAllowed(row.DeliveryMethod, carrier) || !Fits(tracking, 80) || !Fits(input.Note, 500)
-                || input.Status == "Shipping" && row.DeliveryMethod == "StandardShipping" && tracking is null)
-                return Invalid<VfitOrderView>("Kiểm tra đơn vị giao hàng, mã vận đơn và ghi chú.");
-
-            var previous = row.OrderStatus;
-            var now = DateTime.UtcNow;
-            var bill = await FindIssuedBillAsync(id, cancellationToken);
-            if (input.Status is "Shipping" or "Cancelled")
-            {
-                var ids = row.Items.Select(item => item.VariantSkuId).ToArray();
-                var skus = await database.VfitProductVariantSkus.Where(sku => Enumerable.Contains(ids, sku.Id)).ToDictionaryAsync(sku => sku.Id, cancellationToken);
-                if (row.Items.Any(line => !skus.TryGetValue(line.VariantSkuId, out var sku) || previous != "Shipping" && sku.ReservedQty < line.Quantity))
-                    return Conflict<VfitOrderView>("Số lượng giữ kho không khớp với đơn hàng.");
-                foreach (var line in row.Items)
-                {
-                    var sku = skus[line.VariantSkuId];
-                    if (input.Status == "Shipping") Move(sku, -line.Quantity, -line.Quantity, "SaleOut", "Order", row.OrderCode, input.Note, now, actor.UserId);
-                    else if (previous == "Shipping") Move(sku, line.Quantity, 0, "CustomerReturn", "Order", row.OrderCode, input.Note, now, actor.UserId);
-                    else Move(sku, 0, -line.Quantity, "ReserveRelease", "Order", row.OrderCode, input.Note, now, actor.UserId);
-                }
-            }
-
-            row.OrderStatus = input.Status;
-            row.ShippingCarrier = carrier;
-            row.TrackingNumber = tracking;
-            row.AdminNote = Clean(input.Note);
+            if (row.OrderStatus != "Cancelled" || row.PaymentStatus != "RefundPending" || !Required(input.Note, 100))
+                return Conflict<VfitOrderView>("Cần đơn đã hủy, đang chờ hoàn tiền và mã giao dịch hoàn.");
+            row.PaymentStatus = "Refunded";
+            row.RefundReference = input.Note!.Trim();
+            row.RefundedAtUtc = DateTime.UtcNow;
+            row.RefundedBy = actor.UserId;
             row.Revision++;
-            var shipment = Own(Shipment(row, previous, input.Status, input.Note, "Cửa hàng", now));
-            row.ShipmentLogs.Add(shipment);
-            database.VfitOrderShipmentLogs.Add(shipment);
-            if (input.Status == "Delivered")
-            {
-                row.DeliveredAtUtc = now;
-                if (row.PaymentMethod == "Cod" && row.PaymentStatus != "Paid") MarkPaid(row, now);
-            }
-            if (input.Status == "Cancelled" && row.PaymentStatus == "PendingVerify")
-            {
-                var pending = await database.VfitPaymentTransactions.SingleOrDefaultAsync(item => item.OrderId == row.Id && item.Status == "PendingVerify", cancellationToken);
-                if (pending is not null) Reject(pending, "Đơn hàng đã hủy.", now);
-                row.PaymentStatus = "Failed";
-            }
+            foreach (var receipt in await database.VfitBills.Where(b => b.OrderId == row.Id && b.PaymentStatus == "RefundPending").ToListAsync(cancellationToken))
+                UpdateBillPayment(receipt, row);
+            return OrderView(row, null, true);
+        }
+        if (input.Status == "Cancelled" && row.PaymentStatus == "PendingVerify")
+            return Conflict<VfitOrderView>("Hãy đối soát giao dịch trước khi hủy đơn.");
+        if (!CanTransition(row.OrderStatus, input.Status))
+            return Conflict<VfitOrderView>("Không thể chuyển sang trạng thái giao hàng này.");
+        if (input.Status is "Shipping" or "Delivered" && row.PaymentMethod != "Cod" && row.PaymentStatus != "Paid")
+            return Conflict<VfitOrderView>("Cần xác minh đã nhận đủ tiền trước khi giao hàng.");
+        var carrier = Clean(input.ShippingCarrier) ?? row.ShippingCarrier;
+        var tracking = Clean(input.TrackingNumber) ?? row.TrackingNumber;
+        if (!CarrierAllowed(row.DeliveryMethod, carrier) || !Fits(tracking, 80) || !Fits(input.Note, 500)
+            || input.Status == "Shipping" && row.DeliveryMethod == "StandardShipping" && tracking is null)
+            return Invalid<VfitOrderView>("Kiểm tra đơn vị giao hàng, mã vận đơn và ghi chú.");
 
-            if (input.Status is "Confirmed" or "Delivered") bill = await EnsureBillAsync(row, bill, now, cancellationToken);
-            else if (input.Status == "Cancelled" && bill is not null)
+        var previous = row.OrderStatus;
+        var now = DateTime.UtcNow;
+        var bill = await FindIssuedBillAsync(id, cancellationToken);
+        if (input.Status is "Shipping" or "Cancelled")
+        {
+            var ids = row.Items.Select(item => item.VariantSkuId).ToArray();
+            var skus = await database.VfitProductVariantSkus.Where(sku => Enumerable.Contains(ids, sku.Id)).ToDictionaryAsync(sku => sku.Id, cancellationToken);
+            if (row.Items.Any(line => !skus.TryGetValue(line.VariantSkuId, out var sku) || previous != "Shipping" && sku.ReservedQty < line.Quantity))
+                return Conflict<VfitOrderView>("Số lượng giữ kho không khớp với đơn hàng.");
+            foreach (var line in row.Items)
             {
-                UpdateBillPayment(bill, row);
-                MarkBillVoided(bill, row.AdminNote ?? "Đơn hàng đã hủy.");
-                bill = null;
+                var sku = skus[line.VariantSkuId];
+                if (input.Status == "Shipping") Move(sku, -line.Quantity, -line.Quantity, "SaleOut", "Order", row.OrderCode, input.Note, now, actor.UserId);
+                else if (previous == "Shipping") Move(sku, line.Quantity, 0, "CustomerReturn", "Order", row.OrderCode, input.Note, now, actor.UserId);
+                else Move(sku, 0, -line.Quantity, "ReserveRelease", "Order", row.OrderCode, input.Note, now, actor.UserId);
             }
-            else if (bill is not null) UpdateBillPayment(bill, row);
-            return OrderView(row, bill?.BillNumber, true);
-        }, cancellationToken);
+        }
+
+        row.OrderStatus = input.Status;
+        row.ShippingCarrier = carrier;
+        row.TrackingNumber = tracking;
+        row.AdminNote = Clean(input.Note);
+        row.Revision++;
+        var shipment = Own(Shipment(row, previous, input.Status, input.Note, automatic ? "Hệ thống" : "Cửa hàng", now));
+        row.ShipmentLogs.Add(shipment);
+        database.VfitOrderShipmentLogs.Add(shipment);
+        if (input.Status == "Delivered")
+        {
+            row.DeliveredAtUtc = now;
+            if (row.PaymentMethod == "Cod" && row.PaymentStatus != "Paid") MarkPaid(row, now);
+        }
+        if (input.Status == "Cancelled")
+        {
+            if (!automatic) row.HoldUntilUtc = null;
+            if (row.PaymentStatus == "Paid") row.PaymentStatus = "RefundPending";
+        }
+
+        if (input.Status is "Confirmed" or "Delivered") bill = await EnsureBillAsync(row, bill, now, cancellationToken);
+        else if (input.Status == "Cancelled" && bill is not null)
+        {
+            UpdateBillPayment(bill, row);
+            MarkBillVoided(bill, row.AdminNote ?? "Đơn hàng đã hủy.");
+            bill = null;
+        }
+        else if (bill is not null) UpdateBillPayment(bill, row);
+        return OrderView(row, bill?.BillNumber, true);
+    }
     #endregion
 
     #region Order rules and mappings
@@ -250,6 +277,7 @@ public sealed partial class VirtualFitStore
 
     private static void MarkPaid(VfitOrder row, DateTime now)
     {
+        row.HoldUntilUtc = null;
         row.PaymentStatus = "Paid";
         row.PaidAtUtc = now;
     }
@@ -259,7 +287,8 @@ public sealed partial class VirtualFitStore
         "MoMo" => row.OrderCode + " MOMO", "BankVietQr" => row.OrderCode + " BANK", _ => null,
     };
 
-    private static bool CanConfirm(VfitOrder row) => row.OrderStatus != "Cancelled" && row.PaymentMethod != "Cod" && row.PaymentStatus is "Unpaid" or "Failed";
+    private static bool CanConfirm(VfitOrder row) => (row.OrderStatus != "Cancelled" || row.HoldUntilUtc.HasValue)
+        && row.PaymentMethod != "Cod" && row.PaymentStatus is "Unpaid" or "Failed";
 
     private static VfitOrderView OrderView(VfitOrder row, string? billNumber, bool admin) => new(row.Id, row.OrderCode, row.CustomerName, row.CustomerPhone,
         row.CustomerEmail, row.ShippingAddress, row.DeliveryMethod, row.ShippingCarrier, row.TrackingNumber, row.ShippingFee,
@@ -268,6 +297,7 @@ public sealed partial class VirtualFitStore
         row.Items.OrderBy(line => line.SkuCode).Select(line => new VfitOrderLineView(line.Id, line.ProductId, line.VariantSkuId, line.SkuCode,
             line.ProductName, line.Size, line.ColorName, line.ColorHex, line.ThumbnailUrl, line.UnitPrice, line.Quantity, line.LineTotal)).ToArray(),
         row.ShipmentLogs.OrderBy(log => log.CreatedAtUtc).ThenBy(log => log.Id).Select(log => new VfitShipmentView(log.FromStatus, log.ToStatus,
-            log.Carrier, log.TrackingNumber, log.LocationOrNote, log.ActorName, log.CreatedAtUtc)).ToArray());
+            log.Carrier, log.TrackingNumber, log.LocationOrNote, log.ActorName, log.CreatedAtUtc)).ToArray(),
+        row.HoldUntilUtc, admin ? row.RefundReference : null);
     #endregion
 }

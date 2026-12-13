@@ -10,6 +10,8 @@ export default function OrderSummary({ order }) {
   const active = trajectory.indexOf(lastReached);
   return <div className="stack">
     <div className="section-heading"><strong className="mono">{order.orderCode}</strong><strong>{paymentStates[order.paymentStatus]}</strong></div>
+    {cancelled && order.canConfirmPayment && <p className="notice">Đã hết thời gian giữ hàng. Không chuyển tiền thêm. Nếu đã trả, hãy báo giao dịch để cửa hàng đối soát hoàn tiền.</p>}
+    {!cancelled && order.canConfirmPayment && order.holdUntilUtc && <p className="notice">Giữ hàng đến {at(order.holdUntilUtc)}. Hãy gửi xác nhận ngay sau khi chuyển tiền.</p>}
     <ol className="order-steps" aria-label="Trạng thái giao hàng">
       {trajectory.map((state, index) => <li key={state} className={index <= active ? 'reached' : ''} aria-current={!cancelled && index === active ? 'step' : undefined}>
         <span aria-hidden="true">{index < active ? <Check size={14} /> : index + 1}</span>{orderStates[state]}

@@ -8,7 +8,7 @@ public sealed record VfitOrderView(Guid Id, string OrderCode, string CustomerNam
     string DeliveryMethod, string? ShippingCarrier, string? TrackingNumber, decimal ShippingFee, string PaymentMethod, string PaymentStatus,
     string OrderStatus, decimal SubTotal, decimal DiscountTotal, decimal GrandTotal, string? Notes, string? AdminNote, DateTime CreatedAtUtc,
     DateTime? PaidAtUtc, DateTime? DeliveredAtUtc, int Revision, string? BillNumber, string? TransferMemo, bool CanConfirmPayment, bool IsDemo,
-    IReadOnlyList<VfitOrderLineView> Items, IReadOnlyList<VfitShipmentView> ShipmentLogs);
+    IReadOnlyList<VfitOrderLineView> Items, IReadOnlyList<VfitShipmentView> ShipmentLogs, DateTime? HoldUntilUtc = null, string? RefundReference = null);
 public sealed record VfitDashboardView(decimal PaidToday, decimal DemoPaidToday, int PendingOrders, int ShippingOrders, int LowStockSkus, int PendingPayments);
 
 public sealed record VfitCartSkuView(Guid Id, Guid ProductId, string ProductName, string Slug, string SkuCode, string Size,

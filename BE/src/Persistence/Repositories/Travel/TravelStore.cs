@@ -9,7 +9,7 @@ using OnePortal.Application.Abstractions;
 using OnePortal.Contract.Abstractions.Shared;
 using OnePortal.Domain.Entities.Travel;
 
-public sealed partial class TravelStore(ApplicationDbContext database, ITenantContext scope, ITravelPaymentGateway gateway, TimeProvider time) : ITravelStore
+public sealed partial class TravelStore(ApplicationDbContext database, ITenantContext scope, ITravelPaymentGateway gateway, TimeProvider time, IRequestActor? actor = null) : ITravelStore
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private const int HoldMinutes = 15;

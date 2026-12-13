@@ -27,7 +27,7 @@ public sealed class CustomizationPublishingIntegrationTests(PostgresApiFixture f
 
         var originalSlug = UniqueSlug("site-one");
         var draftId = Guid.NewGuid();
-        const string originalConfig = "{\"theme\":{},\"hero\":{\"title\":\"Version one\"},\"rsvp\":{\"enabled\":true}}";
+        const string originalConfig = "{\"theme\":{},\"hero\":{\"title\":\"Version one\"},\"rsvp\":{\"enabled\":true},\"wishes\":{\"enabled\":true}}";
         using var create = await ApiTestJson.SendJsonAsync(ownerClient, HttpMethod.Post, "/api/v1/customizations",
             new { templateId = template.Id, title = "Site one", slug = originalSlug, configJson = originalConfig, clientDraftId = draftId });
         create.StatusCode.Should().Be(HttpStatusCode.Created);
@@ -99,6 +99,29 @@ public sealed class CustomizationPublishingIntegrationTests(PostgresApiFixture f
         ApiTestJson.GuidValue(publicFirstBody.RootElement, "value", "versionId").Should().Be(versionOneId);
         ApiTestJson.StringValue(publicFirstBody.RootElement, "value", "configJson").Should().Be(originalConfig);
         publicFirstBody.RootElement.GetProperty("value").TryGetProperty("userId", out _).Should().BeFalse();
+
+        using var wish = await ApiTestJson.SendJsonAsync(anonymous, HttpMethod.Post, "/api/v1/guestbook",
+            new { customizationId = siteId, customizationVersionId = versionOneId, senderName = "Khách", message = "Chúc mừng" });
+        wish.StatusCode.Should().Be(HttpStatusCode.Created);
+        using var wishBody = await ApiTestJson.ReadAsync(wish);
+        var wishId = ApiTestJson.GuidValue(wishBody.RootElement, "value");
+        var visibility = $"/api/v1/guestbook/{siteId}/versions/{versionOneId}/entries/{wishId}/visibility";
+        var guestbook = $"/api/v1/guestbook/{siteId}?versionId={versionOneId}";
+        using var denied = await ApiTestJson.SendJsonAsync(otherClient, HttpMethod.Put, visibility, new { hidden = true });
+        denied.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        using var hide = await ApiTestJson.SendJsonAsync(ownerClient, HttpMethod.Put, visibility, new { hidden = true });
+        hide.EnsureSuccessStatusCode();
+        using var publicList = await anonymous.GetAsync(guestbook);
+        using var publicEntries = await ApiTestJson.ReadAsync(publicList);
+        ApiTestJson.IntValue(publicEntries.RootElement, "value", "total").Should().Be(0);
+        using var ownerList = await ownerClient.GetAsync(guestbook);
+        using var ownerEntries = await ApiTestJson.ReadAsync(ownerList);
+        ownerEntries.RootElement.GetProperty("value").GetProperty("data")[0].GetProperty("isHidden").GetBoolean().Should().BeTrue();
+        using var show = await ApiTestJson.SendJsonAsync(ownerClient, HttpMethod.Put, visibility, new { hidden = false });
+        show.EnsureSuccessStatusCode();
+        using var restored = await anonymous.GetAsync(guestbook);
+        using var visible = await ApiTestJson.ReadAsync(restored);
+        ApiTestJson.IntValue(visible.RootElement, "value", "total").Should().Be(1);
 
         using var rsvp = await ApiTestJson.SendJsonAsync(anonymous, HttpMethod.Post, "/api/v1/rsvp",
             new { customizationId = siteId, customizationVersionId = versionOneId, guestName = "Đoàn kiểm thử", attendingStatus = "attending", numberOfGuests = 2 });

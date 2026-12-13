@@ -28,6 +28,7 @@ public interface ITravelStore
     Task<Result<object>> SaveDepartureAsync(Guid? id, TravelDepartureInput input, CancellationToken cancellationToken);
     Task<Result<object>> SaveBlockAsync(TravelGuideBlockInput input, CancellationToken cancellationToken);
     Task<Result<object>> RemoveBlockAsync(Guid id, CancellationToken cancellationToken);
+    Task<Result<object>> CancelConfirmedBookingAsync(Guid id, CancelConfirmedBookingInput input, CancellationToken ct);
     Task<Result<object>> ReviewPaymentAsync(Guid id, TravelPaymentReview input, CancellationToken cancellationToken);
     Task<Result<object>> GetOperationsAsync(string section, int page, bool includePageInfo, CancellationToken cancellationToken);
     Task<Result<object>> GetScheduleAsync(Guid guideId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);

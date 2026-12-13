@@ -20,7 +20,9 @@ public sealed record RsvpPageResponse(IReadOnlyList<RsvpResponse> Data, int Tota
 public record GuestbookResponse(
     string SenderName,
     string Message,
-    DateTime CreatedAtUtc);
+    DateTime CreatedAtUtc,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] Guid? Id = null,
+    bool IsHidden = false);
 
 public static class InteractionErrors
 {

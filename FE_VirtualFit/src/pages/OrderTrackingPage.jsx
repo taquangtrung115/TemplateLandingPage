@@ -38,7 +38,7 @@ export default function OrderTrackingPage() {
     </form>
     {order && <section className="surface stack"><OrderSummary order={order} />
       <div className="button-row">
-        {order.canConfirmPayment && <button className="button primary" onClick={() => setPayOpen(true)}>{methods[order.paymentMethod]}</button>}
+        {order.canConfirmPayment && <button className="button primary" onClick={() => setPayOpen(true)}>{order.orderStatus === 'Cancelled' ? 'Báo đã chuyển tiền' : methods[order.paymentMethod]}</button>}
         {order.billNumber && <Link className="button subtle" to={billPath(order.billNumber)} state={{ phone: order.customerPhone }}>Xem hóa đơn</Link>}
       </div>
     </section>}

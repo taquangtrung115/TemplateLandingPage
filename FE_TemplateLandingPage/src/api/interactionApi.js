@@ -38,6 +38,11 @@ export const interactionApi = {
     return readSuccessfulValue(response.data);
   },
 
+  setGuestbookVisibility: async (customizationId, versionId, entryId, hidden) => {
+    const path = `/guestbook/${customizationId}/versions/${versionId}/entries/${entryId}/visibility`;
+    return readSuccessfulValue((await axiosInstance.put(path, { hidden })).data);
+  },
+
   getGuestbook: async (customizationId, options = {}) => {
     const response = await axiosInstance.get(`/guestbook/${customizationId}`, {
       params: {

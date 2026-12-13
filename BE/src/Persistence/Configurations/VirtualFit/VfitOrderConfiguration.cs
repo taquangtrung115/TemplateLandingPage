@@ -25,6 +25,8 @@ public sealed class VfitOrderConfiguration : IEntityTypeConfiguration<VfitOrder>
         builder.Property(row => row.SubTotal).HasPrecision(18, 2);
         builder.Property(row => row.DiscountTotal).HasPrecision(18, 2);
         builder.Property(row => row.GrandTotal).HasPrecision(18, 2);
+        builder.HasIndex(row => new { row.TenantId, row.HoldUntilUtc });
+        builder.Property(row => row.RefundReference).HasMaxLength(100);
         builder.Property(row => row.Revision).IsConcurrencyToken();
     }
 }

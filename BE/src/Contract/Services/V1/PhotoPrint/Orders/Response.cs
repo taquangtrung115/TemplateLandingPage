@@ -9,6 +9,6 @@ public sealed record PhotoOrderItemInput(Guid ProductId, string? SizeLabel, deci
     int Quantity, PhotoFileDto[]? PhotoFiles, bool SendAlbumLater, string? AlbumUrl, PhotoProductOptionsDto? ProductOptions, Guid? ComboGroupId = null);
 
 public sealed record PhotoOrderInput(string CustomerName, string CustomerPhone, string? CustomerEmail, string? DeliveryAddress, string DeliveryMethod,
-    string PaymentMethod, string? Notes, PhotoOrderItemInput[] Items);
+    string PaymentMethod, string? Notes, PhotoOrderItemInput[] Items, Guid CheckoutRequestId = default);
 
 public sealed record PhotoPricingResult(decimal UnitPrice, decimal LineTotal, decimal DiscountTotal);

@@ -6,6 +6,8 @@ public sealed class PhotoOrder : AggregateRoot<Guid>
 {
     public PhotoOrder() => Id = Guid.NewGuid();
 
+    public Guid? CheckoutRequestId { get; set; }
+    public string? CheckoutFingerprint { get; set; }
     public string OrderCode { get; set; } = string.Empty;
     public string CustomerName { get; set; } = string.Empty;
     public string CustomerPhone { get; set; } = string.Empty;

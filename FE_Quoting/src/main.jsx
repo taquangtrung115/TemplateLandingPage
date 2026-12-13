@@ -1,3 +1,4 @@
+import '../../packages/portal-ready.js';
 import WorkspaceGate from './components/WorkspaceGate';
 import { workspaceBasename } from './utils/tenantScope';
 import './layers.css';

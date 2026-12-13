@@ -19,8 +19,8 @@ public sealed class PhotoOrdersApi : IEndpoint
             PhotoPrintResponse.From(await sender.Send(new GetOrdersQuery(new PhotoQueueFilter(search, status, null, page ?? 1, pageSize ?? 20, quality)), ct), context))
             .RequireAuthorization(AuthorizationPolicies.AdminOnly);
 
-        group.MapGet("/orders/track", async (string code, string phone, ISender sender, HttpContext context, CancellationToken ct) =>
-            PhotoPrintResponse.From(await sender.Send(new GetOrderStatusQuery(code, phone), ct), context))
+        group.MapPost("/orders/track", async (GetOrderStatusQuery request, ISender sender, HttpContext context, CancellationToken ct) =>
+            PhotoPrintResponse.From(await sender.Send(request, ct), context))
             .AllowAnonymous();
 
         group.MapPost("/orders", async (PhotoOrderInput input, ISender sender, HttpContext context, CancellationToken ct) =>

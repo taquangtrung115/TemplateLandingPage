@@ -19,7 +19,7 @@ public sealed class UploadPhotoCommandHandlerTests
         using var content = new MemoryStream(new byte[12]);
         var storage = new Mock<IPhotoFileStorage>(MockBehavior.Strict);
         var preview = new Mock<IPhotoUploadPreview>(MockBehavior.Strict);
-        var handler = new UploadPhotoCommandHandler(storage.Object, TenantContext.For(Guid.NewGuid(), app), new RequestActor(), preview.Object);
+        var handler = new UploadPhotoCommandHandler(storage.Object, TenantContext.For(Guid.NewGuid(), app), new RequestActor(), preview.Object, Mock.Of<IPhotoPrintStore>());
 
         var result = await handler.Handle(new UploadPhotoCommand(content, content.Length, kind), default);
 
@@ -38,6 +38,7 @@ public sealed class UploadPhotoCommandHandlerTests
         scope.Initialize(tenantId, "photoprint", "photo-shop");
         var storage = new Mock<IPhotoFileStorage>(MockBehavior.Strict);
         var preview = new Mock<IPhotoUploadPreview>(MockBehavior.Strict);
+        storage.Setup(x => x.Inspect(content)).Returns((800, 600));
         string? savedName = null;
         storage.Setup(x => x.SaveAsync(tenantId, It.IsAny<string>(), "image/png", content, content.Length, cancellation.Token))
             .Callback<Guid, string, string, Stream, long, CancellationToken>((_, name, _, stream, _, _) =>
@@ -46,7 +47,7 @@ public sealed class UploadPhotoCommandHandlerTests
                 savedName = name;
             }).Returns(Task.CompletedTask);
         preview.Setup(x => x.Issue(tenantId, It.IsAny<string>())).Returns("view token");
-        var handler = new UploadPhotoCommandHandler(storage.Object, scope, new RequestActor(), preview.Object);
+        var handler = new UploadPhotoCommandHandler(storage.Object, scope, new RequestActor(), preview.Object, Mock.Of<IPhotoPrintStore>());
 
         var result = await handler.Handle(new UploadPhotoCommand(content, content.Length, null), cancellation.Token);
 

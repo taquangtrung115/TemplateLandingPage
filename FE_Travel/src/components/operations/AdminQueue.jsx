@@ -14,12 +14,12 @@ export default function AdminQueue({ section }) {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
     const data = section === 'tickets' ? { status: fields.get('status'), reply: fields.get('reply') }
-      : { note: fields.get('note'), isRefunded: fields.has('isRefunded') };
+      : { note: fields.get('note'), isRefunded: fields.has('isRefunded'), expectedReceivedAmount: selected.receivedAmount };
     form.save(() => travelApi.save(section, selected.id, data));
   }
 
   return <div className="section-flow">
-    {selected && <section className="surface form-stack">
+    {selected && <section key={selected.id} className="surface form-stack">
       <h2>{selected.details?.code || selected.code}</h2>
       {form.error && <p className="notice" role="alert">{form.error}</p>}
       {section === 'bookings' && <>
@@ -27,6 +27,18 @@ export default function AdminQueue({ section }) {
         <p>{selected.details.timeline.title} · {selected.details.timeline.guide} · {selected.details.guests} khách</p>
         <p>{dateTime(selected.details.timeline.startsAtUtc, selected.details.timeline.timeZone)} · {money(selected.details.amount)}</p>
         <Timeline stops={selected.details.timeline.itinerary} />
+        {selected.cancelledAtUtc && <p>Phí hủy {money(selected.cancellationFee)} · {selected.cancellationReason}</p>}
+        {selected.details.status === 'Confirmed' && <form className="form-stack" onSubmit={event => {
+          event.preventDefault();
+          const fields = new FormData(event.currentTarget);
+          const fee = Number(fields.get('fee'));
+          form.save(() => travelApi.save('bookings', selected.id + '/cancel', { fee, reason: fields.get('reason') }));
+        }}>
+          <label>Lý do hủy<textarea name="reason" required maxLength="500" /></label>
+          <label>Phí hủy theo chính sách (đồng)<input name="fee" type="number" min="0" max={selected.details.amount} required /></label>
+          <label><input type="checkbox" required /> Tôi xác nhận trả chỗ và xử lý hoàn tiền sau khi trừ phí.</label>
+          <button className="action" disabled={form.busy}>Hủy booking và trả chỗ</button>
+        </form>}
         <button className="subtle" onClick={() => setSelected(null)}>Đóng</button>
       </>}
       {section !== 'bookings' && <form className="form-stack" onSubmit={handleSave}>
@@ -39,6 +51,7 @@ export default function AdminQueue({ section }) {
         </> : <>
           <p>{providerLabel[selected.provider]} · Tham chiếu {selected.reference || selected.orderNumber}</p>
           <p>Dự kiến {money(selected.expectedAmount)} · Đã nhận {money(selected.receivedAmount || 0)}</p>
+          <p>Phí hủy {money(selected.cancellationFee)} · Đã hoàn {money(selected.refundedAmount || 0)} · Còn đối soát {money(selected.receivedAmount - selected.cancellationFee - (selected.refundedAmount || 0))}</p>
           <label>Ghi chú đối soát<textarea name="note" maxLength="1500" defaultValue={selected.reviewNote ?? ''} required /></label>
           <label className="check"><input type="checkbox" name="isRefunded" /> Đã hoàn tiền ngoài hệ thống</label>
         </>}

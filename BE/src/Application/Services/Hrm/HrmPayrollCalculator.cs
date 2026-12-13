@@ -34,15 +34,23 @@ public static class HrmPayrollCalculator
             gross + insurance.EmployerInsurance + insurance.Union, suspended);
     }
 
-    public static decimal WeightedOvertimeHours(TimeOnly from, TimeOnly until, bool holiday, bool restDay, bool hadDaytimeOvertime)
+    public static decimal WeightedOvertimeHours(TimeOnly from, TimeOnly until, bool holiday, bool restDay, bool hadDaytimeOvertime,
+        bool? nextHoliday = null, bool? nextRestDay = null)
+    {
+        var start = (decimal)from.ToTimeSpan().TotalMinutes;
+        var end = (decimal)until.ToTimeSpan().TotalMinutes;
+        if (end >= start) return WeightedMinutes(start, end, holiday, restDay, hadDaytimeOvertime) / 60m;
+        // Keep the hours on the starting period, but price each calendar date separately.
+        return (WeightedMinutes(start, 1440, holiday, restDay, hadDaytimeOvertime)
+            + WeightedMinutes(0, end, nextHoliday ?? holiday, nextRestDay ?? restDay, false)) / 60m;
+    }
+
+    private static decimal WeightedMinutes(decimal start, decimal end, bool holiday, bool restDay, bool hadDaytimeOvertime)
     {
         var daytimeRate = holiday ? 3m : restDay ? 2m : 1.5m;
         var nightRate = holiday ? 3.9m : restDay ? 2.7m : hadDaytimeOvertime ? 2.1m : 2m;
-        var start = (decimal)from.ToTimeSpan().TotalMinutes;
-        var end = (decimal)until.ToTimeSpan().TotalMinutes;
         var dayMinutes = Math.Max(0, Math.Min(end, 22 * 60) - Math.Max(start, 6 * 60));
-        var nightMinutes = end - start - dayMinutes;
-        return (dayMinutes * daytimeRate + nightMinutes * nightRate) / 60m;
+        return dayMinutes * daytimeRate + (end - start - dayMinutes) * nightRate;
     }
 
     private static decimal Progressive(decimal assessable, IReadOnlyList<TaxBracket> brackets)

@@ -27,6 +27,10 @@ public sealed class VfitOrder : TenantEntity<Guid>
     public string? AdminNote { get; set; }
     public Guid? CreatedByUserId { get; set; }
     public DateTime CreatedAtUtc { get; set; }
+    public DateTime? HoldUntilUtc { get; set; }
+    public DateTime? RefundedAtUtc { get; set; }
+    public Guid? RefundedBy { get; set; }
+    public string? RefundReference { get; set; }
     public DateTime? PaidAtUtc { get; set; }
     public DateTime? DeliveredAtUtc { get; set; }
     public bool IsDemo { get; set; }

@@ -19,6 +19,21 @@ public sealed class HrmCalculatorTests
     [new(10_000_000, .05m), new(30_000_000, .10m), new(60_000_000, .20m), new(100_000_000, .30m), new(null, .35m)];
 
     [Fact]
+    public void OvernightPayStaysPositiveAndUsesTheHolidayAfterMidnight()
+    {
+        var start = new TimeOnly(23, 0);
+        var end = new TimeOnly(1, 0);
+        var hours = HrmPayrollCalculator.WeightedOvertimeHours(start, end, false, false, false);
+        Assert.Equal(4m, hours);
+        Assert.Equal(2m, HrmPayrollCalculator.WeightedOvertimeHours(start, TimeOnly.MinValue, false, false, false));
+        Assert.Equal(5.9m, HrmPayrollCalculator.WeightedOvertimeHours(start, end, false, false, false, true, false));
+        var pay = HrmPayrollCalculator.Calculate(Rule, Brackets, Input() with
+            { BaseSalary = 17600000, StandardDays = 22, PaidDays = 22, OvertimeHours = 2 }, hours);
+        Assert.Equal(400000m, pay.OvertimePay);
+        Assert.Equal(18000000m, pay.Gross);
+    }
+
+    [Fact]
     public void PayrollProratesBasePayAndExemptsTheExtraOvertimeRate()
     {
         var value = HrmPayrollCalculator.Calculate(Rule, Brackets, Input() with { BaseSalary = 35_200_000, PaidDays = 20, OvertimeHours = 8 });

@@ -11,8 +11,17 @@ using OnePortal.Contract.Abstractions.Shared;
 using OnePortal.Domain.Entities.Tenancy;
 using OnePortal.Persistence.Initialization;
 
-public sealed partial class TenantStore(ApplicationDbContext database, IRequestActor? actor = null) : ITenantStore
+public sealed partial class TenantStore(ApplicationDbContext database, IRequestActor? actor = null, Microsoft.Extensions.Configuration.IConfiguration? configuration = null) : ITenantStore
 {
+    private IReadOnlyList<ITenantSeedStep>? SampleSteps() =>
+        configuration?["SeedData:SampleOperations"] == "true"
+            ? DatabaseInitializer.Steps.Select<ITenantSeedStep, ITenantSeedStep>(step => step switch
+            {
+                RestaurantFoundationSeed => new RestaurantFoundationSeed(true),
+                VirtualFitFoundationSeed => new VirtualFitFoundationSeed(true),
+                _ => step
+            }).ToArray() : null;
+
     #region Queries
     public async Task<IReadOnlyList<TenantDto>> SearchAsync(int page, int pageSize, CancellationToken cancellationToken, string? search = null)
     {
@@ -105,7 +114,7 @@ public sealed partial class TenantStore(ApplicationDbContext database, IRequestA
             if (adminId.HasValue) scoped.TenantMemberships.Add(TenantMembership.Create(tenant.Id, adminId.Value, appKey, "Admin"));
             Audit(scoped, tenant.Id, tenant.Key, "ApplicationConfigured", appKey, adminId, after: AppAccess(true, false));
             await scoped.SaveChangesAsync(cancellationToken);
-            await DatabaseInitializer.ProvisionAsync(scoped, cancellationToken);
+            await DatabaseInitializer.ProvisionAsync(scoped, cancellationToken, SampleSteps());
         }
         return Result.Success(await DescribeAsync(tenant.Id, cancellationToken));
     }
@@ -153,7 +162,7 @@ public sealed partial class TenantStore(ApplicationDbContext database, IRequestA
             return true;
         });
         if (!configured) return Result.Failure<TenantDto>(TenancyErrors.NotFound);
-        if (isEnabled) await DatabaseInitializer.ProvisionAsync(scoped, cancellationToken);
+        if (isEnabled) await DatabaseInitializer.ProvisionAsync(scoped, cancellationToken, SampleSteps());
         var tenant = await GetDetailAsync(tenantId, null, cancellationToken);
         return tenant is null ? Result.Failure<TenantDto>(TenancyErrors.NotFound) : Result.Success(tenant);
     }

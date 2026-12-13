@@ -29,6 +29,7 @@ public interface IVirtualFitStore
     Task<Result<VfitPage<VfitLedgerView>>> GetLedgerAsync(VfitLedgerFilter filter, CancellationToken cancellationToken);
     Task<Result<VfitPage<VfitReceiptView>>> GetReceiptsAsync(VfitQueueFilter filter, CancellationToken cancellationToken);
     Task<Result<VfitOrderView>> CreateOrderAsync(VfitOrderInput input, CancellationToken cancellationToken);
+    Task<Result<VfitOrderView>> ExpireHoldAsync(Guid id, int revision, CancellationToken cancellationToken);
     Task<Result<VfitOrderView>> SetOrderStatusAsync(Guid id, VfitOrderStatusInput input, CancellationToken cancellationToken);
     Task<Result<VfitOrderView>> TrackOrderAsync(string orderCode, string phone, CancellationToken cancellationToken);
     Task<Result<VfitPage<VfitOrderView>>> GetOrdersAsync(VfitOrderFilter filter, CancellationToken cancellationToken);

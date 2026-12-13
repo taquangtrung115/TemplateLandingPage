@@ -137,6 +137,31 @@ public sealed class TravelFlowIntegrationTests(PostgresApiFixture fixture)
         Assert.Equal(TravelStates.Paid, tracked.GetProperty("payment").GetProperty("status").GetString());
         Assert.Equal(2, await fixture.WithTenantDatabaseAsync(tenant, "travel", db => db.TravelPaymentReceipts.CountAsync()));
 
+        var paidBooking = await fixture.WithTenantDatabaseAsync(tenant, "travel",
+            db => db.TravelPayments.SingleAsync(row => row.OrderNumber == orderNumber));
+        var cancelPath = Root + $"/admin/bookings/{paidBooking.BookingId}/cancel";
+        var cancellation = new { fee = 1000, reason = "Yêu cầu từ hành khách" };
+        var cancelled = await ValueAsync(await admin.PutAsJsonAsync(cancelPath, cancellation));
+        Assert.Equal(amount - 1000, cancelled.GetProperty("refundDue").GetInt64());
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PutAsJsonAsync(cancelPath, cancellation)).StatusCode);
+        Assert.Empty((await GetAsync(admin, Root + manifestPath)).GetProperty("groups").EnumerateArray());
+        (await admin.PutAsJsonAsync(Root + $"/admin/payments/{paidBooking.Id}", new { note = "REF-TEST", isRefunded = true, expectedReceivedAmount = amount })).EnsureSuccessStatusCode();
+        (await guest.PostAsJsonAsync(callback, new { data = fields, signature = balanceSignature })).EnsureSuccessStatusCode();
+        var afterRefund = await ValueAsync(await guest.PostAsJsonAsync(Root + "/bookings/track", new { code, token = winner.Token }));
+        Assert.Equal(TravelStates.Refunded, afterRefund.GetProperty("payment").GetProperty("status").GetString());
+        Assert.Equal(TravelStates.Cancelled, afterRefund.GetProperty("booking").GetProperty("status").GetString());
+
+        fields["reference"] = "SIGNED-LATE";
+        fields["amount"] = 1500;
+        var lateSignature = FakeTravelPaymentHandler.Sign(PostgresApiFixture.TravelTestChecksum,
+            string.Join("&", fields.Select(field => $"{field.Key}={field.Value}")));
+        (await guest.PostAsJsonAsync(callback, new { data = fields, signature = lateSignature })).EnsureSuccessStatusCode();
+        var review = (await GetAsync(admin, Root + "/admin/payments")).EnumerateArray().Single(p => p.GetProperty("id").GetGuid() == paidBooking.Id);
+        Assert.Equal(TravelStates.NeedsReview, review.GetProperty("status").GetString());
+        Assert.Equal(amount - 1000, review.GetProperty("refundedAmount").GetInt64());
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PutAsJsonAsync(Root + $"/admin/payments/{paidBooking.Id}",
+            new { note = "REF-TEST", isRefunded = true, expectedReceivedAmount = amount })).StatusCode);
+
         var privateIndex = privateBids[0].IsSuccessStatusCode ? 0 : 1;
         var privateCode = (await ValueAsync(privateBids[privateIndex])).GetProperty("code").GetString()!;
         var privateAccess = new { code = privateCode, token = privateRequests[privateIndex].Token };

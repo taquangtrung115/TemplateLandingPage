@@ -123,6 +123,7 @@ public sealed partial class VirtualFitStore
                 CustomerPhone = customerPhone, Note = Clean(note), CreatedAtUtc = now,
             });
             database.VfitPaymentTransactions.Add(payment);
+            if (order.OrderStatus != "Cancelled") order.HoldUntilUtc = null;
             order.PaymentStatus = "PendingVerify";
             order.Revision++;
             var bill = await FindIssuedBillAsync(order.Id, cancellationToken);
@@ -139,7 +140,7 @@ public sealed partial class VirtualFitStore
             if (row is null) return Missing<VfitPaymentView>();
             if (row.Revision != input.ExpectedRevision || row.Status != "PendingVerify") return Conflict<VfitPaymentView>();
             var order = await database.VfitOrders.Include(item => item.Items).SingleAsync(item => item.Id == row.OrderId, cancellationToken);
-            if (order.OrderStatus == "Cancelled" || order.PaymentStatus != "PendingVerify" || order.GrandTotal != row.Amount || order.PaymentMethod != row.Channel)
+            if (order.PaymentStatus != "PendingVerify" || order.GrandTotal != row.Amount || order.PaymentMethod != row.Channel)
                 return Conflict<VfitPaymentView>("Đơn hàng không còn ở trạng thái chờ đối soát.");
 
             var now = DateTime.UtcNow;
@@ -148,6 +149,7 @@ public sealed partial class VirtualFitStore
             {
                 Reject(row, input.StaffNote, now);
                 order.PaymentStatus = "Failed";
+                if (order.OrderStatus != "Cancelled") order.HoldUntilUtc = now.AddMinutes(HoldMinutes);
                 if (bill is not null) UpdateBillPayment(bill, order);
             }
             else
@@ -164,7 +166,14 @@ public sealed partial class VirtualFitStore
                 row.StaffNote = Clean(input.StaffNote);
                 row.Revision++;
                 MarkPaid(order, now);
-                await EnsureBillAsync(order, bill, now, cancellationToken, row);
+                if (order.OrderStatus == "Cancelled")
+                {
+                    // A late transfer must never re-reserve inventory or issue a new bill.
+                    order.PaymentStatus = "RefundPending";
+                    foreach (var receipt in await database.VfitBills.Where(b => b.OrderId == order.Id).ToListAsync(cancellationToken))
+                        UpdateBillPayment(receipt, order);
+                }
+                else await EnsureBillAsync(order, bill, now, cancellationToken, row);
             }
             order.Revision++;
             return PaymentView(row);

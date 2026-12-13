@@ -20,8 +20,8 @@ public sealed class VirtualFitOrdersApi : IEndpoint
             VirtualFitResponse.From(await sender.Send(new CreateOrderCommand(input), ct), context, StatusCodes.Status201Created))
             .AllowAnonymous().RequireRateLimiting("virtualfit-checkout");
 
-        group.MapGet("/orders/track", async (string orderCode, string phone, ISender sender, HttpContext context, CancellationToken ct) =>
-            VirtualFitResponse.From(await sender.Send(new TrackOrderQuery(orderCode, phone), ct), context))
+        group.MapPost("/orders/track", async (TrackOrderQuery request, ISender sender, HttpContext context, CancellationToken ct) =>
+            VirtualFitResponse.From(await sender.Send(request, ct), context))
             .AllowAnonymous().RequireRateLimiting("virtualfit-track");
 
         group.MapGet("/orders", async (string? search, string? status, string? paymentStatus, int? page, int? pageSize, ISender sender, HttpContext context, CancellationToken ct) =>

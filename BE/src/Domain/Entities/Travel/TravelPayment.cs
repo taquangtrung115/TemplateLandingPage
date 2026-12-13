@@ -11,6 +11,7 @@ public sealed class TravelPayment : TenantEntity<Guid>
     public long OrderNumber { get; set; }
     public long ExpectedAmount { get; set; }
     public long? ReceivedAmount { get; set; }
+    public long RefundedAmount { get; set; }
     public string Status { get; set; } = TravelStates.Pending;
     public string? CheckoutUrl { get; set; }
     public string? LinkId { get; set; }

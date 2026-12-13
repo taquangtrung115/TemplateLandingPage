@@ -65,6 +65,22 @@ public sealed partial class PhotoPrintStore
     #endregion
 
     #region Order commands
+    public async Task RegisterUploadAsync(string fileName, int width, int height, CancellationToken ct)
+    {
+        _database.PhotoUploads.Add(new PhotoUpload
+            { FileName = fileName, WidthPx = width, HeightPx = height, CreatedAtUtc = DateTime.UtcNow });
+        await _database.SaveChangesAsync(ct);
+    }
+
+    private async Task<Result<object>?> ReplayAsync(Guid key, string fingerprint, CancellationToken ct)
+    {
+        var prior = await _database.PhotoOrders.AsNoTracking().Include(row => row.Items)
+            .SingleOrDefaultAsync(row => row.CheckoutRequestId == key, ct);
+        if (prior is null) return null;
+        return prior.CheckoutFingerprint == fingerprint ? Success(OrderView(prior, true))
+            : Conflict("Mã đặt in đã được dùng cho giỏ hàng khác.");
+    }
+
     public async Task<Result<object>> CreateOrderAsync(PhotoOrderInput input, CancellationToken cancellationToken)
     {
         var phone = Phone(input.CustomerPhone);
@@ -75,6 +91,27 @@ public sealed partial class PhotoPrintStore
             || input.Items.Sum(item => item.PhotoFiles?.Length ?? 0) > 250)
             return Invalid("Kiểm tra thông tin người đặt, cách nhận và số ảnh trong đơn.");
 
+        if (input.CheckoutRequestId == Guid.Empty) return Invalid("Thiếu mã yêu cầu đặt in. Vui lòng tải lại trang.");
+        var fingerprint = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes(Serialize(input))));
+        var replay = await ReplayAsync(input.CheckoutRequestId, fingerprint, cancellationToken);
+        if (replay is not null) return replay;
+        var files = input.Items.SelectMany(line => line.PhotoFiles ?? []).ToArray();
+        if (files.Any(file => !ValidPrintFile(file))) return Invalid("Thông tin ảnh không hợp lệ.");
+        var names = files.Select(file => Path.GetFileName(UploadedPath(file.FileUrl)!)).Distinct().ToArray();
+        var uploads = await _database.PhotoUploads.AsNoTracking().Where(row => Enumerable.Contains(names, row.FileName))
+            .ToDictionaryAsync(row => row.FileName, cancellationToken);
+        if (uploads.Count != names.Length) return Invalid("Ảnh chưa được xác thực. Hãy tải lại ảnh.");
+        try
+        {
+            foreach (var batch in names.Chunk(5))
+            {
+                var checks = await Task.WhenAll(batch.Select(name => storage.ExistsAsync(_database.CurrentTenantId, name, cancellationToken)));
+                if (checks.Contains(false)) return Invalid("Không tìm thấy ảnh gốc. Hãy tải lại ảnh.");
+            }
+        }
+        catch (HttpRequestException) { return Result.Failure<object>(new Error("PhotoPrint.StorageUnavailable", "Kho ảnh đang bận. Vui lòng thử lại.")); }
+
         var productIds = input.Items.Select(item => item.ProductId).Distinct().ToList();
         var products = await (from product in _database.PhotoProducts.AsNoTracking()
                               join category in _database.PhotoCategories.AsNoTracking() on product.CategoryId equals category.Id
@@ -84,6 +121,7 @@ public sealed partial class PhotoPrintStore
         var now = DateTime.UtcNow;
         var order = new PhotoOrder
         {
+            CheckoutRequestId = input.CheckoutRequestId, CheckoutFingerprint = fingerprint,
             CustomerName = input.CustomerName.Trim(), CustomerPhone = phone, CustomerEmail = Trim(input.CustomerEmail)?.ToLowerInvariant(),
             DeliveryAddress = Trim(input.DeliveryAddress), DeliveryMethod = input.DeliveryMethod, PaymentMethod = input.PaymentMethod,
             Notes = Trim(input.Notes), Status = "Pending", CreatedAtUtc = now, CreatedByUserId = _actor.UserId,
@@ -91,7 +129,12 @@ public sealed partial class PhotoPrintStore
         foreach (var line in input.Items)
         {
             var product = products[line.ProductId];
-            if (!TryBuildLine(product, line, out var item, out var discount))
+            var verified = line with { PhotoFiles = line.PhotoFiles?.Select(file =>
+            {
+                var upload = uploads[Path.GetFileName(UploadedPath(file.FileUrl)!)];
+                return file with { WidthPx = upload.WidthPx, HeightPx = upload.HeightPx };
+            }).ToArray() };
+            if (!TryBuildLine(product, verified, out var item, out var discount))
                 return Invalid($"Quy cách hoặc ảnh của sản phẩm {product.Name} chưa hợp lệ. Kiểm tra lại giỏ hàng.");
             order.Items.Add(item);
             order.RequiresFileReview |= item.SendAlbumLater || ReadArray<PhotoFileDto>(item.PhotoFilesJson)
@@ -115,7 +158,10 @@ public sealed partial class PhotoPrintStore
         var number = await _database.Database.SqlQueryRaw<long>("SELECT nextval('photo.\"OrderNumbers\"') AS \"Value\"").SingleAsync(cancellationToken);
         order.OrderCode = DocumentCode("PA", now, number);
         _database.PhotoOrders.Add(order);
-        return await SaveAsync(() => OrderView(order, true), cancellationToken);
+        var saved = await SaveAsync(() => OrderView(order, true), cancellationToken);
+        if (saved.IsSuccess) return saved;
+        // A simultaneous retry may have won the unique (tenant, request) constraint.
+        return await ReplayAsync(input.CheckoutRequestId, fingerprint, cancellationToken) ?? saved;
     }
 
     public async Task<Result<object>> SetOrderStatusAsync(Guid id, PhotoStatusInput input, CancellationToken cancellationToken)

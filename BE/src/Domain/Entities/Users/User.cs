@@ -5,6 +5,7 @@ using OnePortal.Domain.Abstractions;
 public sealed class User : GlobalEntity<Guid>, IAuditableEntity, ISoftDelete
 {
     public string Email { get; private set; } = string.Empty;
+    public int SessionVersion { get; private set; }
     public string PasswordHash { get; private set; } = string.Empty;
     public string FullName { get; private set; } = string.Empty;
     public string Role { get; private set; } = "User"; // "Admin", "User"
@@ -62,6 +63,7 @@ public sealed class User : GlobalEntity<Guid>, IAuditableEntity, ISoftDelete
             throw new ArgumentException("Password hash cannot be empty.", nameof(newPasswordHash));
 
         PasswordHash = newPasswordHash;
+        SessionVersion++;
         ModifiedAtUtc = DateTime.UtcNow;
     }
 

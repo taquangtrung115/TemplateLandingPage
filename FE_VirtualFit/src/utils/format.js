@@ -15,7 +15,7 @@ export const orderStates = {
   Shipping: 'Đang giao', Delivered: 'Đã giao', Cancelled: 'Đã hủy',
 };
 export const paymentStates = {
-  Unpaid: 'Chưa thanh toán', PendingVerify: 'Chờ đối soát', Paid: 'Đã thanh toán', Failed: 'Thanh toán lỗi', Refunded: 'Đã hoàn tiền',
+  Unpaid: 'Chưa thanh toán', PendingVerify: 'Chờ đối soát', Paid: 'Đã thanh toán', Failed: 'Thanh toán lỗi', RefundPending: 'Chờ hoàn tiền', Refunded: 'Đã hoàn tiền',
   Verified: 'Đã đối soát', Rejected: 'Đã từ chối',
 };
 export const billStates = { Issued: 'Đã phát hành', Voided: 'Đã hủy', Draft: 'Bản nháp' };

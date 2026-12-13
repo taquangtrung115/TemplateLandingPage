@@ -10,3 +10,6 @@ public sealed record SaveTravelDepartureCommand(Guid? Id, TravelDepartureInput I
 public sealed record SaveTravelGuideBlockCommand(TravelGuideBlockInput Input) : ICommand<object>;
 public sealed record RemoveTravelGuideBlockCommand(Guid Id) : ICommand<object>;
 public sealed record ReviewTravelPaymentCommand(Guid Id, TravelPaymentReview Input) : ICommand<object>;
+
+public sealed record CancelConfirmedBookingInput(string Reason, long Fee);
+public sealed record CancelConfirmedBookingCommand(Guid Id, CancelConfirmedBookingInput Input) : ICommand<object>;

@@ -51,6 +51,16 @@ public sealed class ReelmarkIntegrationTests(PostgresApiFixture fixture)
         firstInbox.StatusCode.Should().Be(HttpStatusCode.OK);
         var stored = (await ValueAsync(firstInbox)).GetProperty("items").EnumerateArray().Should().ContainSingle().Which;
         stored.GetProperty("productName").GetString().Should().Be("Sản phẩm workspace A");
+        var inquiryRoute = firstRoot + "/admin/inquiries/" + stored.GetProperty("id").GetGuid();
+        var claim = new { status = "InProgress", expectedRevision = 0 };
+        using var claimed = await ApiTestJson.SendJsonAsync(admin, HttpMethod.Put, inquiryRoute, claim);
+        claimed.EnsureSuccessStatusCode();
+        using var stale = await ApiTestJson.SendJsonAsync(admin, HttpMethod.Put, inquiryRoute, claim);
+        stale.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        using var filtered = await admin.GetAsync(firstRoot + "/admin/inquiries?status=InProgress");
+        (await ValueAsync(filtered)).GetProperty("items")[0].GetProperty("isMine").GetBoolean().Should().BeTrue();
+        using var closed = await ApiTestJson.SendJsonAsync(admin, HttpMethod.Put, inquiryRoute, new { status = "Closed", expectedRevision = 1 });
+        closed.EnsureSuccessStatusCode();
         var franchiseRequest = new { requestId = Guid.NewGuid(), name = "Khách nhượng quyền", email = "franchise@example.test", need = "franchise" };
         using var franchise = await ApiTestJson.SendJsonAsync(guest, HttpMethod.Post, firstRoot + "/inquiries", franchiseRequest);
         franchise.StatusCode.Should().Be(HttpStatusCode.Created);

@@ -18,12 +18,12 @@ public sealed class GuestbookRepository : RepositoryBase<GuestbookEntry, Guid>, 
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<(List<GuestbookEntry> Data, int Total)> GetPageByCustomizationVersionIdAsync(Guid versionId, int page, int pageSize, CancellationToken cancellationToken = default)
+    public async Task<(List<GuestbookEntry> Data, int Total)> GetPageByCustomizationVersionIdAsync(Guid versionId, int page, int pageSize, CancellationToken cancellationToken = default, bool includeHidden = false)
     {
-        var query = DbSet.AsNoTracking().Where(entry => entry.CustomizationVersionId == versionId);
+        var query = DbSet.AsNoTracking().Where(entry => entry.CustomizationVersionId == versionId && (includeHidden || !entry.IsHidden));
         var total = await query.CountAsync(cancellationToken);
         var data = await query
-            .OrderByDescending(entry => entry.CreatedAtUtc)
+            .OrderByDescending(entry => entry.CreatedAtUtc).ThenBy(entry => entry.Id)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync(cancellationToken);

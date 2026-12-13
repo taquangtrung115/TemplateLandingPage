@@ -59,11 +59,11 @@ public sealed class GetGuestbookByCustomizationIdQueryHandler : IQueryHandler<Ge
             version.Id,
             page,
             pageSize,
-            cancellationToken);
+            cancellationToken, hasOwnerAccess);
         var response = entries.Select(e => new GuestbookResponse(
             e.SenderName,
             e.Message,
-            e.CreatedAtUtc)).ToList();
+            e.CreatedAtUtc, hasOwnerAccess ? e.Id : null, e.IsHidden)).ToList();
 
         return Result.Success(new PagedResponse<GuestbookResponse>(response, total, page, pageSize));
     }

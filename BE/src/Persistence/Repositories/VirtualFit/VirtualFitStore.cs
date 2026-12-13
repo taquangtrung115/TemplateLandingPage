@@ -9,7 +9,7 @@ using OnePortal.Contract.Abstractions.Shared;
 using OnePortal.Contract.Services.V1.VirtualFit;
 using OnePortal.Domain.Abstractions;
 
-public sealed partial class VirtualFitStore(ApplicationDbContext database, IRequestActor actor, ITenantContext scope) : IVirtualFitStore
+public sealed partial class VirtualFitStore(ApplicationDbContext database, IRequestActor actor, ITenantContext scope, Microsoft.Extensions.Configuration.IConfiguration? configuration = null) : IVirtualFitStore
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private const int MaxStock = 1_000_000;
@@ -18,6 +18,8 @@ public sealed partial class VirtualFitStore(ApplicationDbContext database, IRequ
     private static readonly TimeZoneInfo StoreTimeZone = TimeZoneInfo.FindSystemTimeZoneById("SE Asia Standard Time");
 
     #region Scope and writes
+    private int HoldMinutes => int.TryParse(configuration?["VirtualFit:HoldMinutes"], out var minutes)
+        && minutes is >= 1 and <= 10080 ? minutes : 60;
     private bool IsAdmin => actor.Role == "Admin";
 
     private Task<Result<T>> WriteAsync<T>(Func<Task<Result<T>>> change, CancellationToken cancellationToken, bool requireAdmin = true)

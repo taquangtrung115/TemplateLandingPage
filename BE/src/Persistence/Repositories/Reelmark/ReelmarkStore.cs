@@ -49,23 +49,45 @@ public sealed partial class ReelmarkStore(ApplicationDbContext database, IReques
     #endregion
 
     #region Inquiry queries
-    public async Task<Result<InquiryPage>> GetInquiriesAsync(int page, CancellationToken cancellationToken)
+    public async Task<Result<InquiryPage>> GetInquiriesAsync(int page, CancellationToken cancellationToken, string? status = null)
     {
         if (database.CurrentTenantId == Guid.Empty || database.CurrentAppKey != TenantDefaults.ReelmarkKey || actor.Role != "Admin")
             return Result.Failure<InquiryPage>(new Error("Reelmark.Forbidden", "Bạn chưa có quyền xem yêu cầu liên hệ."));
         if (page is < 1 or > 10_000)
             return Result.Failure<InquiryPage>(new Error("Reelmark.InvalidPage", "Số trang không hợp lệ."));
 
-        var items = await database.ReelmarkInquiries.AsNoTracking().OrderByDescending(row => row.CreatedAtUtc).ThenByDescending(row => row.Id)
+        var items = await database.ReelmarkInquiries.AsNoTracking().Where(i => status == null || i.Status == status).OrderByDescending(row => row.CreatedAtUtc).ThenByDescending(row => row.Id)
             .Skip((page - 1) * InquiryPageSize).Take(InquiryPageSize + 1)
             .Select(row => new InquiryView(row.Id, row.Name, row.Email, row.Phone, row.Company, row.Need,
-                row.ProductId, row.ProductName, row.Message, row.CreatedAtUtc))
+                row.ProductId, row.ProductName, row.Message, row.CreatedAtUtc, row.Status, row.Revision,
+                database.Users.Where(u => u.Id == row.AssigneeId).Select(u => u.FullName).FirstOrDefault(),
+                row.AssigneeId == actor.UserId, row.UpdatedAtUtc))
             .ToListAsync(cancellationToken);
         return Result.Success(new InquiryPage(items.Take(InquiryPageSize).ToArray(), items.Count > InquiryPageSize));
     }
     #endregion
 
     #region Inquiry commands
+    public async Task<Result<InquiryReceipt>> SetInquiryStatusAsync(SetInquiryStatusCommand request, CancellationToken ct)
+    {
+        if (database.CurrentAppKey != TenantDefaults.ReelmarkKey || actor.Role != "Admin" || actor.UserId is not Guid userId)
+            return Result.Failure<InquiryReceipt>(new Error("Reelmark.Forbidden", "Bạn chưa có quyền xử lý yêu cầu."));
+        var row = await database.ReelmarkInquiries.SingleOrDefaultAsync(item => item.Id == request.Id, ct);
+        if (row is null) return Result.Failure<InquiryReceipt>(new Error("Reelmark.NotFound", "Không tìm thấy yêu cầu."));
+        var conflict = new Error("Reelmark.Conflict", "Yêu cầu đã thay đổi hoặc có người phụ trách. Hãy tải lại danh sách.");
+        if (row.Revision != request.ExpectedRevision || (row.Status, request.Status) is not
+            (("New", "InProgress") or ("InProgress", "Closed") or ("InProgress", "New") or ("Closed", "New"))
+            || row.Status == "InProgress" && row.AssigneeId != userId)
+            return Result.Failure<InquiryReceipt>(conflict);
+        row.Status = request.Status;
+        row.AssigneeId = request.Status == "New" ? null : userId;
+        row.UpdatedAtUtc = time.GetUtcNow().UtcDateTime;
+        row.Revision++;
+        try { await database.SaveChangesAsync(ct); }
+        catch (DbUpdateConcurrencyException) { return Result.Failure<InquiryReceipt>(conflict); }
+        return Result.Success(new InquiryReceipt(row.Id));
+    }
+
     public Task<Result<InquiryReceipt>> CreateInquiryAsync(CreateInquiryCommand command, CancellationToken cancellationToken) =>
         database.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
         {

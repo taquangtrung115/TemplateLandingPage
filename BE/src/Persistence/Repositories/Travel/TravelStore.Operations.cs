@@ -191,13 +191,13 @@ public sealed partial class TravelStore
                         departure.Capacity, departure.IsOpen, tour.TimeZone, tour.Title });
             case "bookings":
                 return ReadPageAsync(database.TravelBookings.AsNoTracking().OrderByDescending(row => row.CreatedAtUtc).ThenBy(row => row.Id),
-                    row => new { row.Id, row.Name, row.Email, row.Phone, Details = BookingView(row, now) });
+                    row => new { row.Id, row.Name, row.Email, row.Phone, row.CancellationFee, row.CancellationReason, row.CancelledAtUtc, Details = BookingView(row, now) });
             case "payments":
                 return ReadPageAsync(from payment in database.TravelPayments.AsNoTracking()
                     join booking in database.TravelBookings.AsNoTracking() on payment.BookingId equals booking.Id
                     orderby payment.Status == TravelStates.NeedsReview descending, booking.CreatedAtUtc descending, payment.Id
                     select new { payment.Id, booking.Code, payment.Provider, payment.ExpectedAmount, payment.ReceivedAmount, payment.Status,
-                        payment.Reference, payment.OrderNumber, payment.ReceivedAtUtc, payment.ReviewNote });
+                        booking.CancellationFee, booking.CancelledAtUtc, payment.RefundedAmount, payment.Reference, payment.OrderNumber, payment.ReceivedAtUtc, payment.ReviewNote });
             case "tickets":
                 return ReadPageAsync(from ticket in database.TravelTickets.AsNoTracking()
                     join booking in database.TravelBookings.AsNoTracking() on ticket.BookingId equals booking.Id into bookingMatch

@@ -90,6 +90,9 @@ public sealed partial class TravelStore
             payment.LinkId ??= notice.LinkId;
             payment.Reference ??= notice.Reference;
             payment.ReceivedAtUtc = now;
+            // Rows refunded before amount tracking was introduced were settled in full.
+            if (payment.Status == TravelStates.Refunded && payment.RefundedAmount == 0)
+                payment.RefundedAmount = payment.ReceivedAmount ?? 0;
             payment.ReceivedAmount = (payment.ReceivedAmount ?? 0) + notice.Amount;
             var canConfirm = payment.Status == TravelStates.Pending ||
                 (provider == "payos" && payment.Status == TravelStates.NeedsReview && payment.ReviewNote is null);
@@ -99,11 +102,35 @@ public sealed partial class TravelStore
                 payment.Status = TravelStates.Paid;
                 booking.Status = TravelStates.Confirmed;
             }
-            else if (payment.Status != TravelStates.Refunded)
+            else
+                // A new receipt after cancellation or refund requires a fresh reconciliation.
                 payment.Status = TravelStates.NeedsReview;
             return Ok(new { accepted = true });
         }, ct);
     }
+
+    public Task<Result<object>> CancelConfirmedBookingAsync(Guid id, CancelConfirmedBookingInput input, CancellationToken ct) =>
+        WriteAsync(async () =>
+        {
+            if (actor?.Role != "Admin" || actor.UserId is not Guid userId) return Fail("Forbidden", "Cần quyền điều hành.");
+            if (!Required(input.Reason, 500) || input.Fee < 0) return Invalid("Kiểm tra lý do và phí hủy.");
+            var booking = await database.TravelBookings.SingleOrDefaultAsync(item => item.Id == id, ct);
+            if (booking is null) return Missing();
+            if (booking.Status != TravelStates.Confirmed || input.Fee > booking.Amount)
+                return Conflict("Kiểm tra trạng thái booking và mức phí hủy.");
+            if (!await database.TravelDepartures.AnyAsync(d => d.Id == booking.DepartureId && d.StartsAtUtc > Now, ct))
+                return Conflict("Không hủy chuyến đã khởi hành.");
+            var payment = await database.TravelPayments.SingleOrDefaultAsync(row => row.BookingId == id, ct);
+            if (payment is null || payment.Status != TravelStates.Paid || payment.ReceivedAmount != booking.Amount)
+                return Conflict("Cần đối soát tiền đã nhận trước khi hủy.");
+            booking.Status = TravelStates.Cancelled;
+            booking.CancellationFee = input.Fee;
+            booking.CancelledBy = userId;
+            booking.CancelledAtUtc = Now;
+            booking.CancellationReason = input.Reason.Trim();
+            if (input.Fee < booking.Amount) payment.Status = TravelStates.NeedsReview;
+            return Ok(new { booking.Code, booking.Status, RefundDue = booking.Amount - input.Fee });
+        }, ct);
 
     public Task<Result<object>> ReviewPaymentAsync(Guid id, TravelPaymentReview input, CancellationToken ct) => WriteAsync(async () =>
     {
@@ -116,6 +143,13 @@ public sealed partial class TravelStore
             return Conflict("Giao dịch chưa cần đối soát.");
         if (input.IsRefunded && booking.Status == TravelStates.Confirmed)
             return Conflict("Booking đã xác nhận. Ghi chú khoản hoàn chênh lệch trong đối soát.");
+        if (input.IsRefunded)
+        {
+            if (input.ExpectedReceivedAmount != row.ReceivedAmount || row.ReceivedAmount is not long received ||
+                received - booking.CancellationFee <= row.RefundedAmount)
+                return Conflict("Số tiền đã thay đổi. Hãy tải lại giao dịch trước khi ghi nhận hoàn tiền.");
+            row.RefundedAmount = received - booking.CancellationFee;
+        }
         row.ReviewNote = input.Note.Trim();
         row.Status = input.IsRefunded ? TravelStates.Refunded : TravelStates.NeedsReview;
         return Ok(new { row.Id, row.Status });

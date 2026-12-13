@@ -13,8 +13,8 @@ public sealed class VirtualFitBillsApi : IEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/v1/virtualfit").WithTags("VirtualFit");
-        group.MapGet("/bills/track", async (string? billNumber, string? orderCode, string phone, ISender sender, HttpContext context, CancellationToken ct) =>
-            VirtualFitResponse.From(await sender.Send(new TrackBillQuery(billNumber, orderCode, phone), ct), context))
+        group.MapPost("/bills/track", async (TrackBillQuery request, ISender sender, HttpContext context, CancellationToken ct) =>
+            VirtualFitResponse.From(await sender.Send(request, ct), context))
             .AllowAnonymous().RequireRateLimiting("virtualfit-track");
 
         group.MapGet("/bills", async (string? search, string? status, int? page, int? pageSize, ISender sender, HttpContext context, CancellationToken ct) =>

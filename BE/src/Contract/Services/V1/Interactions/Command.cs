@@ -22,3 +22,7 @@ public record SubmitGuestbookCommand(
 public sealed record RsvpArrivalInput(bool CheckedIn, DateTimeOffset? ExpectedCheckedInAt);
 public sealed record SetRsvpArrivalCommand(Guid CustomizationId, Guid VersionId, Guid EntryId, RsvpArrivalInput Input,
     Guid? CurrentUserId, bool IsAdmin) : ICommand<bool>;
+
+public sealed record GuestbookVisibilityInput(bool Hidden);
+public sealed record SetGuestbookVisibilityCommand(Guid CustomizationId, Guid VersionId, Guid EntryId, bool Hidden,
+    Guid? CurrentUserId, bool IsAdmin) : ICommand<bool>;

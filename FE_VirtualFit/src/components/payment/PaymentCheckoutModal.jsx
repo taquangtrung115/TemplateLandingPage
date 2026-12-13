@@ -19,13 +19,14 @@ function CopyValue({ label, value }) {
 }
 
 function PaymentForm({ order, config, onRecorded, close, action }) {
+  const expired = order.orderStatus === 'Cancelled' || (order.holdUntilUtc && Date.parse(order.holdUntilUtc) <= Date.now());
   const momo = order.paymentMethod === 'MoMo';
   const memo = order.transferMemo;
   const amount = order.grandTotal;
   const available = order.isDemo === config.isDemo && (momo ? config.momoEnabled : config.bankEnabled);
   const template = momo && !config.isDemo ? config.momoPayLinkTemplate : null;
   const link = template?.replaceAll('{amount}', String(amount)).replaceAll('{memo}', encodeURIComponent(memo));
-  const qrPayload = !available || config.isDemo ? '' : momo ? link : vietQrPayload(config, amount, memo);
+  const qrPayload = expired || !available || config.isDemo ? '' : momo ? link : vietQrPayload(config, amount, memo);
   const { url, error: qrError } = useVietQrImage(qrPayload);
   const qr = available && !config.isDemo && momo && config.momoQrImageUrl ? config.momoQrImageUrl : url;
   if (!available) return <p className="notice">Kênh thanh toán của đơn này hiện không khả dụng. Liên hệ cửa hàng để được hỗ trợ.</p>;
@@ -42,7 +43,7 @@ function PaymentForm({ order, config, onRecorded, close, action }) {
       close();
     });
   }}>
-    {config.isDemo ? <p className="notice">Thanh toán mẫu. Dùng luồng này để kiểm thử đối soát, không chuyển tiền.</p> :
+    {expired ? <p className="notice">Đã hết thời gian giữ hàng. Chỉ báo giao dịch đã chuyển, không chuyển thêm tiền.</p> : config.isDemo ? <p className="notice">Thanh toán mẫu. Dùng luồng này để kiểm thử đối soát, không chuyển tiền.</p> :
       <div className="payment-card">
         {qr && <img className="payment-qr" src={qr} alt={momo ? 'QR Ví MoMo của cửa hàng' : 'Mã chuyển khoản VietQR'} />}
         <div>

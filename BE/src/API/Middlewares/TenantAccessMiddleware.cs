@@ -22,8 +22,12 @@ public sealed class TenantAccessMiddleware(RequestDelegate next)
         if (authenticated)
         {
             var account = await database.Users.AsNoTracking().Where(user => user.Id == userId && user.IsActive)
-                .Select(user => new { user.Id, user.IsPlatformAdmin }).SingleOrDefaultAsync(context.RequestAborted);
+                .Select(user => new { user.Id, user.IsPlatformAdmin, user.SessionVersion }).SingleOrDefaultAsync(context.RequestAborted);
             if (account is null) { await FailAsync(context, 401, "Auth.AccountUnavailable"); return; }
+            // Legacy tokens represent version zero only, until the first credential reset.
+            var tokenVersion = context.User.FindFirstValue("session_version") ?? "0";
+            if (tokenVersion != account.SessionVersion.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            { await FailAsync(context, 401, "Auth.SessionExpired"); return; }
             platformAdmin = account.IsPlatformAdmin;
             if (platformAdmin) identity!.AddClaim(new Claim("platform_admin", "true"));
         }

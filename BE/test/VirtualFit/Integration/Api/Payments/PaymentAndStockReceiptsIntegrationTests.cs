@@ -39,15 +39,26 @@ public sealed class PaymentAndStockReceiptsIntegrationTests(PostgresApiFixture f
         var submitted = await ValueAsync(await guest.PostAsJsonAsync(root + "/payments/bank-confirm", confirmation));
         Assert.Equal("PendingVerify", submitted.GetProperty("paymentStatus").GetString());
 
+        var route = $"{root}/orders/{order.GetProperty("id").GetGuid()}/status";
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PutAsJsonAsync(route,
+            new { status = "Cancelled", expectedRevision = order.GetProperty("revision").GetInt32() + 1 })).StatusCode);
         var payments = await ValueAsync(await admin.GetAsync(root + "/payments?search=" + orderCode));
         var pending = payments.GetProperty("items")[0];
         var verify = $"{root}/payments/{pending.GetProperty("id").GetGuid()}/verify";
         var input = new { isVerified = true, providerTransId = "MB-TEST-001", expectedRevision = pending.GetProperty("revision").GetInt32() };
         var verified = await ValueAsync(await admin.PutAsJsonAsync(verify, input));
         Assert.Equal("Verified", verified.GetProperty("status").GetString());
-        var bill = await ValueAsync(await guest.GetAsync(root + "/bills/track?orderCode=" + orderCode + "&phone=0910000121"));
+        var bill = await ValueAsync(await guest.PostAsJsonAsync(root + "/bills/track", new { orderCode, phone = "0910000121" }));
         Assert.Equal(amount, bill.GetProperty("paidAmount").GetDecimal());
         var reissued = await ValueAsync(await admin.PostAsync($"{root}/bills/issue-from-order/{order.GetProperty("id").GetGuid()}", null));
         Assert.Equal(bill.GetProperty("id").GetGuid(), reissued.GetProperty("id").GetGuid());
+        var paid = await ValueAsync(await guest.PostAsJsonAsync(root + "/orders/track", new { orderCode, phone = "0910000121" }));
+        var cancelled = await SetStatusAsync(admin, root, paid, "Cancelled");
+        Assert.Equal("RefundPending", cancelled.GetProperty("paymentStatus").GetString());
+        var refund = new { status = "Refunded", note = "REF-TEST", expectedRevision = cancelled.GetProperty("revision").GetInt32() };
+        var refunded = await SendStatusAsync(admin, route, refund);
+        Assert.Equal("Refunded", refunded.GetProperty("paymentStatus").GetString());
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PutAsJsonAsync(route, refund)).StatusCode);
+        Assert.Equal((7, 0, 7), await ReadStockAsync(admin, root, skuId));
     }
 }

@@ -71,6 +71,7 @@ public sealed class ApplicationDbContext : DbContext, IUnitOfWork
     public DbSet<PhotoCategory> PhotoCategories => Set<PhotoCategory>();
     public DbSet<PhotoProduct> PhotoProducts => Set<PhotoProduct>();
     public DbSet<PhotoDemo> PhotoDemos => Set<PhotoDemo>();
+    public DbSet<PhotoUpload> PhotoUploads => Set<PhotoUpload>();
     public DbSet<PhotoOrder> PhotoOrders => Set<PhotoOrder>();
     public DbSet<PhotoOrderItem> PhotoOrderItems => Set<PhotoOrderItem>();
     public DbSet<PhotoSupportRequest> PhotoSupportRequests => Set<PhotoSupportRequest>();

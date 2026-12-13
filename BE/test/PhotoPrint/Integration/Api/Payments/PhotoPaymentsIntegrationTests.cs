@@ -46,7 +46,7 @@ public sealed class PhotoPaymentsIntegrationTests(PostgresApiFixture fixture)
             });
         }
         const string phone = "0904567890";
-        using var order = await guest.PostAsJsonAsync(root + "/orders", new { customerName = "Combo test", customerPhone = phone, deliveryMethod = "Pickup", paymentMethod = "VietQr", items });
+        using var order = await guest.PostAsJsonAsync(root + "/orders", new { checkoutRequestId = Guid.NewGuid(), customerName = "Combo test", customerPhone = phone, deliveryMethod = "Pickup", paymentMethod = "VietQr", items });
         order.EnsureSuccessStatusCode();
         using var orderData = await ApiTestJson.ReadAsync(order);
         var saved = orderData.RootElement.GetProperty("value");
@@ -82,13 +82,13 @@ public sealed class PhotoPaymentsIntegrationTests(PostgresApiFixture fixture)
         verified.EnsureSuccessStatusCode();
         using var stale = await admin.PutAsJsonAsync($"{root}/payments/{id}/verify", new { status = "Rejected", expectedRevision = 0 });
         Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
-        using var track = await guest.GetAsync($"{root}/orders/track?code={orderCode}&phone={phone}");
+        using var track = await guest.PostAsJsonAsync(root + "/orders/track", new { code = orderCode, phone });
         using var tracking = await ApiTestJson.ReadAsync(track);
         Assert.Equal("Paid", ApiTestJson.StringValue(tracking.RootElement, "value", "paymentStatus"));
 
         foreach (var paymentMethod in new[] { "Cash", "Deposit" })
         {
-            using var offline = await guest.PostAsJsonAsync(root + "/orders", new { customerName = "Thanh toán tại quầy", customerPhone = phone, deliveryMethod = "Pickup", paymentMethod, items });
+            using var offline = await guest.PostAsJsonAsync(root + "/orders", new { checkoutRequestId = Guid.NewGuid(), customerName = "Thanh toán tại quầy", customerPhone = phone, deliveryMethod = "Pickup", paymentMethod, items });
             offline.EnsureSuccessStatusCode();
             using var offlineJson = await ApiTestJson.ReadAsync(offline);
             var offlineOrder = offlineJson.RootElement.GetProperty("value");
@@ -107,7 +107,7 @@ public sealed class PhotoPaymentsIntegrationTests(PostgresApiFixture fixture)
             Assert.Equal(HttpStatusCode.Created, settled.StatusCode);
             using var duplicate = await admin.PostAsJsonAsync(path, new { amount, expectedRevision = revision });
             Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
-            using var offlineTrack = await guest.GetAsync($"{root}/orders/track?code={offlineCode}&phone={phone}");
+            using var offlineTrack = await guest.PostAsJsonAsync(root + "/orders/track", new { code = offlineCode, phone });
             using var result = await ApiTestJson.ReadAsync(offlineTrack);
             Assert.Equal("Paid", ApiTestJson.StringValue(result.RootElement, "value", "paymentStatus"));
         }

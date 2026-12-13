@@ -64,6 +64,9 @@ public sealed class TravelOperationsApi : IEndpoint
         group.MapPut("/tickets/{id:guid}", async (Guid id, TravelTicketReply input, ISender sender, HttpContext context, CancellationToken ct) =>
             TravelResponse.From(await sender.Send(new ReplyTravelTicketCommand(id, input), ct), context));
 
+        group.MapPut("/bookings/{id:guid}/cancel", async (Guid id, CancelConfirmedBookingInput input, ISender sender, HttpContext context, CancellationToken ct) =>
+            TravelResponse.From(await sender.Send(new CancelConfirmedBookingCommand(id, input), ct), context));
+
         group.MapPut("/payments/{id:guid}", async (Guid id, TravelPaymentReview input, ISender sender, HttpContext context, CancellationToken ct) =>
             TravelResponse.From(await sender.Send(new ReviewTravelPaymentCommand(id, input), ct), context));
     }
