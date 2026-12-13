@@ -1,0 +1,110 @@
+OnePortal d0f9f90 | 2026-12-13 | local QA
+dotnet build BE/OnePortal.sln -m:3
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:01:00.06
+test-be
+Passed!  - Failed:     0, Passed:    76, Skipped:     0, Total:    76, Duration: 2 s - OnePortal.Tests.Hrm.dll (net10.0)
+Passed!  - Failed:     0, Passed:    23, Skipped:     0, Total:    23, Duration: 3 s - OnePortal.Architecture.Tests.dll (net10.0)
+Passed!  - Failed:     0, Passed:    40, Skipped:     0, Total:    40, Duration: 3 s - OnePortal.Tests.PhotoPrint.dll (net10.0)
+Passed!  - Failed:     0, Passed:   279, Skipped:     0, Total:   279, Duration: 13 s - OnePortal.Tests.Landing.dll (net10.0)
+Passed!  - Failed:     0, Passed:     5, Skipped:     0, Total:     5, Duration: 1 s - OnePortal.Tests.Portal.dll (net10.0)
+Passed!  - Failed:     0, Passed:   136, Skipped:     0, Total:   136, Duration: 13 s - OnePortal.Tests.Platform.dll (net10.0)
+Passed!  - Failed:     0, Passed:    25, Skipped:     0, Total:    25, Duration: 2 s - OnePortal.Tests.Restaurant.dll (net10.0)
+Passed!  - Failed:     0, Passed:   263, Skipped:     0, Total:   263, Duration: 10 s - OnePortal.Tests.Quoting.dll (net10.0)
+Passed!  - Failed:     0, Passed:    27, Skipped:     0, Total:    27, Duration: 2 s - OnePortal.Tests.Travel.dll (net10.0)
+Passed!  - Failed:     0, Passed:    52, Skipped:     0, Total:    52, Duration: 8 s - OnePortal.Tests.Tenancy.dll (net10.0)
+Passed!  - Failed:     0, Passed:    37, Skipped:     0, Total:    37, Duration: 2 s - OnePortal.Tests.VirtualFit.dll (net10.0)
+integration-be
+Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 17 s - OnePortal.Tests.Landing.dll (net10.0)
+Passed!  - Failed:     0, Passed:     5, Skipped:     0, Total:     5, Duration: 49 s - OnePortal.Tests.Hrm.dll (net10.0)
+Passed!  - Failed:     0, Passed:     4, Skipped:     0, Total:     4, Duration: 15 s - OnePortal.Tests.PhotoPrint.dll (net10.0)
+Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 6 s - OnePortal.Tests.Portal.dll (net10.0)
+Passed!  - Failed:     0, Passed:     4, Skipped:     0, Total:     4, Duration: 21 s - OnePortal.Tests.Restaurant.dll (net10.0)
+Passed!  - Failed:     0, Passed:    61, Skipped:     0, Total:    61, Duration: 1 m 58 s - OnePortal.Tests.Quoting.dll (net10.0)
+Passed!  - Failed:     0, Passed:    18, Skipped:     0, Total:    18, Duration: 1 m 16 s - OnePortal.Tests.Tenancy.dll (net10.0)
+Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 14 s - OnePortal.Tests.Travel.dll (net10.0)
+Passed!  - Failed:     0, Passed:     4, Skipped:     0, Total:     4, Duration: 19 s - OnePortal.Tests.VirtualFit.dll (net10.0)
+Frontend architecture verified: FE_TemplateLandingPage, FE_Quoting, FE_Tenant, FE_Portal, FE_PhotoPrint, FE_VirtualFit, FE_Travel, FE_Restaurant, FE_Hrm, FE_Reelmark
+npm test | npm run build | npm audit --omit=dev
+FE_Hrm | 12 passed | ✓ built in 10.99s | 0 npm audit
+FE_PhotoPrint | 15 passed | ✓ built in 9.89s | 0 npm audit
+FE_Portal | 6 passed | ✓ built in 1.85s | 0 npm audit
+FE_Quoting | 240 passed | ✓ built in 1m 54s | 0 npm audit
+FE_Reelmark | 86 passed | ✓ built in 287ms | 0 npm audit
+FE_Restaurant | 3 passed | ✓ built in 8.22s | 0 npm audit
+FE_TemplateLandingPage | 181 passed | ✓ built in 11.74s | 3 npm audit
+FE_Tenant | 15 passed | ✓ built in 6.86s | 0 npm audit
+FE_Travel | 4 passed | ✓ built in 6.74s | 0 npm audit
+FE_VirtualFit | 6 passed | ✓ built in 7.11s | 0 npm audit
+Total frontend 568
+NuGet
+The given project `OnePortal.Domain` has no vulnerable packages given the current sources.
+The given project `OnePortal.Contract` has no vulnerable packages given the current sources.
+The given project `OnePortal.Application` has no vulnerable packages given the current sources.
+The given project `OnePortal.Persistence` has no vulnerable packages given the current sources.
+The given project `OnePortal.Infrastructure` has no vulnerable packages given the current sources.
+The given project `OnePortal.Presentation` has no vulnerable packages given the current sources.
+The given project `OnePortal.API` has no vulnerable packages given the current sources.
+The given project `OnePortal.Architecture.Tests` has no vulnerable packages given the current sources.
+The given project `OnePortal.Gateway` has no vulnerable packages given the current sources.
+The given project `OnePortal.VerificationSeed` has no vulnerable packages given the current sources.
+The given project `OnePortal.CatalogSeeder` has no vulnerable packages given the current sources.
+The given project `OnePortal.Tests.Hrm` has no vulnerable packages given the current sources.
+The given project `OnePortal.Tests.Landing` has no vulnerable packages given the current sources.
+The given project `OnePortal.Tests.PhotoPrint` has no vulnerable packages given the current sources.
+The given project `OnePortal.Tests.Platform` has no vulnerable packages given the current sources.
+The given project `OnePortal.Tests.Portal` has no vulnerable packages given the current sources.
+The given project `OnePortal.Tests.Quoting` has no vulnerable packages given the current sources.
+The given project `OnePortal.Tests.Restaurant` has no vulnerable packages given the current sources.
+The given project `OnePortal.Tests.Tenancy` has no vulnerable packages given the current sources.
+The given project `OnePortal.Tests.Travel` has no vulnerable packages given the current sources.
+The given project `OnePortal.Tests.VirtualFit` has no vulnerable packages given the current sources.
+Playwright
+  ok  1 [desktop] › e2e\apps\Hrm\recruitment\application.spec.js:4:1 › HRM submits an application for a published job and saves it in the recruiting queue (15.5s)
+  ok  2 [desktop] › e2e\apps\PhotoPrint\orders\checkout.spec.js:4:1 › Photo Print configures a print, submits checkout, and retrieves the same order (3.8s)
+  ok  3 [desktop] › e2e\apps\Portal\workspaces\discover-apps.spec.js:4:1 › Portal discovers installed apps and preserves the workspace when opening HRM (1.9s)
+  ok  4 [desktop] › e2e\apps\Restaurant\reservations\tracking.spec.js:4:1 › Restaurant tracks an operator-confirmed reservation after reload (3.9s)
+  ok  5 [desktop] › e2e\apps\Tenancy\workspaces\create.spec.js:4:1 › FE_Tenant creates and seeds a workspace through the real Gateway and backend (3.0s)
+  ok  6 [desktop] › e2e\apps\Travel\bookings\hold-and-cancel.spec.js:4:1 › Travel holds seats and cancels the same booking from the tracking screen (2.8s)
+  ok  7 [desktop] › e2e\apps\VirtualFit\orders\checkout.spec.js:4:1 › VirtualFit places a SKU order and reloads its tracking details (5.0s)
+  ok  8 [desktop] › e2e\apps\Landing\customizer\guest-draft.spec.js:4:1 › FE_TemplateLandingPage keeps guest drafts scoped and resumes the server-save flow after login (5.2s)
+  ok  9 [desktop] › e2e\apps\Quoting\auth\registration.spec.js:4:1 › Quoting registration grants User access and keeps direct Admin routes closed (14.3s)
+  ok 10 [desktop] › e2e\apps\Quoting\catalog\workspace-isolation.spec.js:4:1 › FE_Quoting switches company data and effective role without sharing records (4.4s)
+  ok 11 [desktop] › e2e\apps\Quoting\quotations\pdf-export.spec.js:5:1 › quotation creation and PDF export survive another API replica and reject another company download (6.4s)
+  ok 12 [desktop] › e2e\apps\Tenancy\members\create.spec.js:4:1 › Tenant admin creates a user for the selected app and remains usable on small screens (7.1s)
+  ok 13 [desktop] › e2e\platform\gateway\authorization.spec.js:4:1 › Gateway validates signatures, exposes trace and CORS, and preserves server tenant authorization (50ms)
+  ok 14 [mobile] › e2e\apps\Hrm\recruitment\application.spec.js:4:1 › HRM submits an application for a published job and saves it in the recruiting queue (1.5s)
+  ok 15 [mobile] › e2e\apps\PhotoPrint\orders\checkout.spec.js:4:1 › Photo Print configures a print, submits checkout, and retrieves the same order (3.4s)
+  ok 16 [mobile] › e2e\apps\Portal\workspaces\discover-apps.spec.js:4:1 › Portal discovers installed apps and preserves the workspace when opening HRM (1.5s)
+  ok 17 [mobile] › e2e\apps\Restaurant\reservations\tracking.spec.js:4:1 › Restaurant tracks an operator-confirmed reservation after reload (2.7s)
+  ok 18 [mobile] › e2e\apps\Tenancy\workspaces\create.spec.js:4:1 › FE_Tenant creates and seeds a workspace through the real Gateway and backend (3.0s)
+  ok 19 [mobile] › e2e\apps\Travel\bookings\hold-and-cancel.spec.js:4:1 › Travel holds seats and cancels the same booking from the tracking screen (1.7s)
+  ok 20 [mobile] › e2e\apps\VirtualFit\orders\checkout.spec.js:4:1 › VirtualFit places a SKU order and reloads its tracking details (2.9s)
+  ok 21 [mobile] › e2e\apps\Landing\customizer\guest-draft.spec.js:4:1 › FE_TemplateLandingPage keeps guest drafts scoped and resumes the server-save flow after login (3.4s)
+  ok 22 [mobile] › e2e\apps\Quoting\auth\registration.spec.js:4:1 › Quoting registration grants User access and keeps direct Admin routes closed (3.1s)
+  ok 23 [mobile] › e2e\apps\Quoting\catalog\workspace-isolation.spec.js:4:1 › FE_Quoting switches company data and effective role without sharing records (3.4s)
+  ok 24 [mobile] › e2e\apps\Quoting\quotations\pdf-export.spec.js:5:1 › quotation creation and PDF export survive another API replica and reject another company download (5.6s)
+  ok 25 [mobile] › e2e\apps\Tenancy\members\create.spec.js:4:1 › Tenant admin creates a user for the selected app and remains usable on small screens (31.6s)
+  ok 26 [mobile] › e2e\platform\gateway\authorization.spec.js:4:1 › Gateway validates signatures, exposes trace and CORS, and preserves server tenant authorization (73ms)
+  26 passed (4.9m)
+Additional checks
+start=20 end=22 weighted=3.0 overtimePay=300000 gross=17900000 netPositive=True
+start=23 end=1 weighted=-44.0 overtimePay=-4400000 gross=13200000 netPositive=True
+Initial isDemo true
+VirtualFit Confirmed MoMo Unpaid isDemo false
+VirtualFit Packing MoMo Unpaid isDemo false
+VirtualFit Shipping MoMo Unpaid isDemo false
+VirtualFit Delivered MoMo Unpaid isDemo false
+Both read v1 v1 25000 25000
+Quoting A saved 48000
+Quoting B saved B edits note only 25000
+PhotoPrint identical checkout, two different codes true PA-20261213-0001 PA-20261213-0002
+11:24:58 [vite] (client) [optimizer] scanning dependencies...
+Reelmark 1440 inquiry saved with matching product true
+Reelmark 390 inquiry saved with matching product true
+photoprint/orders/track?code=[redacted]&phone=[redacted]
+virtualfit/orders/track?orderCode=[redacted]&phone=[redacted]

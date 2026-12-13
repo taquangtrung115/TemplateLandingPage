@@ -1,0 +1,6 @@
+/pgdata/
+/artifacts/
+*.log
+/audit-*.json
+/verification-processes.json
+/verify.ps1

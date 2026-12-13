@@ -1,0 +1,2 @@
+photoprint/orders/track?code=[redacted]&phone=[redacted]
+virtualfit/orders/track?orderCode=[redacted]&phone=[redacted]
